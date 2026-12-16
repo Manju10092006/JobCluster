@@ -17,7 +17,6 @@ const Tesseract = require('tesseract.js');
 async function extractResumeText(filePath, originalName) {
     const ext = path.extname(originalName).toLowerCase();
     
-    console.log(`📄 Extracting text from: ${originalName} (${ext})`);
     
     try {
         switch (ext) {
@@ -60,7 +59,7 @@ async function extractResumeText(filePath, originalName) {
                 throw new Error(`Unsupported file type: ${ext}`);
         }
     } catch (error) {
-        console.error(`❌ Text extraction error for ${ext}:`, error.message);
+        console.error('Resume text extraction failed');
         throw error;
     }
 }
@@ -148,7 +147,6 @@ const analyzeResume = async (req, res) => {
         console.log('\n' + '='.repeat(60));
         console.log('📄 LOCAL ATS ANALYSIS STARTED');
         console.log('='.repeat(60));
-        console.log('File:', originalName);
         console.log('Size:', (req.file.size / 1024).toFixed(2), 'KB');
         console.log('='.repeat(60));
 
@@ -156,11 +154,10 @@ const analyzeResume = async (req, res) => {
         let resumeText;
         try {
             resumeText = await extractResumeText(filePath, originalName);
-        } catch (extractError) {
-            console.error('❌ Extraction failed:', extractError.message);
+        } catch {
             return res.status(400).json({
                 success: false,
-                error: extractError.message || 'Could not extract text from the resume. Please upload a clearer file.'
+                error: 'Could not read the resume. Try a text-based PDF, DOCX, or TXT file.'
             });
         }
 
@@ -188,7 +185,7 @@ const analyzeResume = async (req, res) => {
         });
 
     } catch (error) {
-        console.error('❌ Analysis Error:', error);
+        console.error('Resume analysis failed');
         res.status(500).json({
             success: false,
             error: 'Resume analysis failed. Please try again.'
@@ -200,7 +197,7 @@ const analyzeResume = async (req, res) => {
                 fs.unlinkSync(filePath);
                 console.log('🗑️ Temp file cleaned up');
             } catch (e) {
-                console.error('Cleanup error:', e.message);
+                console.error('Unable to remove a temporary resume file');
             }
         }
     }

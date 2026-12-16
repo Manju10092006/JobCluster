@@ -23,6 +23,7 @@
 
     <!-- Global Auth: Extract token from URL if present (MUST RUN FIRST) -->
     <script src="../../../src/components/global-auth.js"></script>
+    <script src="../../../src/components/resume-api.js"></script>
 
     <!-- 🛡️ GLOBAL PAGE RELOAD PREVENTION - Must be first -->
     <script>
@@ -953,6 +954,54 @@
         }
 
         /* Upload box should expand with content */
+        #view-upload-resume .resume-review {
+            background: #fffdf7;
+            border: 1px solid #d9ceae;
+            border-radius: 18px;
+            padding: clamp(16px, 4vw, 28px);
+            color: #1b2636;
+            min-width: 0;
+            cursor: default;
+        }
+        .resume-review-kicker { color: #67470e; font: 700 .75rem/1.3 system-ui; letter-spacing: .14em; }
+        .resume-review h3 { margin: .55rem 0 .35rem; font: 700 1.2rem/1.35 system-ui; }
+        #resumeFileHelp, .resume-review-progress > :last-child { color: #495566; }
+        .resume-review-choose, .resume-review-submit {
+            display: inline-flex;
+            align-items: center;
+            gap: .55rem;
+            justify-content: center;
+            min-height: 44px;
+            max-width: 100%;
+            padding: .65rem 1rem;
+            margin-top: 1rem;
+            border-radius: .6rem;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .resume-review-choose { background: #fff; border: 1px solid #8b754b; color: #293c4f; }
+        .resume-review-submit { background: #16354b; color: #fff; border: 1px solid #16354b; }
+        .resume-review-choose:hover { background: #f4ead1; }
+        .resume-review-submit:hover { background: #224d68; color: #fff; }
+        .resume-review-choose:focus-visible, .resume-review-submit:focus-visible,
+        #resumeUploadError:focus, #resultsContainer:focus {
+            outline: 3px solid #195f92;
+            outline-offset: 3px;
+        }
+        .resume-review-choose:disabled, .resume-review-submit:disabled { opacity: .65; }
+        #view-upload-resume [hidden] { display: none !important; }
+        .resume-review-filename { margin-top: .8rem; overflow-wrap: anywhere; }
+        .resume-review-error { margin-top: .8rem; padding: .7rem; background: #fff0ed; color: #822319; border-radius: .5rem; }
+        .resume-review-progress { min-height: 108px; flex-direction: column; justify-content: center; }
+        #analysisStatus { font-weight: 700; }
+        @media (prefers-reduced-motion: reduce) {
+            #view-upload-resume *, #view-upload-resume *::before, #view-upload-resume *::after {
+                animation-duration: .01ms !important;
+                transition-duration: .01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+
         .resume-upload-box {
             min-height: 400px;
             height: auto;
@@ -1854,92 +1903,35 @@
 
                                     <!-- Right Column: Text & Upload -->
                                     <div class="text-left order-1 lg:order-2">
-                                        <h2
-                                            class="resume-heading text-4xl md:text-5xl font-display font-bold text-slate-900 mb-6 tracking-tight opacity-0 translate-y-10">
-                                            Is your resume<br>job-ready?
+                                        <h2 class="resume-heading text-4xl md:text-5xl font-display font-bold text-slate-900 mb-4 tracking-tight">
+                                            Review your resume
                                         </h2>
-                                        <p
-                                            class="resume-subheading text-lg text-slate-600 mb-10 max-w-lg opacity-0 translate-x-10 leading-relaxed">
-                                            Our AI instantly checks your resume for clarity, job-fit, ATS optimization,
-                                            and
-                                            skill gaps —
-                                            helping you secure interviews faster.
+                                        <p class="resume-subheading text-lg text-slate-600 mb-6 max-w-lg leading-relaxed">
+                                            See which skills the scanner detects and get practical suggestions before you apply.
+                                            This review does not predict hiring outcomes.
                                         </p>
 
-                                        <!-- Upload Box -->
-                                        <div
-                                            class="resume-upload-box border-2 border-dashed border-slate-300 rounded-3xl p-10 text-center transition-all hover:border-blue-500 hover:bg-blue-50/50 group cursor-pointer relative overflow-hidden min-h-[400px]">
-                                            <input type="file" id="resumeUpload" name="resume"
-                                                accept=".pdf,.docx,.doc,.txt,.jpg,.jpeg,.png"
-                                                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                                                onclick="event.stopPropagation();"
-                                                onchange="event.preventDefault(); event.stopPropagation(); if(typeof handleFileSelect === 'function') handleFileSelect(event);">
-
-                                            <!-- Upload Label Section -->
-                                            <div id="uploadLabel" class="relative z-0 pointer-events-none">
-                                                <div
-                                                    class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
-                                                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-blue-600"></i>
-                                                </div>
-                                                <h3 class="text-xl font-bold text-slate-900 mb-2">Click to Upload Resume
-                                                </h3>
-                                                <p class="text-slate-500 mb-6">PDF, DOCX, TXT, JPG, or PNG (Max 5MB)</p>
-                                                <!-- File selector button - shows selected filename -->
-                                                <button type="button" id="uploadResumeBtn"
-                                                    class="resume-scan-btn px-8 py-3 bg-slate-900 text-white rounded-xl font-bold hover:bg-blue-600 transition-all shadow-lg shadow-blue-500/30 flex items-center gap-2 mx-auto pointer-events-auto"
-                                                    onclick="event.preventDefault(); event.stopPropagation(); document.getElementById('resumeUpload').click(); return false;">
-                                                    <i class="fa-solid fa-cloud-arrow-up"></i>
-                                                    <span>Choose Resume File</span>
+                                        <div class="resume-upload-box resume-review relative">
+                                            <div id="uploadLabel">
+                                                <div class="resume-review-kicker" aria-hidden="true">01 / DOCUMENT</div>
+                                                <h3>Choose a resume to review</h3>
+                                                <p id="resumeFileHelp">PDF, DOC, DOCX, TXT, JPG or PNG. Up to 5 MB.</p>
+                                                <input type="file" id="resumeUpload" name="resume" hidden
+                                                    accept=".pdf,.docx,.doc,.txt,.jpg,.jpeg,.png">
+                                                <button type="button" id="uploadResumeBtn" class="resume-review-choose"
+                                                    aria-describedby="resumeFileHelp">
+                                                    <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>
+                                                    <span>Choose resume file</span>
                                                 </button>
-
-                                                <!-- Selected file info -->
-                                                <p id="selectedFileName"
-                                                    class="hidden mt-3 text-sm text-slate-600 font-medium">
-                                                    <i class="fa-solid fa-file-pdf text-red-500 mr-1"></i>
-                                                    <span id="fileNameText"></span>
+                                                <p id="selectedFileName" class="hidden resume-review-filename" role="status">
+                                                    Selected: <span id="fileNameText"></span>
                                                 </p>
-
-                                                <a id="view-resume-btn" href="#" target="_blank"
-                                                    class="hidden mt-4 inline-block px-6 py-2 bg-green-500 text-white rounded-lg font-bold hover:bg-green-600 transition-all">
-                                                    <i class="fa-solid fa-eye mr-2"></i> View Resume
-                                                </a>
+                                                <p id="resumeUploadError" class="resume-review-error" role="alert" tabindex="-1" hidden></p>
                                             </div>
 
-                                            <!-- Loading Section -->
-                                            <div id="loadingSection"
-                                                class="hidden absolute inset-0 flex flex-col items-center justify-center bg-white/95 backdrop-blur-sm rounded-3xl z-20">
-                                                <div class="loading-animation text-center">
-                                                    <!-- AI Brain Animation -->
-                                                    <div class="relative mb-6">
-                                                        <div
-                                                            class="w-20 h-20 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center mx-auto animate-pulse">
-                                                            <i class="fa-solid fa-brain text-3xl text-white"></i>
-                                                        </div>
-                                                        <div
-                                                            class="absolute -top-1 -right-1 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center animate-bounce">
-                                                            <i class="fa-solid fa-sparkles text-xs text-white"></i>
-                                                        </div>
-                                                    </div>
-
-                                                    <!-- Bouncing dots -->
-                                                    <div class="flex justify-center gap-2 mb-4">
-                                                        <span
-                                                            class="dot w-3 h-3 bg-blue-600 rounded-full animate-bounce"
-                                                            style="animation-delay: 0s;"></span>
-                                                        <span
-                                                            class="dot w-3 h-3 bg-indigo-600 rounded-full animate-bounce"
-                                                            style="animation-delay: 0.2s;"></span>
-                                                        <span
-                                                            class="dot w-3 h-3 bg-purple-600 rounded-full animate-bounce"
-                                                            style="animation-delay: 0.4s;"></span>
-                                                    </div>
-
-                                                    <!-- Status text (updated dynamically) -->
-                                                    <p id="analysisStatus" class="text-slate-700 font-medium mb-2">
-                                                        Analyzing your resume...</p>
-                                                    <p class="text-slate-500 text-sm">100% Local Analysis - No External
-                                                        AI</p>
-                                                </div>
+                                            <div id="loadingSection" class="hidden resume-review-progress">
+                                                <p id="analysisStatus" role="status">Analyzing your resume…</p>
+                                                <p>Your results will appear here when the review is ready.</p>
                                             </div>
 
                                             <!-- Results Container (inside upload box) -->
@@ -2097,12 +2089,13 @@
                                             </div>
                                         </div>
 
-                                        <!-- 🔥 Start Analysis button - OUTSIDE the upload box (prevents file picker trigger) -->
-                                        <button type="button" id="startAnalysisBtn"
-                                            class="hidden mt-4 px-8 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-bold hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg shadow-blue-500/40 flex items-center gap-2 mx-auto animate-pulse">
-                                            <i class="fa-solid fa-wand-magic-sparkles"></i>
-                                            <span>Start Analysis</span>
+                                        <button type="button" id="startAnalysisBtn" class="resume-review-submit" hidden>
+                                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                                            <span>Review resume</span>
                                         </button>
+                                        <a id="resumeFindJobs" class="resume-review-submit" href="../../jobs/jobs.html?location=India" hidden>
+                                            Browse jobs
+                                        </a>
                                     </div>
                                 </div>
                             </div>
@@ -5546,45 +5539,35 @@
             // ============================================================
             // FILE SELECTION HANDLER - Stores file globally
             // ============================================================
-            window.handleFileSelect = function (e) {
-                if (e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                }
+            const fileExtensions = /\.(pdf|docx?|txt|jpe?g|png)$/i;
+            const maxFileSize = 5 * 1024 * 1024;
 
-                const fileInput = document.getElementById("resumeUpload");
-                if (fileInput && fileInput.files && fileInput.files[0]) {
-                    // 🔥 Store file globally so it's not lost
-                    uploadedResumeFile = fileInput.files[0];
-                    console.log("📄 File stored globally:", uploadedResumeFile.name);
-
-                    // Update button text to show file name
-                    const chooseBtn = document.getElementById('uploadResumeBtn');
-                    const chooseBtnSpan = chooseBtn?.querySelector('span');
-                    if (chooseBtnSpan) {
-                        const shortName = uploadedResumeFile.name.length > 25
-                            ? uploadedResumeFile.name.substring(0, 22) + '...'
-                            : uploadedResumeFile.name;
-                        chooseBtnSpan.textContent = shortName;
-                    }
-
-                    // Show file name display
-                    const fileNameDisplay = document.getElementById('selectedFileName');
-                    const fileNameText = document.getElementById('fileNameText');
-                    if (fileNameDisplay && fileNameText) {
-                        fileNameText.textContent = uploadedResumeFile.name;
-                        fileNameDisplay.classList.remove('hidden');
-                    }
-
-                    // Show Start Analysis button
-                    const startBtn = document.getElementById('startAnalysisBtn');
-                    if (startBtn) {
-                        startBtn.classList.remove('hidden');
-                        startBtn.style.display = 'flex';
-                    }
-                }
-                return false;
+            function setUploadError(message = '') {
+                const notice = document.getElementById('resumeUploadError');
+                notice.hidden = !message;
+                notice.textContent = message;
+                if (message) notice.focus();
             }
+
+            window.handleFileSelect = function (e) {
+                if (isProcessing) return;
+                const input = e.currentTarget || document.getElementById('resumeUpload');
+                const file = input.files?.[0];
+                if (!file) return;
+                const selected = document.getElementById('selectedFileName');
+                const filename = document.getElementById('fileNameText');
+                const start = document.getElementById('startAnalysisBtn');
+                const error = !fileExtensions.test(file.name) ? 'Choose a PDF, DOC, DOCX, TXT, JPG or PNG file.'
+                    : file.size === 0 ? 'This file is empty. Choose a resume with content.'
+                    : file.size >= maxFileSize ? 'Choose a file smaller than 5 MB.'
+                    : '';
+                uploadedResumeFile = error ? null : file;
+                selected.classList.toggle('hidden', Boolean(error));
+                filename.textContent = error ? '' : file.name;
+                start.hidden = Boolean(error);
+                if (error) input.value = '';
+                setUploadError(error);
+            };
 
             // ============================================================
             // UPDATE STATUS TEXT IN LOADING SECTION
@@ -5613,29 +5596,8 @@
                     e.target.preventDefault?.();
                 }
 
-                console.log("🚀 Start Analysis clicked - NO RELOAD");
-
-                // 🔥 Use the globally stored file
-                if (!uploadedResumeFile) {
-                    alert("⚠️ Please upload a resume first!");
-                    return false;
-                }
-
-                console.log("📄 Using stored file:", uploadedResumeFile.name);
-
-                // Validate file
-                const allowedExtensions = ['.pdf', '.docx', '.doc', '.txt', '.jpg', '.jpeg', '.png'];
-                const fileExtension = '.' + uploadedResumeFile.name.split('.').pop().toLowerCase();
-
-                if (!allowedExtensions.includes(fileExtension)) {
-                    alert('Please upload a PDF, DOCX, DOC, TXT, JPG, or PNG file.');
-                    return false;
-                }
-
-                if (uploadedResumeFile.size > 5 * 1024 * 1024) {
-                    alert('File size must be less than 5MB.');
-                    return false;
-                }
+                if (isProcessing || !uploadedResumeFile) return false;
+                setUploadError();
 
                 isProcessing = true;
 
@@ -5662,50 +5624,15 @@
                 updateStatus('Uploading resume...');
 
                 try {
-                    // 🔥 Create FormData with the stored file
-                    const formData = new FormData();
-                    formData.append("resume", uploadedResumeFile);
-
-                    console.log("📤 Sending to backend...");
                     updateStatus('Analyzing your resume...');
-
-                    // Send to LOCAL ATS backend (no external AI)
-                    // Use AbortController to prevent cancellation on reload
-                    const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 60000); // 60s timeout
-
-                    // Get token for authenticated users
-                    const token = localStorage.getItem('jc_token') ||
-                        localStorage.getItem('token') ||
-                        localStorage.getItem('jwt') ||
-                        localStorage.getItem('authToken');
-
-                    const headers = {};
-                    if (token) {
-                        headers['Authorization'] = `Bearer ${token}`;
-                    }
-
-                    const response = await fetch("https://jobcluster-6.onrender.com/api/resume/ats", {
-                        method: "POST",
-                        headers: headers,
-                        body: formData,
-                        signal: controller.signal,
-                        // Prevent browser from caching
-                        cache: 'no-store',
-                        // Keep connection alive
-                        keepalive: false
-                    });
-
-                    clearTimeout(timeoutId);
-
-                    if (!response.ok) {
-                        throw new Error(`HTTP error! status: ${response.status}`);
-                    }
-
-                    const result = await response.json();
-                    console.log("✅ Analysis result received:", result);
-                    console.log("✅ Success:", result.success);
-                    console.log("✅ Score:", result.score);
+                    const result = await window.JobClusterResumeApi.analyzeResume(
+                        window.location,
+                        uploadedResumeFile,
+                        () => localStorage.getItem('jc_token') ||
+                            localStorage.getItem('token') ||
+                            localStorage.getItem('jwt') ||
+                            localStorage.getItem('authToken')
+                    );
 
                     if (!result.success) {
                         throw new Error(result.error || 'Analysis failed');
@@ -5716,54 +5643,12 @@
                     hideLoading();
                     displayResults(result);
 
-                    // Re-enable buttons but DON'T reset the UI (keep results visible)
-                    const chooseBtn = document.getElementById('uploadResumeBtn');
-                    const startBtn = document.getElementById('startAnalysisBtn');
-                    if (chooseBtn) {
-                        chooseBtn.disabled = false;
-                        chooseBtn.style.opacity = '1';
-                    }
-                    if (startBtn) {
-                        startBtn.disabled = false;
-
-                        // Replace Start Analysis button with Find Jobs button after analysis completes
-                        const btnIcon = startBtn.querySelector('i');
-                        const startBtnSpan = startBtn.querySelector('span');
-
-                        if (btnIcon) {
-                            btnIcon.className = 'fa-solid fa-briefcase';
-                        }
-                        if (startBtnSpan) {
-                            startBtnSpan.textContent = 'Find Jobs';
-                        }
-
-                        // Remove old click handler by cloning
-                        const newFindJobsBtn = startBtn.cloneNode(true);
-                        newFindJobsBtn.id = 'startAnalysisBtn';
-                        startBtn.parentNode.replaceChild(newFindJobsBtn, startBtn);
-
-                        // Add click handler for Find Jobs
-                        newFindJobsBtn.addEventListener('click', function (e) {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            e.stopImmediatePropagation();
-
-                            // Redirect to jobs page with location=India for auto-search
-                            const jobsUrl = '../../jobs/jobs.html?location=India';
-                            window.location.href = jobsUrl;
-                        });
-
-                        // Keep button visible
-                        newFindJobsBtn.classList.remove('hidden');
-                        newFindJobsBtn.style.display = 'flex';
-                        newFindJobsBtn.classList.remove('animate-pulse');
-                    }
-
-                    // Keep selected file name visible
-                    const fileNameDisplay = document.getElementById('selectedFileName');
-                    if (fileNameDisplay && uploadedResumeFile) {
-                        fileNameDisplay.classList.remove('hidden');
-                    }
+                    document.getElementById('startAnalysisBtn').hidden = true;
+                    document.getElementById('resumeFindJobs').hidden = false;
+                    chooseBtn.disabled = false;
+                    chooseBtn.style.opacity = '1';
+                    startBtn.disabled = false;
+                    startBtn.querySelector('span').textContent = 'Review resume';
 
                     // Store resume history in localStorage (without the file itself)
                     try {
@@ -5834,22 +5719,13 @@
                     isProcessing = false;
                     hideLoading();
 
-                    // Show error message
-                    const errorMsg = error.message || "Please try again.";
-                    alert("Error analyzing resume: " + errorMsg);
-
-                    // Re-enable buttons on error
-                    const chooseBtn = document.getElementById('uploadResumeBtn');
-                    const startBtn = document.getElementById('startAnalysisBtn');
-                    if (chooseBtn) {
-                        chooseBtn.disabled = false;
-                        chooseBtn.style.opacity = '1';
-                    }
-                    if (startBtn) {
-                        startBtn.disabled = false;
-                        const startBtnSpan = startBtn.querySelector('span');
-                        if (startBtnSpan) startBtnSpan.textContent = 'Start Analysis';
-                    }
+                    uploadLabel.style.display = 'block';
+                    document.getElementById('selectedFileName').classList.remove('hidden');
+                    chooseBtn.disabled = false;
+                    chooseBtn.style.opacity = '1';
+                    startBtn.disabled = false;
+                    startBtn.querySelector('span').textContent = 'Try review again';
+                    setUploadError('The review could not finish. Try again, or choose another resume.');
                 }
 
                 // CRITICAL: Always return false to prevent any navigation
@@ -5880,128 +5756,15 @@
                 }
             }
 
-            function enableUploadButton() {
-                // Reset Choose button
-                const chooseBtn = document.getElementById('uploadResumeBtn');
-                if (chooseBtn) {
-                    chooseBtn.disabled = false;
-                    chooseBtn.style.opacity = '1';
-                    const btnSpan = chooseBtn.querySelector('span');
-                    if (btnSpan) {
-                        btnSpan.textContent = 'Choose Resume File';
-                    }
-                }
-
-                // Hide Start Analysis button
-                const startBtn = document.getElementById('startAnalysisBtn');
-                if (startBtn) {
-                    startBtn.classList.add('hidden');
-                    startBtn.disabled = false;
-                    startBtn.classList.add('animate-pulse');
-                    const startBtnSpan = startBtn.querySelector('span');
-                    if (startBtnSpan) startBtnSpan.textContent = 'Start Analysis';
-                }
-
-                // Clear file input
-                const fileInput = document.getElementById('resumeUpload');
-                if (fileInput) fileInput.value = '';
-
-                // Clear stored file only when explicitly resetting (not after analysis)
-                // This allows the file to persist after analysis for history tracking
-                uploadedResumeFile = null;
-
-                // Clear current resume from localStorage when resetting
-                localStorage.removeItem('currentResume');
-            }
-
-            // ============================================================
-            // EVENT LISTENERS SETUP
-            // ============================================================
-            function setupEventListeners() {
-                console.log("🔧 Setting up event listeners...");
-
-                resumeInput = document.getElementById('resumeUpload');
-                const chooseBtn = document.getElementById('uploadResumeBtn');
-                const startBtn = document.getElementById('startAnalysisBtn');
-                const uploadBox = document.querySelector('.resume-upload-box');
-
-                // File input change handler
-                if (resumeInput) {
-                    resumeInput.onclick = function (e) { e.stopPropagation(); };
-                    resumeInput.onchange = function (e) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        handleFileSelect(e);
-                        return false;
-                    };
-                }
-
-                if (chooseBtn) {
-                    chooseBtn.type = 'button';
-                }
-
-                if (startBtn) {
-                    startBtn.type = 'button'; // CRITICAL: Must be type="button" not "submit"
-
-                    // Remove any existing listeners by cloning
-                    const newStartBtn = startBtn.cloneNode(true);
-                    startBtn.parentNode.replaceChild(newStartBtn, startBtn);
-
-                    // Add bulletproof click handler
-                    newStartBtn.addEventListener('click', function (e) {
-                        // Prevent ALL default behaviors
-                        e.preventDefault();
-                        e.stopPropagation();
-                        e.stopImmediatePropagation();
-
-                        // Prevent any form submission
-                        if (e.target && e.target.form) {
-                            e.target.form.preventDefault?.();
-                        }
-
-                        console.log("🔵 Start Analysis button clicked - handler fired");
-
-                        // Call analysis function
-                        if (typeof startAnalysis === 'function') {
-                            startAnalysis(e);
-                        } else {
-                            console.error("❌ startAnalysis function not found!");
-                        }
-
-                        return false;
-                    }, true); // Use capture phase for early interception
-                }
-
-                // Prevent form submission
-                if (uploadBox) {
-                    uploadBox.onsubmit = function (e) {
-                        e.preventDefault();
-                        return false;
-                    };
-                    uploadBox.onkeydown = function (e) {
-                        if (e.key === 'Enter') {
-                            e.preventDefault();
-                            return false;
-                        }
-                    };
-                }
-
-                console.log("✅ Event listeners ready");
-            }
-
-            // Run setup
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', setupEventListeners);
-            } else {
-                setupEventListeners();
-            }
-
-            setTimeout(setupEventListeners, 500);
+            document.getElementById('uploadResumeBtn').addEventListener('click', () => {
+                document.getElementById('resumeUpload').click();
+            });
+            document.getElementById('resumeUpload').addEventListener('change', window.handleFileSelect);
+            document.getElementById('startAnalysisBtn').addEventListener('click', window.startAnalysis);
 
             // Display results - Beautiful glassmorphism design with sub-scores
             function displayResults(data) {
                 const resultsContainer = document.getElementById('resultsContainer');
-                const uploadBox = document.querySelector('.resume-upload-box');
                 const machineWrapper = document.querySelector('.machine-wrapper');
                 const leftColumn = document.querySelector('#view-upload-resume .grid > div:first-child');
 
@@ -6029,7 +5792,8 @@
                 resultsContainer.classList.remove('hidden');
                 resultsContainer.style.display = 'block';
 
-                const score = data.score || 0;
+                const hasScore = Number.isFinite(data.score) && data.score >= 0 && data.score <= 100;
+                const score = hasScore ? data.score : null;
                 const summary = escapeHtml(data.summary || 'No summary available.');
                 const skills = Array.isArray(data.skills) ? data.skills : [];
                 const strengths = Array.isArray(data.strengths) ? data.strengths : [];
@@ -6038,38 +5802,6 @@
                 const education = escapeHtml(data.education || 'No specific education section detected.');
                 const experience = escapeHtml(data.experience || 'No experience details available.');
 
-                // Calculate sub-scores (derived from main score and content analysis)
-                const toneScore = Math.min(100, Math.max(40, score + Math.floor(Math.random() * 20) - 10));
-                const contentScore = Math.min(100, Math.max(20, score + Math.floor(Math.random() * 20) - 10));
-                const structureScore = Math.min(100, Math.max(30, score + Math.floor(Math.random() * 20) - 10));
-                const skillsScore = Math.min(100, Math.max(15, skills.length * 10 + Math.floor(Math.random() * 15)));
-
-                // Helper function to get score bar class
-                function getScoreBarClass(scoreValue) {
-                    if (scoreValue >= 70) return 'excellent';
-                    if (scoreValue >= 50) return 'good';
-                    return 'needs-work';
-                }
-
-                // Helper function to get score label
-                function getScoreLabel(scoreValue) {
-                    if (scoreValue >= 70) return 'Good Start';
-                    if (scoreValue >= 50) return 'Needs Work';
-                    return 'Needs Work';
-                }
-
-                // Determine badge class and text
-                let badgeClass = 'needs-work';
-                let badgeText = 'Needs work';
-                if (score >= 80) {
-                    badgeClass = 'excellent';
-                    badgeText = 'Excellent';
-                } else if (score >= 60) {
-                    badgeClass = 'good';
-                    badgeText = 'Good';
-                }
-
-                // Build beautiful card HTML structure with sub-scores
                 const cardHTML = `
                     <div id="atsResultsCard" class="ats-results-card">
                         <!-- Main Score Header -->
@@ -6082,58 +5814,19 @@
                                 </button>
                             </div>
                             <div class="ats-score-container">
-                                <div>
-                                    <span class="ats-score-number">${score}</span>
-                                    <span class="ats-score-divider">/</span>
-                                    <span style="font-size: 40px; font-weight: 600; color: #64748b;">100</span>
-                                </div>
-                                <span class="ats-score-badge ${badgeClass}">
-                                    ${badgeText}
-                                </span>
-                            </div>
-                            
-                            <!-- Sub-Scores Section -->
-                            <div class="ats-sub-scores">
-                                <div class="ats-sub-score-item">
-                                    <div class="ats-sub-score-header">
-                                        <span class="ats-sub-score-title">Tone & Style</span>
-                                        <span class="ats-sub-score-value">${toneScore}/100</span>
-                                    </div>
-                                    <div class="ats-sub-score-bar-container">
-                                        <div class="ats-sub-score-bar ${getScoreBarClass(toneScore)}" style="width: ${toneScore}%"></div>
-                                    </div>
-                                </div>
-                                
-                                <div class="ats-sub-score-item">
-                                    <div class="ats-sub-score-header">
-                                        <span class="ats-sub-score-title">Content</span>
-                                        <span class="ats-sub-score-value">${contentScore}/100</span>
-                                    </div>
-                                    <div class="ats-sub-score-bar-container">
-                                        <div class="ats-sub-score-bar ${getScoreBarClass(contentScore)}" style="width: ${contentScore}%"></div>
-                                    </div>
-                                </div>
-                                
-                                <div class="ats-sub-score-item">
-                                    <div class="ats-sub-score-header">
-                                        <span class="ats-sub-score-title">Structure</span>
-                                        <span class="ats-sub-score-value">${structureScore}/100</span>
-                                    </div>
-                                    <div class="ats-sub-score-bar-container">
-                                        <div class="ats-sub-score-bar ${getScoreBarClass(structureScore)}" style="width: ${structureScore}%"></div>
-                                    </div>
-                                </div>
-                                
-                                <div class="ats-sub-score-item">
-                                    <div class="ats-sub-score-header">
-                                        <span class="ats-sub-score-title">Skills</span>
-                                        <span class="ats-sub-score-value">${skillsScore}/100</span>
-                                    </div>
-                                    <div class="ats-sub-score-bar-container">
-                                        <div class="ats-sub-score-bar ${getScoreBarClass(skillsScore)}" style="width: ${skillsScore}%"></div>
-                                    </div>
+                                <div aria-label="Rule-based resume score">
+                                    ${hasScore ? `<span class="ats-score-number">${score}</span>
+                                        <span class="ats-score-divider">/</span>
+                                        <span style="font-size: 40px; font-weight: 600; color: #64748b;">100</span>`
+                                      : '<span class="ats-score-badge">Score unavailable</span>'}
                                 </div>
                             </div>
+                            <p class="text-sm text-slate-600">
+                                This is a rule-based estimate from the resume analyzer. It does not predict how an employer will screen your application.
+                            </p>
+                            <p class="mt-2 text-sm text-slate-600">
+                                ${skills.length} ${skills.length === 1 ? 'skill' : 'skills'} detected by the current analyzer.
+                            </p>
                         </div>
 
                         <!-- Summary Section -->
@@ -6246,157 +5939,28 @@
                     loadingSection.style.display = 'none';
                 }
 
-                // Add margin-bottom to upload box to push problems section down
-                if (uploadBox) {
-                    uploadBox.style.marginBottom = '120px';
-                }
+                resultsContainer.innerHTML = cardHTML;
+                resultsContainer.classList.remove('hidden');
+                resultsContainer.style.display = 'block';
+                resultsContainer.setAttribute('tabindex', '-1');
+                resultsContainer.focus();
 
-                // Fade out scan animation and show results after 2 seconds
-                setTimeout(() => {
-                    const scanAnimation = document.getElementById('scanAnimation');
-                    if (scanAnimation) {
-                        scanAnimation.style.transition = 'opacity 0.5s ease-out';
-                        scanAnimation.style.opacity = '0';
-
-                        setTimeout(() => {
-                            // Insert the card into results container
-                            resultsContainer.innerHTML = cardHTML;
-                            resultsContainer.style.opacity = '0';
-                            resultsContainer.style.transition = 'opacity 0.5s ease-in';
-
-                            // Fade in results
-                            setTimeout(() => {
-                                resultsContainer.style.opacity = '1';
-                            }, 50);
-                        }, 500);
-                    } else {
-                        // If scan animation already removed, just show results
-                        resultsContainer.innerHTML = cardHTML;
-                        resultsContainer.classList.remove('hidden');
-                        resultsContainer.style.display = 'block';
-
-                        // Add margin-bottom to upload box
-                        if (uploadBox) {
-                            uploadBox.style.marginBottom = '120px';
-                        }
-                    }
-                }, 2000);
-
-                // Add event listener for "Upload Another" button (will be added after card is inserted)
-                setTimeout(() => {
-                    const uploadAnotherBtn = document.getElementById('uploadAnotherBtn');
-                    if (uploadAnotherBtn) {
-                        uploadAnotherBtn.addEventListener('click', function (e) {
-                            e.preventDefault();
-                            e.stopPropagation();
-
-                            // Show machine animation again
-                            const machineWrapper = document.querySelector('.machine-wrapper');
-                            const leftColumn = document.querySelector('#view-upload-resume .grid > div:first-child');
-                            if (machineWrapper) {
-                                machineWrapper.style.display = '';
-                            }
-                            if (leftColumn) {
-                                leftColumn.style.display = '';
-                            }
-
-                            // Clear the results card
-                            resultsContainer.innerHTML = '';
-                            resultsContainer.classList.add('hidden');
-                            resultsContainer.style.display = 'none';
-
-                            // Remove margin-bottom from upload box
-                            const uploadBoxReset = document.querySelector('.resume-upload-box');
-                            if (uploadBoxReset) {
-                                uploadBoxReset.style.marginBottom = '';
-                            }
-
-                            // Show upload label again
-                            const uploadLabel = document.getElementById('uploadLabel');
-                            if (uploadLabel) {
-                                uploadLabel.style.display = 'block';
-                            }
-
-                            // Reset file input and stored file
-                            const resumeInput = document.getElementById('resumeUpload');
-                            if (resumeInput) {
-                                resumeInput.value = '';
-                            }
-                            uploadedResumeFile = null;
-
-                            // Clear current resume from localStorage when uploading another
-                            localStorage.removeItem('currentResume');
-
-                            // Reset Choose Resume button
-                            const chooseBtn = document.getElementById('uploadResumeBtn');
-                            if (chooseBtn) {
-                                const btnSpan = chooseBtn.querySelector('span');
-                                if (btnSpan) {
-                                    btnSpan.textContent = 'Choose Resume File';
-                                }
-                            }
-
-                            // Hide Start Analysis button
-                            const startBtn = document.getElementById('startAnalysisBtn');
-                            if (startBtn) {
-                                startBtn.classList.add('hidden');
-                                startBtn.style.display = 'none';
-                            }
-
-                            // Hide selected file name display
-                            const fileNameDisplay = document.getElementById('selectedFileName');
-                            if (fileNameDisplay) {
-                                fileNameDisplay.classList.add('hidden');
-                            }
-
-                            return false;
-                        });
-                    }
-                }, 2500); // Wait for card to be inserted
-
-                // Smooth scroll to results
-                setTimeout(() => {
-                    const card = document.getElementById('atsResultsCard');
-                    if (card) {
-                        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    }
-                }, 3000);
-
-                console.log("✅ Results displayed in beautiful glassmorphism card format");
-            }
-
-            // Show error inside container
-            function showErrorInContainer(message) {
-                const atsResultsWrapper = document.getElementById('atsResultsWrapper');
-                const atsResults = document.getElementById('atsResults');
-
-                if (!atsResultsWrapper || !atsResults) {
-                    console.error('Results container not found');
-                    return;
-                }
-
-                // Show error message
-                atsResults.innerHTML = `
-                    <div class="text-center py-8">
-                        <p class="error-text text-red-600 font-medium text-center py-8 bg-red-50 rounded-xl border border-red-200">
-                            <i class="fa-solid fa-exclamation-triangle mr-2"></i>
-                            ${escapeHtml(message)}
-                        </p>
-                    </div>
-                `;
-
-                // Show error wrapper
-                atsResultsWrapper.classList.remove('hidden');
-
-                // Auto-hide error after 5 seconds and show upload label again
-                setTimeout(() => {
-                    atsResultsWrapper.classList.add('hidden');
-                    atsResults.innerHTML = '';
-                    uploadLabel = document.getElementById('uploadLabel');
-                    if (uploadLabel) {
-                        uploadLabel.style.display = 'block';
-                    }
-                }, 5000);
+                document.getElementById('uploadAnotherBtn')?.addEventListener('click', () => {
+                    if (machineWrapper) machineWrapper.style.display = '';
+                    if (leftColumn) leftColumn.style.display = '';
+                    resultsContainer.replaceChildren();
+                    resultsContainer.classList.add('hidden');
+                    resultsContainer.style.display = 'none';
+                    uploadLabel.style.display = 'block';
+                    document.getElementById('resumeUpload').value = '';
+                    uploadedResumeFile = null;
+                    try { localStorage.removeItem('currentResume'); } catch { /* Storage is optional. */ }
+                    document.getElementById('resumeFindJobs').hidden = true;
+                    document.getElementById('selectedFileName').classList.add('hidden');
+                    document.getElementById('fileNameText').textContent = '';
+                    setUploadError();
+                    document.getElementById('uploadResumeBtn').focus();
+                });
             }
 
             // Escape HTML to prevent XSS
@@ -6427,30 +5991,6 @@
 
         // Make sure browser never shows "Reload site?" dialog
         window.onbeforeunload = null;
-
-        // Ensure Start Analysis is never treated as a submit button
-        function ensureStartButtonType() {
-            const startBtnEl = document.getElementById("startAnalysisBtn");
-            if (startBtnEl) {
-                startBtnEl.type = "button";
-
-                // Extra safety: stop default + bubbling on click
-                startBtnEl.addEventListener("click", function (e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                }, { capture: true });
-
-                console.log("✅ Start Analysis button type enforced as 'button'");
-            }
-        }
-
-        // Run immediately and after DOM loads
-        ensureStartButtonType();
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', ensureStartButtonType);
-        } else {
-            setTimeout(ensureStartButtonType, 100);
-        }
 
         console.log("🛡️ HARD BLOCK: No reload protection activated");
 
