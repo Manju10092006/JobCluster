@@ -12,6 +12,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.classList.add('local-resume-review-mode');
     panel.hidden = false;
     let receipt = null;
+    const historyButton = document.getElementById('local-history-refresh');
+    const historyList = document.getElementById('local-history-list');
+    const historyStatus = document.getElementById('local-history-status');
 
     function notice(text) { status.textContent = text; }
     function session() { return localStorage.getItem('jc_token'); }
@@ -29,6 +32,46 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!response.ok) throw new Error(isJSON ? 'Could not save this result. Try again.' : 'Review failed. Choose one readable UTF-8 TXT file under 64 KiB.');
         return response.json();
     }
+    async function loadHistory() {
+        const token = session();
+        historyButton.disabled = true;
+        historyList.replaceChildren();
+        historyStatus.textContent = 'Loading saved reviews...';
+        try {
+            if (!token) throw new Error('Sign in to view your local saved reviews.');
+            const response = await fetch('/api/resume/review/history', {
+                headers: { Authorization: 'Bearer ' + token }, redirect: 'error', cache: 'no-store',
+                credentials: 'same-origin', signal: AbortSignal.timeout(15000)
+            });
+            if (response.status === 401) throw new Error('Your local session is missing or expired.');
+            if (!response.ok) throw new Error('Could not load saved reviews. Try again.');
+            const payload = await response.json();
+            if (session() !== token) {
+                historyStatus.textContent = 'Session changed. Refresh saved reviews.';
+                return;
+            }
+            for (const item of payload.results) {
+                const row = document.createElement('li');
+                const when = new Date(item.savedAt).toLocaleString();
+                row.textContent = when + ' | Score: ' + item.analysisScore + ' | Skills: ' + (item.skills.join(', ') || 'none detected');
+                historyList.append(row);
+            }
+            historyStatus.textContent = payload.results.length ? 'Showing up to 20 recent saved reviews.' : 'No saved reviews yet.';
+        } catch (error) {
+            historyStatus.textContent = error.name === 'TimeoutError' || error instanceof TypeError ?
+                'Could not load saved reviews. Try again.' : error.message;
+        } finally {
+            historyButton.disabled = false;
+        }
+    }
+    historyButton.addEventListener('click', loadHistory);
+    window.addEventListener('storage', event => {
+        if (event.key === 'jc_token' || event.key === null) {
+            historyList.replaceChildren();
+            historyStatus.textContent = 'Session changed. Refresh saved reviews.';
+        }
+    });
+
     scan.addEventListener('click', async () => {
         receipt = null;
         save.hidden = true;
@@ -70,7 +113,7 @@ document.addEventListener('DOMContentLoaded', () => {
             await request('save', JSON.stringify({ receipt }), true);
             receipt = null;
             save.hidden = true;
-            notice('Saved to your local account. This result does not appear in the existing History timeline.');
+            notice('Saved to your local account. Use Local saved review history to see it.');
         } catch (err) {
             notice(err.message);
         } finally {

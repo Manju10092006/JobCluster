@@ -30,3 +30,9 @@ Use `node server/test/resume-history-mongo-smoke.cjs --run --receipts --review-a
 With the development flag enabled, the server binds only 127.0.0.1 and serves the dedicated local dashboard at `/local-review/client/src/pages/dashboard/index.html` on its configured server port. The panel uses an existing valid session for that same local origin. It never sends the session to port 5001 or to a remote host. It distinguishes a completed review that is not saved from a saved local result; it does not claim existing History integration. A local-only content security policy blocks cross-origin connections and external scripts.
 
 For isolated Chromium, set JOBCLUSTER_PLAYWRIGHT_PACKAGE and JOBCLUSTER_TEST_CHROMIUM if they are not defaults, then run `node server/test/resume-history-mongo-smoke.cjs --run --receipts --review-api --review-browser`. The test injects a short-lived synthetic session; it does not use OAuth, live endpoints, or personal data.
+
+## Local saved-review history checkpoint
+
+The dedicated local dashboard has a separate Local saved review history panel. Refresh reads at most 20 committed reviews for the verified session owner via `GET /api/resume/review/history`, newest first, with only saved date, score, and canonical skills. Pending scans, identifiers, receipt hashes, and raw resume data are not returned. The legacy resume history remains separate. The flag and loopback-only server binding are unchanged.
+
+The disposable Mongo and browser smoke also verifies loading, empty, retryable failure, sign-in requirement, field allowlist and isolation using two synthetic accounts.

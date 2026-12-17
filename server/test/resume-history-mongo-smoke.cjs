@@ -113,6 +113,16 @@ async function verifySavedDashboard(origin, secret, Model) {
         await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
         await page.goto(origin + '/local-review/client/src/pages/dashboard/index.html');
         const status = page.locator('#local-review-status');
+        const refresh = page.getByRole('button', { name: 'Refresh saved reviews' });
+        await page.route('**/api/resume/review/history', async route => {
+            await new Promise(resolve => setTimeout(resolve, 400));
+            await route.continue();
+        });
+        await refresh.click();
+        await page.getByText('Loading saved reviews...', { exact: true }).waitFor();
+        await page.getByText('No saved reviews yet.', { exact: true }).waitFor();
+        await page.unroute('**/api/resume/review/history');
+
         const save = page.getByRole('button', { name: 'Save result' });
         assert.equal(await page.locator('#local-review-save').isVisible(), false);
         await page.locator('#local-review-file').setInputFiles({
@@ -128,6 +138,28 @@ async function verifySavedDashboard(origin, secret, Model) {
         const row = await Model.collection.findOne({ ownerId: 'dashboard-owner', savedAt: { $exists: true } });
         assert.deepEqual(Object.keys(row).sort(), ['_id', 'analysisScore', 'ownerId', 'receiptHash', 'savedAt', 'skills']);
         assert.ok(row.skills.includes('Python'));
+        await refresh.click();
+        await page.locator('#local-history-list li').filter({ hasText: 'Python' }).waitFor();
+        assert.equal(await page.locator('#local-history-list li').count(), 1);
+        assert.doesNotMatch(await page.locator('#local-history-list').textContent(), /Synthetic Applicant|receipt|synthetic-dashboard/);
+        const list = await page.request.get(origin + '/api/resume/review/history', { headers: { Authorization: 'Bearer ' + token } });
+        assert.equal(list.headers()['cache-control'], 'no-store');
+        assert.deepEqual(Object.keys((await list.json()).results[0]).sort(), ['analysisScore', 'savedAt', 'skills']);
+        const stranger = await browser.newPage();
+        await stranger.addInitScript(value => localStorage.setItem('jc_token', value), jwt.sign({ id: 'dashboard-stranger' }, secret, { expiresIn: '2m' }));
+        await stranger.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+        await stranger.goto(origin + '/local-review/client/src/pages/dashboard/index.html');
+        await stranger.getByRole('button', { name: 'Refresh saved reviews' }).click();
+        await stranger.getByText('No saved reviews yet.', { exact: true }).waitFor();
+        assert.equal(await stranger.locator('#local-history-list li').count(), 0);
+        await stranger.close();
+        assert.equal((await page.request.get(origin + '/api/resume/review/history')).status(), 401);
+        await page.route('**/api/resume/review/history', route => route.fulfill({ status: 503, json: { error: 'fixture failure' } }));
+        await refresh.click();
+        await page.getByText('Could not load saved reviews. Try again.', { exact: true }).waitFor();
+        assert.equal(await page.locator('#local-history-list li').count(), 0);
+        console.log('PASS: Chromium saved-review history loading, empty, owner-only, and retryable error states');
+
         console.log('PASS: Chromium local dashboard scan, explicit Save, visible confirmation and minimal Mongo row');
     } finally { await browser.close(); }
 }

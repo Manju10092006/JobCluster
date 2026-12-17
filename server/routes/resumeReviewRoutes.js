@@ -59,6 +59,16 @@ function createResumeReviewRouter({ model, jwtSecret }) {
         });
     });
 
+    router.get('/history', async (req, res) => {
+        try {
+            const results = await model.find({ ownerId: req.resumeOwnerId, savedAt: { $type: 'date' } })
+                .select('analysisScore skills savedAt -_id').sort({ savedAt: -1, _id: -1 }).limit(20).lean();
+            return res.json({ results });
+        } catch {
+            return res.status(503).json({ error: 'Saved reviews are unavailable' });
+        }
+    });
+
     router.post('/save', express.json({ limit: '1kb' }), async (req, res) => {
         if (!req.body || Object.keys(req.body).length !== 1 || typeof req.body.receipt !== 'string') {
             return res.status(400).json({ error: 'Provide only a save receipt' });
