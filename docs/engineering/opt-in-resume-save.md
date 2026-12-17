@@ -18,3 +18,15 @@ Real dashboard in a fresh Chromium context; supported synthetic upload to isolat
 ## Isolated receipt checkpoint
 
 The separate receipt collection atomically promotes a record by setting its saved date and removing its TTL date. It retains a one-way receipt hash for idempotent replay by the same owner. It is not read by existing history routes. To verify with mongod on PATH and the server dependencies installed, run `node server/test/resume-history-mongo-smoke.cjs --run --receipts`. This launches only a disposable loopback database and uses fabricated rows. No HTTP save route or UI is wired.
+
+## Local authenticated API checkpoint
+
+When `JOBCLUSTER_OPT_IN_RESUME_REVIEW=true` and NODE_ENV is not production, the main API mounts `POST /api/resume/review/scan` (one UTF-8 TXT resume, 64 KiB maximum, in memory only) and `POST /api/resume/review/save` (JSON containing only the receipt). Both require a valid expiring HS256 bearer with the configured strong session secret and derive owner identity from its verified claim. Only the rule-based score and allowed skill labels are stored, pending explicit save. The standalone and legacy routes are unchanged. The new saved-record collection is not shown in existing history.
+
+Use `node server/test/resume-history-mongo-smoke.cjs --run --receipts --review-api` with mongod on PATH and the locked server dependencies installed. This runs on disposable loopback with synthetic authentication and documents only.
+
+## Local dashboard checkpoint
+
+With the development flag enabled, the server binds only 127.0.0.1 and serves the dedicated local dashboard at `/local-review/client/src/pages/dashboard/index.html` on its configured server port. The panel uses an existing valid session for that same local origin. It never sends the session to port 5001 or to a remote host. It distinguishes a completed review that is not saved from a saved local result; it does not claim existing History integration. A local-only content security policy blocks cross-origin connections and external scripts.
+
+For isolated Chromium, set JOBCLUSTER_PLAYWRIGHT_PACKAGE and JOBCLUSTER_TEST_CHROMIUM if they are not defaults, then run `node server/test/resume-history-mongo-smoke.cjs --run --receipts --review-api --review-browser`. The test injects a short-lived synthetic session; it does not use OAuth, live endpoints, or personal data.

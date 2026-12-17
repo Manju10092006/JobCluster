@@ -1,0 +1,82 @@
+'use strict';
+
+document.addEventListener('DOMContentLoaded', () => {
+    const loc = window.location;
+    if (!(loc.hostname === '127.0.0.1' || loc.hostname === 'localhost') ||
+        !loc.pathname.startsWith('/local-review/')) return;
+    const panel = document.getElementById('local-opt-in-review');
+    const file = document.getElementById('local-review-file');
+    const status = document.getElementById('local-review-status');
+    const save = document.getElementById('local-review-save');
+    const scan = document.getElementById('local-review-scan');
+    document.body.classList.add('local-resume-review-mode');
+    panel.hidden = false;
+    let receipt = null;
+
+    function notice(text) { status.textContent = text; }
+    function session() { return localStorage.getItem('jc_token'); }
+    async function request(endpoint, body, isJSON = false) {
+        const token = session();
+        if (!token) throw new Error('Sign in to this local dashboard first.');
+        const headers = { Authorization: 'Bearer ' + token };
+        if (isJSON) headers['Content-Type'] = 'application/json';
+        const response = await fetch('/api/resume/review/' + endpoint, {
+            method: 'POST', headers, body, redirect: 'error', cache: 'no-store',
+            credentials: 'same-origin', signal: AbortSignal.timeout(15000)
+        });
+        if (response.status === 401) throw new Error('Your local session is missing or expired.');
+        if (response.status === 404 && isJSON) throw new Error('This result can no longer be saved. Run the review again.');
+        if (!response.ok) throw new Error(isJSON ? 'Could not save this result. Try again.' : 'Review failed. Choose one readable UTF-8 TXT file under 64 KiB.');
+        return response.json();
+    }
+    scan.addEventListener('click', async () => {
+        receipt = null;
+        save.hidden = true;
+        const picked = file.files[0];
+        if (!picked || !picked.name.toLowerCase().endsWith('.txt') || picked.size > 65536) {
+            notice('Choose one UTF-8 TXT file up to 64 KiB.');
+            return;
+        }
+        file.disabled = true;
+        scan.disabled = true;
+        notice('Reviewing your file…');
+        try {
+            const data = new FormData();
+            data.set('resume', picked);
+            const payload = await request('scan', data);
+            receipt = payload.receipt;
+            const skills = payload.result.skills.join(', ') || 'none detected';
+            notice('Review complete. Score: ' + payload.result.analysisScore + '. Skills: ' + skills + '. Not saved.');
+            save.hidden = false;
+        } catch (err) {
+            notice(err.message);
+        } finally {
+            file.value = '';
+            scan.disabled = false;
+            file.disabled = false;
+        }
+    });
+    file.addEventListener('change', () => {
+        receipt = null;
+        save.hidden = true;
+        notice('');
+    });
+    save.addEventListener('click', async () => {
+        if (!receipt) return;
+        save.disabled = true;
+        scan.disabled = true;
+        file.disabled = true;
+        try {
+            await request('save', JSON.stringify({ receipt }), true);
+            receipt = null;
+            save.hidden = true;
+            notice('Saved to your local account. This result does not appear in the existing History timeline.');
+        } catch (err) {
+            notice(err.message);
+        } finally {
+            save.disabled = false;
+            scan.disabled = false;
+            file.disabled = false;
+        }
+    });
+});

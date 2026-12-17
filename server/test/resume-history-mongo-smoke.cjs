@@ -101,6 +101,84 @@ async function verifyReceipts() {
     console.log('PASS: isolated MongoDB receipt expiry, owner scoping, minimal persistence and concurrent idempotence');
 }
 
+async function verifySavedDashboard(origin, secret, Model) {
+    const { chromium } = require(process.env.JOBCLUSTER_PLAYWRIGHT_PACKAGE || 'playwright');
+    const browser = await chromium.launch({
+        executablePath: process.env.JOBCLUSTER_TEST_CHROMIUM, chromiumSandbox: true
+    });
+    try {
+        const page = await browser.newPage({ reducedMotion: 'reduce' });
+        const token = jwt.sign({ id: 'dashboard-owner' }, secret, { expiresIn: '2m' });
+        await page.addInitScript(value => localStorage.setItem('jc_token', value), token);
+        await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+        await page.goto(origin + '/local-review/client/src/pages/dashboard/index.html');
+        const status = page.locator('#local-review-status');
+        const save = page.getByRole('button', { name: 'Save result' });
+        assert.equal(await page.locator('#local-review-save').isVisible(), false);
+        await page.locator('#local-review-file').setInputFiles({
+            name: 'synthetic-dashboard.txt', mimeType: 'text/plain',
+            buffer: Buffer.from('Synthetic Applicant. Skills: Python and PostgreSQL. Projects: a controlled test fixture.')
+        });
+        await page.getByRole('button', { name: 'Review TXT resume' }).click();
+        await save.waitFor({ state: 'visible', timeout: 10000 });
+        assert.match(await status.textContent(), /Not saved/);
+        assert.equal(await Model.countDocuments({ ownerId: 'dashboard-owner', savedAt: { $exists: true } }), 0);
+        await save.click();
+        await page.getByText('Saved to your local account.', { exact: false }).waitFor({ timeout: 10000 });
+        const row = await Model.collection.findOne({ ownerId: 'dashboard-owner', savedAt: { $exists: true } });
+        assert.deepEqual(Object.keys(row).sort(), ['_id', 'analysisScore', 'ownerId', 'receiptHash', 'savedAt', 'skills']);
+        assert.ok(row.skills.includes('Python'));
+        console.log('PASS: Chromium local dashboard scan, explicit Save, visible confirmation and minimal Mongo row');
+    } finally { await browser.close(); }
+}
+
+async function verifyReviewApi(secret) {
+    const Model = require('../models/ResumeSaveReceipt');
+    const { mountLocalResumeReview } = require('../routes/localResumeReviewMount');
+    const app = express();
+    mountLocalResumeReview(app, { model: Model, jwtSecret: secret });
+    const server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    try {
+        const base = 'http://127.0.0.1:' + server.address().port + '/api/resume/review';
+        const headers = id => ({ Authorization: 'Bearer ' + jwt.sign({ id }, secret, { expiresIn: '2m' }) });
+        const data = 'Synthetic Applicant, fixture@example.invalid. Skills: Python and PostgreSQL. Projects: a fixture.';
+        const form = (name, value, field) => {
+            const payload = new FormData();
+            payload.set('resume', new Blob([value], { type: 'text/plain' }), name);
+            if (field) payload.set('ownerId', field);
+            return payload;
+        };
+        const scan = (owner, body) => fetch(base + '/scan', { method: 'POST', headers: owner ? headers(owner) : {}, body });
+        const save = (owner, body) => fetch(base + '/save', { method: 'POST', headers: { ...headers(owner), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        assert.equal((await scan(null, form('synthetic.txt', data))).status, 401);
+        assert.equal((await scan('api-owner', form('synthetic.pdf', data))).status, 400);
+        assert.equal((await scan('api-owner', form('synthetic.txt', data, 'client-owner'))).status, 400);
+        assert.equal((await scan('api-owner', form('synthetic.txt', 'short'))).status, 400);
+        const response = await scan('api-owner', form('synthetic.txt', data));
+        assert.equal(response.status, 201);
+        assert.equal(response.headers.get('cache-control'), 'no-store');
+        const { result, receipt } = await response.json();
+        assert.deepEqual(Object.keys(result).sort(), ['analysisScore', 'skills']);
+        assert.ok(result.skills.includes('Python'));
+        assert.equal(await Model.countDocuments({ ownerId: 'api-owner', savedAt: { $exists: true } }), 0);
+        assert.equal((await save('api-stranger', { receipt })).status, 404);
+        assert.equal((await save('api-owner', { receipt, analysisScore: 100 })).status, 400);
+        const first = await save('api-owner', { receipt });
+        assert.equal(first.status, 200);
+        assert.equal(first.headers.get('cache-control'), 'no-store');
+        const saved = (await first.json()).result;
+        assert.equal((await (await save('api-owner', { receipt })).json()).result._id, saved._id);
+        const persisted = await Model.collection.findOne({ ownerId: 'api-owner' });
+        assert.deepEqual(Object.keys(persisted).sort(), ['_id', 'analysisScore', 'ownerId', 'receiptHash', 'savedAt', 'skills']);
+        assert.equal(persisted.analysisScore, result.analysisScore);
+        console.log('PASS: authenticated TXT scan and explicit receipt save against isolated MongoDB');
+        if (process.argv.includes('--review-browser')) await verifySavedDashboard('http://127.0.0.1:' + server.address().port, secret, Model);
+    } finally {
+        await new Promise(resolve => server.close(resolve));
+    }
+}
+
 async function run() {
     const temp = await fs.realpath(os.tmpdir());
     const scratch = await fs.mkdtemp(path.join(temp, 'jobcluster-mongo-smoke-'));
@@ -122,6 +200,7 @@ async function run() {
         }
         await mongoose.connect('mongodb://127.0.0.1:' + port + '/jobcluster_history_smoke', { serverSelectionTimeoutMS: 3000, directConnection: true });
         if (process.argv.includes('--receipts')) await verifyReceipts();
+        if (process.argv.includes('--review-api')) await verifyReviewApi(secret);
         const rows = await ResumeHistory.create(['synthetic-a', 'synthetic-b'].map(userId => ({
             userId, originalFilename: userId + '.txt', analysisScore: 42, fullJson: { fixture: true }
         })));

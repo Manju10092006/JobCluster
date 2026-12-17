@@ -24,6 +24,7 @@
     <!-- Global Auth: Extract token from URL if present (MUST RUN FIRST) -->
     <script src="../../../src/components/global-auth.js"></script>
     <script src="../../../src/components/resume-api.js"></script>
+    <script defer src="../../../src/components/local-resume-review.js"></script>
 
     <!-- 🛡️ GLOBAL PAGE RELOAD PREVENTION - Must be first -->
     <script>
@@ -95,6 +96,9 @@
     
     <!-- Resume Builder Fonts -->
     <style>
+        #local-opt-in-review[hidden], #local-opt-in-review [hidden], .local-resume-review-mode #view-upload-resume, .local-resume-review-mode .dashboard-section:not(#section-upload-resume) { display: none !important; }
+        .local-resume-review-mode #section-upload-resume { display: block !important; }
+        #local-opt-in-review { padding: 1.5rem; background: #fffdf7; color: #1b2636; border: 1px solid #d9ceae; border-radius: 16px; }
         /* Dashboard Section Visibility Control */
         .dashboard-section {
             display: none !important;
@@ -1840,6 +1844,17 @@
                     <div class="space-y-6">
                         <!-- Resume Checker Content -->
                         <div id="section-upload-resume" class="dashboard-section">
+<section id="local-opt-in-review" class="resume-review" aria-labelledby="local-review-title" hidden>
+    <h2 id="local-review-title">Private local resume review</h2>
+    <p>Choose a UTF-8 TXT resume up to 64 KiB. Only the score and detected skill labels are saved if you choose Save result. Files and original text are never saved.</p>
+    <div id="local-review-form">
+        <label for="local-review-file">Resume TXT file</label>
+        <input id="local-review-file" type="file" accept=".txt,text/plain" required>
+        <button id="local-review-scan" class="resume-review-submit" type="button">Review TXT resume</button>
+        <button id="local-review-save" class="resume-review-submit" type="button" hidden>Save result</button>
+    </div>
+    <p id="local-review-status" role="status" aria-live="polite"></p>
+</section>
                             <div id="view-upload-resume"
                                 class="bg-white/80 backdrop-blur-md border border-slate-200/60 rounded-3xl p-8 shadow-xl shadow-slate-200/50">
                                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
