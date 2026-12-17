@@ -1,0 +1,132 @@
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { randomBytes } = require('node:crypto');
+const { once } = require('node:events');
+const fs = require('node:fs/promises');
+const net = require('node:net');
+const os = require('node:os');
+const path = require('node:path');
+const { setTimeout: pause } = require('node:timers/promises');
+const express = require('express');
+const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
+const ResumeHistory = require('../models/ResumeHistory');
+
+async function unusedPort() {
+    const listener = net.createServer();
+    listener.listen(0, '127.0.0.1');
+    await once(listener, 'listening');
+    const port = listener.address().port;
+    await new Promise((resolve, reject) => listener.close(e => e ? reject(e) : resolve()));
+    return port;
+}
+
+async function browserCheck(origin, ownerId, secret) {
+    const { chromium } = require(process.env.JOBCLUSTER_PLAYWRIGHT_PACKAGE || 'playwright');
+    const root = path.resolve(__dirname, '../..');
+    const front = 'http://127.0.0.1:5001';
+    const service = express();
+    service.use('/client', express.static(path.join(root, 'client')));
+    service.use((req,res,next) => {res.set('Access-Control-Allow-Origin', front); if(req.method==='OPTIONS'){res.set('Access-Control-Allow-Methods','POST');res.set('Access-Control-Allow-Private-Network','true');return res.sendStatus(204);} next();});
+    service.use('/api/resume', require('../../resume-server/routes/atsRoutes'));
+    const upload = service.listen(5001, '127.0.0.1');
+    let browser;
+    try {
+        await once(upload,'listening');
+        browser = await chromium.launch({executablePath:process.env.JOBCLUSTER_TEST_CHROMIUM,chromiumSandbox:true});
+        const page=await browser.newPage();
+        const token=jwt.sign({id:'synthetic-a'},secret,{expiresIn:'2m'});
+        await page.addInitScript(value=>localStorage.setItem('jc_token',value),token);
+        const endpoint='http://127.0.0.1:5001/api/resume/ats';
+        await page.route('**/*',async route=>{
+            const u=new URL(route.request().url());
+            return u.origin===front ? route.continue() : route.abort();
+        });
+        await page.goto(front+'/client/src/pages/dashboard/index.html');
+        await page.evaluate(()=>{
+            const panel=document.getElementById('view-upload-resume').closest('.dashboard-section');
+            panel.classList.add('active');panel.style.display='block';
+        });
+        await page.locator('#resumeUpload').setInputFiles({name:'browser-smoke.txt',mimeType:'text/plain',buffer:Buffer.from('Synthetic Candidate. Skills: Python and PostgreSQL. Projects: built test fixtures.')});
+        const pending=page.waitForResponse(r=>r.url()===endpoint&&r.request().method()==='POST',{timeout:10000});
+        await page.locator('#startAnalysisBtn').click();
+        const response=await pending;
+        assert.equal(response.status(),200);
+        assert.equal((await response.request().allHeaders()).authorization,undefined);
+        await page.locator('#atsResultsCard').waitFor({state:'visible',timeout:10000});
+        const history=await page.request.get(origin,{headers:{Authorization:'Bearer '+token}});
+        assert.equal(history.status(),200);
+        assert.equal(history.headers()['cache-control'],'no-store');
+        assert.deepEqual((await history.json()).history.map(x=>x._id),[ownerId]);
+        console.log('PASS: browser upload succeeded; standalone route does not persist authenticated history');
+    } finally {
+        if(browser) await browser.close();
+        if(upload.listening) await new Promise(resolve=>upload.close(resolve));
+    }
+}
+
+async function run() {
+    const temp = await fs.realpath(os.tmpdir());
+    const scratch = await fs.mkdtemp(path.join(temp, 'jobcluster-mongo-smoke-'));
+    const secret = randomBytes(32).toString('hex');
+    process.env.JWT_SECRET = secret;
+    let mongo;
+    let api;
+    try {
+        const port = await unusedPort();
+        mongo = spawn('mongod', ['--bind_ip', '127.0.0.1', '--port', String(port), '--dbpath', scratch, '--logpath', path.join(scratch, 'mongod.log')], { stdio: 'ignore', windowsHide: true });
+        await once(mongo, 'spawn');
+        // Wait for this mongod to report readiness, not merely for the port to respond.
+        const deadline = Date.now() + 20000;
+        for (;;) {
+            if (mongo.exitCode !== null || Date.now() >= deadline) throw Error('Isolated mongod did not start');
+            const log = await fs.readFile(path.join(scratch, 'mongod.log'), 'utf8').catch(() => '');
+            if (log.includes('Waiting for connections')) break;
+            await pause(200);
+        }
+        await mongoose.connect('mongodb://127.0.0.1:' + port + '/jobcluster_history_smoke', { serverSelectionTimeoutMS: 3000, directConnection: true });
+        const rows = await ResumeHistory.create(['synthetic-a', 'synthetic-b'].map(userId => ({
+            userId, originalFilename: userId + '.txt', analysisScore: 42, fullJson: { fixture: true }
+        })));
+        const app = express();
+        app.use('/api/resume', require('../routes/resumeHistoryRoutes'));
+        api = app.listen(0, '127.0.0.1');
+        await once(api, 'listening');
+        const origin = 'http://127.0.0.1:' + api.address().port + '/api/resume/history';
+        async function get(suffix, user) {
+            const headers = user ? { Authorization: 'Bearer ' + jwt.sign({ id: user }, secret, { expiresIn: '2m' }) } : {};
+            const response = await fetch(origin + suffix, { headers });
+            assert.equal(response.headers.get('cache-control'), 'no-store');
+            return [response.status, await response.json()];
+        }
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            const [listCode, list] = await get('', row.userId);
+            assert.equal(listCode, 200);
+            assert.deepEqual(list.history.map(x => x._id), [String(row._id)]);
+            assert.ok(!Object.hasOwn(list.history[0], 'fullJson'));
+            const [detailCode, detail] = await get('/' + row._id, row.userId);
+            assert.equal(detailCode, 200);
+            assert.deepEqual(detail.item.fullJson, { fixture: true });
+            assert.equal((await get('/' + rows[1 - i]._id, row.userId))[0], 404);
+        }
+        assert.equal((await get(''))[0], 401);
+        if(process.argv.includes('--browser')) await browserCheck(origin,String(rows[0]._id),secret);
+        console.log('PASS: 7 authenticated-history HTTP checks against isolated loopback MongoDB (including no-store)');
+    } finally {
+        if (api) await new Promise(resolve => api.close(resolve));
+        await mongoose.disconnect();
+        if (mongo && mongo.pid && mongo.exitCode === null && mongo.signalCode === null) {
+            const done = once(mongo, 'exit');
+            mongo.kill();
+            await done;
+        }
+        const resolved = await fs.realpath(scratch);
+        assert.equal(path.dirname(resolved), temp);
+        assert.ok(path.basename(resolved).startsWith('jobcluster-mongo-smoke-'));
+        await fs.rm(resolved, { recursive: true, force: true, maxRetries: 3 });
+        console.log('Stopped isolated process and removed verified temporary data directory');
+    }
+}
+if (process.argv.includes('--run')) run().catch(error => { console.error(error.message); process.exitCode = 1; });
+else console.log('Opt in: node server/test/resume-history-mongo-smoke.cjs --run');
