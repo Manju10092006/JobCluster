@@ -1,0 +1,16 @@
+# Decision: opt-in saved resume review
+
+Status: proposed; no persistence behavior changes in this checkpoint.
+
+The browser's local scan targets the standalone ATS and deliberately sends no bearer. That service returns analysis but no authenticated, owner-bound receipt. The older main ATS route is not a safe substitute: it can persist uploads and raw-derived content for authenticated requests before any separate save action. A browser-posted score or owner identifier is not a trusted result. Do not wire the Save button to either mechanism.
+
+## Implementation boundary
+
+1. Keep guest analysis and standalone networking unchanged. Create a distinct authenticated scan in the main API, initially available only for local fixture verification. Share the existing rule extractor through an explicit tested interface, not a dependency on an independently deployed sibling package. Let that handler parse bounded uploads in a private temporary location and always remove them; do not call the older controller's cache/write path. Do not forward the bearer between services.
+2. Derive ownership from the verified session. In the authenticated scan response return the normal on-screen review and an opaque, random, short-lived save receipt. In Mongo, associate a hash of the receipt with verified owner, expiry and minimum normalized computed fields. Use server-generated timestamps and a TTL index for temporary records; still enforce expiry in queries because TTL deletion is asynchronous. Store neither raw text nor raw file bytes nor original filename, paths, receipt plaintext or review excerpts. For skills, store only canonical labels from the rule vocabulary.
+3. Show an explicit Save action after success and disclose precisely what is saved: score, normalized matched skills, and date. Save sends only the receipt and authenticated session to the main API. Scope lookup to verified owner and expiry. Atomically promote the pending result (or use a unique source receipt ID with an atomic idempotent upsert and enforce owner matching). An expired, unknown or other user's receipt returns the same generic response; retries must not create duplicate saved rows. Avoid breaking existing history list, detail and deletion.
+4. Return no-store for every outcome and avoid logging receipts, filenames, identities, analysis content, or internal errors. Treat the existing authenticated main upload's automatic persistence as separate legacy behavior that still needs a migration decision; do not claim this work fixes it.
+
+## Required verification
+
+Real dashboard in a fresh Chromium context; supported synthetic upload to isolated loopback services and disposable Mongo. No row appears in saved history until explicit Save; only the successful owner's minimal row appears afterward. Existing guest upload still sends no bearer and no save receipt. Missing auth, failed scans, expired receipt, repeat save, and a second fake user's attempt are covered. Assert the on-disk database document contains only allowed fields and temporary file staging is empty. No production URLs, environment files or actual resumes.
