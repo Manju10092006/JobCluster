@@ -14,3 +14,7 @@ The browser's local scan targets the standalone ATS and deliberately sends no be
 ## Required verification
 
 Real dashboard in a fresh Chromium context; supported synthetic upload to isolated loopback services and disposable Mongo. No row appears in saved history until explicit Save; only the successful owner's minimal row appears afterward. Existing guest upload still sends no bearer and no save receipt. Missing auth, failed scans, expired receipt, repeat save, and a second fake user's attempt are covered. Assert the on-disk database document contains only allowed fields and temporary file staging is empty. No production URLs, environment files or actual resumes.
+
+## Isolated receipt checkpoint
+
+The separate receipt collection atomically promotes a record by setting its saved date and removing its TTL date. It retains a one-way receipt hash for idempotent replay by the same owner. It is not read by existing history routes. To verify with mongod on PATH and the server dependencies installed, run `node server/test/resume-history-mongo-smoke.cjs --run --receipts`. This launches only a disposable loopback database and uses fabricated rows. No HTTP save route or UI is wired.

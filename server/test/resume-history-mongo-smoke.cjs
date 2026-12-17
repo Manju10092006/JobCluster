@@ -65,6 +65,42 @@ async function browserCheck(origin, ownerId, secret) {
     }
 }
 
+async function verifyReceipts() {
+    const assert = require('node:assert/strict');
+    const { createHash } = require('node:crypto');
+    const Model = require('../models/ResumeSaveReceipt');
+    const { createResumeReceiptService } = require('../services/resumeReceiptService');
+    const indexes = await Model.init().then(() => Model.collection.indexes());
+    assert.ok(indexes.some(index => index.unique && index.key.receiptHash === 1));
+    assert.ok(indexes.some(index => index.expireAfterSeconds === 0 && index.key.expiresAt === 1));
+
+    let now = Date.now() + 60000;
+    const service = createResumeReceiptService(Model, new Set(['Python', 'SQL']), { now: () => now, ttlMs: 500 });
+    const result = { score: 65, skills: ['Python', 'fixture private text'], raw: 'synthetic secret', userId: 'untrusted-owner' };
+    const receipt = await service.issue('synthetic-a', result);
+    assert.equal(receipt.length, 43);
+    assert.equal(await Model.countDocuments({ savedAt: { $exists: true } }), 0);
+    const pending = await Model.collection.findOne({ ownerId: 'synthetic-a' });
+    assert.equal(pending.receiptHash, createHash('sha256').update(receipt).digest('hex'));
+    assert.deepEqual(Object.keys(pending).sort(), ['_id', 'analysisScore', 'expiresAt', 'ownerId', 'receiptHash', 'skills']);
+    assert.deepEqual(pending.skills, ['Python']);
+    assert.equal(await service.save('synthetic-b', receipt), null);
+    assert.equal(await service.save('synthetic-a', 'not-a-receipt'), null);
+
+    const results = await Promise.all(Array.from({ length: 8 }, () => service.save('synthetic-a', receipt)));
+    assert.equal(new Set(results.map(item => String(item._id))).size, 1);
+    assert.deepEqual(Object.keys(results[0]).sort(), ['_id', 'analysisScore', 'savedAt', 'skills']);
+    assert.equal(await Model.countDocuments({ savedAt: { $exists: true } }), 1);
+    const saved = await Model.collection.findOne({ _id: results[0]._id });
+    assert.equal(Object.hasOwn(saved, 'expiresAt'), false);
+
+    const expiring = await service.issue('synthetic-a', result);
+    now += 500;
+    assert.equal(await service.save('synthetic-a', expiring), null);
+    assert.equal(String((await service.save('synthetic-a', receipt))._id), String(saved._id));
+    console.log('PASS: isolated MongoDB receipt expiry, owner scoping, minimal persistence and concurrent idempotence');
+}
+
 async function run() {
     const temp = await fs.realpath(os.tmpdir());
     const scratch = await fs.mkdtemp(path.join(temp, 'jobcluster-mongo-smoke-'));
@@ -85,6 +121,7 @@ async function run() {
             await pause(200);
         }
         await mongoose.connect('mongodb://127.0.0.1:' + port + '/jobcluster_history_smoke', { serverSelectionTimeoutMS: 3000, directConnection: true });
+        if (process.argv.includes('--receipts')) await verifyReceipts();
         const rows = await ResumeHistory.create(['synthetic-a', 'synthetic-b'].map(userId => ({
             userId, originalFilename: userId + '.txt', analysisScore: 42, fullJson: { fixture: true }
         })));
