@@ -59,6 +59,7 @@ test('analyzes one synthetic text resume and removes the staged file', async () 
     const response = await upload(fixture, 'fixture.TXT', 'text/plain');
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.match(response.headers.get('x-request-id'), /^[a-f0-9-]{36}$/);
     const result = await response.json();
     assert.equal(result.success, true);
     assert.ok(result.skills.includes('Python'));
@@ -77,6 +78,7 @@ test('rejects a declared media type that disagrees with the extension', async ()
     const response = await upload(fixture, 'fixture.txt', 'application/pdf');
     assert.equal(response.status, 400);
     assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.match(response.headers.get('x-request-id'), /^[a-f0-9-]{36}$/);
     assert.equal((await response.json()).success, false);
     assert.deepEqual(fs.readdirSync(stage), []);
 });

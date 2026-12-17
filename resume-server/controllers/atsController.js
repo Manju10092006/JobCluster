@@ -47,7 +47,6 @@ async function extractResumeText(filePath, originalName) {
             case '.jpg':
             case '.jpeg':
             case '.png': {
-                console.log('🔍 Running OCR on image...');
                 const { data: { text: ocrText } } = await Tesseract.recognize(filePath, 'eng');
                 if (!ocrText || ocrText.trim().length < 20) {
                     throw new Error('Could not extract readable text from image. Please ensure the image is clear and contains text.');
@@ -144,11 +143,6 @@ const analyzeResume = async (req, res) => {
     filePath = req.file.path;
         const originalName = req.file.originalname;
         
-        console.log('\n' + '='.repeat(60));
-        console.log('📄 LOCAL ATS ANALYSIS STARTED');
-        console.log('='.repeat(60));
-        console.log('Size:', (req.file.size / 1024).toFixed(2), 'KB');
-        console.log('='.repeat(60));
 
         // Step 1: Extract text from resume
         let resumeText;
@@ -168,15 +162,10 @@ const analyzeResume = async (req, res) => {
             });
         }
 
-        console.log('📝 Text extracted:', resumeText.length, 'characters');
 
         // Step 2: Analyze the resume
         const analysis = analyzeResumeText(resumeText);
         
-        console.log('\n✅ ANALYSIS COMPLETE');
-        console.log('Score:', analysis.score);
-        console.log('Skills found:', analysis.skills.length);
-        console.log('='.repeat(60) + '\n');
 
         // Step 3: Return results
         res.json({
@@ -195,7 +184,6 @@ const analyzeResume = async (req, res) => {
         if (filePath && fs.existsSync(filePath)) {
             try {
                 fs.unlinkSync(filePath);
-                console.log('🗑️ Temp file cleaned up');
             } catch (e) {
                 console.error('Unable to remove a temporary resume file');
             }

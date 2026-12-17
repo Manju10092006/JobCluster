@@ -13,6 +13,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { randomUUID } = require('node:crypto');
 
+const { createAtsObserver } = require('../utils/atsObserver');
 const { analyzeResume } = require('../controllers/atsController');
 
 // ============================================================
@@ -98,10 +99,7 @@ const handleMulterError = (err, req, res, next) => {
  * POST /api/resume/ats
  * Upload and analyze resume locally (no AI APIs)
  */
-router.post('/ats', (req, res, next) => {
-    res.set('Cache-Control', 'no-store');
-    next();
-}, upload.single('resume'), handleMulterError, analyzeResume);
+router.post('/ats', createAtsObserver(), upload.single('resume'), handleMulterError, analyzeResume);
 
 /**
  * GET /api/resume/ats/health
