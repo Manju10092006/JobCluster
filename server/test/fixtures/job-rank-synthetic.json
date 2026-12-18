@@ -1,0 +1,12 @@
+[
+ {"query":"SRE","candidates":[["Technical recruiter","We hire SRE talent",0],["Reliability analyst","",1],["Site Reliability Engineer","",3]]},
+ {"query":"frontend engineer","candidates":[["Talent Sourcer","Frontend engineer frontend engineer",0],["Front-end Engineer","",3],["UX Engineer","",1]]},
+ {"query":"back end","candidates":[["Store Associate","back end operations",0],["Backend Engineer","",3],["UI Developer","",0]]},
+ {"query":"Java","candidates":[["JavaScript Engineer","",0],["Java Engineer","",3],["Platform Engineer","Services in Java",1]]},
+ {"query":"C++","candidates":[["Data Analyst","",0],["C Developer","",0],["C++ Engineer","",3]]},
+ {"query":"data engineer","candidates":[["Engineer, mechanical","Data engineer data engineer",0],["Lead Data Engineer","",3],["Data analyst","",1]]},
+ {"query":"QA","candidates":[["Process Specialist","",1],["Quality Assurance Engineer","",3],["Quality Assurance Recruiter","",1]]},
+ {"query":"UX designer","candidates":[["Communications Intern","UX designer",0],["User Experience Designer","",3],["UX Researcher","",1]]},
+ {"query":"unknown specialty","candidates":[["Writer","",0],["Researcher","",0],["Tutor","",0]]},
+ {"query":"Python","candidates":[["Python Backend Engineer","",3],["Python Services Engineer","",3],["Operations Specialist","Python used occasionally",1]]}
+]
