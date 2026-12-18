@@ -21,3 +21,21 @@ Playwright click timed out on the landing CTA while scrolling it into view;
 keyboard action also timed out in this setup. Thus the fixture asserts
 visibility and uses DOM anchor activation, not a real pointer/keyboard or
 production visual check. An independent deployed-browser test is still needed.
+
+### OAuth return URL (offline)
+
+With Playwright/Chromium installed, run `node tests/browser/auth-return-fixture.cjs`
+(or set `PLAYWRIGHT_PACKAGE` to a local Chromium wrapper). This intercepts all
+requests and exercises the actual landing HTML for the configured extensionless
+rewrite and the explicit dashboard HTML. Under that rewrite, the address bar
+remains `/dashboard` but the document is the landing HTML; this does not
+verify that the dashboard UI opens. The fixture covers callback URL
+cleanup before a later script runs, retained query/hash state, absence of the
+token query in subresource referrers, and valid-shape, malformed, duplicate,
+and blocked-storage cases with synthetic values only.
+
+This is a legacy callback mitigation, not an OAuth redesign. The first navigation
+still carries the token in the request and may enter hosting/edge logs. Browser
+storage is still available to same-origin scripts. The fixtures do not exercise
+Vercel, a real identity provider, or verify a real signed token. A short-lived
+single-use code or first-party server session remains a hosted release gate.

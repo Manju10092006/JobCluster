@@ -3,6 +3,8 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="referrer" content="no-referrer">
+    <script src="/src/components/global-auth.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Job Cluster - AI Dashboard</title>
     
@@ -21,8 +23,6 @@
     <!-- Icons -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
-    <!-- Global Auth: Extract token from URL if present (MUST RUN FIRST) -->
-    <script src="../../../src/components/global-auth.js"></script>
     <script src="../../../src/components/resume-api.js"></script>
     <script defer src="../../../src/components/local-resume-review.js"></script>
 
@@ -6263,8 +6263,6 @@
             }
         })();
     </script>
-    <!-- Global Auth: Extract token from URL if present (MUST RUN FIRST) -->
-    <script src="../../../src/components/global-auth.js"></script>
     <script src="../../../src/components/auth-ui.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
