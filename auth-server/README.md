@@ -34,3 +34,13 @@ The server will run on `http://localhost:8000`
 - `GET /auth/logout` - Logout user
 - `GET /health` - Health check
 
+
+### OAuth logging and remaining release gate
+
+The auth service logs fixed event names, not redirect URLs, request headers,
+or raw provider errors. Do not re-enable URL or error-object logging.
+
+The Google callback still hands off a bearer in the dashboard URL for client
+compatibility. Keep production release gated on replacing that handoff (for
+example, with a short-lived one-time exchange), and review browser, proxy, and
+server handling separately. This logging change is not a credential rotation.

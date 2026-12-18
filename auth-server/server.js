@@ -29,14 +29,11 @@ const corsOptions = {
         const allowed = (process.env.CLIENT_URL || '').trim().replace(/\/$/, '').toLowerCase();
         const requestOrigin = (origin || '').trim().replace(/\/$/, '').toLowerCase();
         
-        // Log for debugging
-        console.log('🔍 CORS check - Origin:', origin, '| Allowed:', allowed, '| Match:', requestOrigin === allowed);
-        
         // Allow if no origin (same-origin requests) or if origins match
         if (!origin || requestOrigin === allowed) {
             callback(null, true);
         } else {
-            console.error('❌ CORS blocked origin:', origin, '| Expected:', process.env.CLIENT_URL);
+            console.warn('auth.cors_rejected');
             callback(new Error('Not allowed by CORS'));
         }
     },
@@ -130,7 +127,6 @@ app.get('/auth/google', (req, res, next) => {
     const referer = req.get('Referer');
     if (referer) {
         req.session.oauthReturnUrl = referer;
-        console.log(`📌 Stored OAuth Return URL: ${referer}`);
         }
     }
 
@@ -162,12 +158,12 @@ app.get('/auth/google/callback',
       }
 
       const redirectUrl = `${process.env.CLIENT_URL.replace(/\/$/, '')}/dashboard?token=${token}`;
-      console.log('🔄 Redirecting to', redirectUrl);
+      console.info('auth.google.callback_redirect');
 
       res.redirect(redirectUrl);
 
-    } catch (err) {
-      console.error('❌ OAuth callback error:', err);
+    } catch {
+      console.error('auth.google.callback_failed');
       res.status(500).json({ success: false, error: 'Internal server error' });
     }
   }
@@ -223,19 +219,10 @@ app.get('/health', (req, res) => {
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-    console.error('Error:', err);
+    console.error('auth.request_failed');
     res.status(500).json({ success: false, error: 'Internal server error' });
 });
 
 app.listen(PORT, () => {
-    console.log('\n✅ Auth server running on port ' + PORT);
-    console.log('✅ Google OAuth configured');
-    if (process.env.GOOGLE_CALLBACK_URL) {
-        console.log('✅ Callback URL: ' + process.env.GOOGLE_CALLBACK_URL);
-    }
-    if (process.env.CLIENT_URL) {
-        console.log('✅ Client URL: ' + process.env.CLIENT_URL);
-    }
-    console.log('✅ Ready to accept authentication requests\n');
+    console.info('auth.server_ready');
 });
-
