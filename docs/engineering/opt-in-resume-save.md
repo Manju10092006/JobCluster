@@ -36,3 +36,19 @@ For isolated Chromium, set JOBCLUSTER_PLAYWRIGHT_PACKAGE and JOBCLUSTER_TEST_CHR
 The dedicated local dashboard has a separate Local saved review history panel. Refresh reads at most 20 committed reviews for the verified session owner via `GET /api/resume/review/history`, newest first, with only saved date, score, and canonical skills. Pending scans, identifiers, receipt hashes, and raw resume data are not returned. The legacy resume history remains separate. The flag and loopback-only server binding are unchanged.
 
 The disposable Mongo and browser smoke also verifies loading, empty, retryable failure, sign-in requirement, field allowlist and isolation using two synthetic accounts.
+
+
+## Bounded loopback acceptance ramp
+
+With `mongod` available locally and locked `server` dependencies installed, run:
+
+```sh
+npm ci --ignore-scripts --prefix server
+node server/test/resume-history-mongo-smoke.cjs --run --receipts --review-load
+```
+
+The harness starts its own loopback-only development router and disposable MongoDB, generates short-lived synthetic sessions, and uses distinct skill combinations to validate exact owner readback. It ramps through 5, 20 and 100 concurrently started sessions, each performing empty history, TXT scan, still-empty history before explicit consent, Save, and owner history readback in order. Each request has a 15-second timeout; any failed session ends the ramp before the next stage. Redirects are forbidden. Only the fixture's own numeric 127.0.0.1 address is accepted.
+
+The JSON report excludes input, receipts and access tokens and records observed request count, error categories, and nearest-rank p50/p95/max wall time for each operation. The measurements include client dispatch, HTTP, parsing and disposable Mongo traffic from one machine. This does not exercise public endpoints, production authentication/UI, real résumés, sustained throughput, or production capacity. The harness mounts the real development review route; it does not start the full jobs service or its unrelated external integrations.
+
+A bounded [cloud-local sample report](synthetic-private-review-load.json) uses MongoDB 7.0.50 and Multer 2.5.0. The isolated fixture uses TCP only on POSIX; Windows startup behavior remains unchanged.

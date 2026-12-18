@@ -1,0 +1,151 @@
+{
+  "synthetic_only": true,
+  "node": "v24.24.0",
+  "request_timeout_ms": 15000,
+  "stage_results": [
+    {
+      "concurrent_sessions": 5,
+      "completed": 5,
+      "stage_wall_ms": 89,
+      "endpoints": {
+        "empty_history": {
+          "requests": 5,
+          "failures": 0,
+          "errors": {},
+          "p50_ms": 18.99,
+          "p95_ms": 28.15,
+          "max_ms": 28.15
+        },
+        "scan": {
+          "requests": 5,
+          "failures": 0,
+          "errors": {},
+          "p50_ms": 25.26,
+          "p95_ms": 31.91,
+          "max_ms": 31.91
+        },
+        "pending_history": {
+          "requests": 5,
+          "failures": 0,
+          "errors": {},
+          "p50_ms": 11.88,
+          "p95_ms": 20.26,
+          "max_ms": 20.26
+        },
+        "save": {
+          "requests": 5,
+          "failures": 0,
+          "errors": {},
+          "p50_ms": 12.01,
+          "p95_ms": 14.81,
+          "max_ms": 14.81
+        },
+        "saved_history": {
+          "requests": 5,
+          "failures": 0,
+          "errors": {},
+          "p50_ms": 10.7,
+          "p95_ms": 12.52,
+          "max_ms": 12.52
+        }
+      }
+    },
+    {
+      "concurrent_sessions": 20,
+      "completed": 20,
+      "stage_wall_ms": 357.5,
+      "endpoints": {
+        "empty_history": {
+          "requests": 20,
+          "failures": 0,
+          "errors": {},
+          "p50_ms": 78.55,
+          "p95_ms": 173.62,
+          "max_ms": 192.73
+        },
+        "scan": {
+          "requests": 20,
+          "failures": 0,
+          "errors": {},
+          "p50_ms": 56.69,
+          "p95_ms": 245.04,
+          "max_ms": 270.79
+        },
+        "pending_history": {
+          "requests": 20,
+          "failures": 0,
+          "errors": {},
+          "p50_ms": 41.63,
+          "p95_ms": 62.59,
+          "max_ms": 77.03
+        },
+        "save": {
+          "requests": 20,
+          "failures": 0,
+          "errors": {},
+          "p50_ms": 39.82,
+          "p95_ms": 61.41,
+          "max_ms": 63.03
+        },
+        "saved_history": {
+          "requests": 20,
+          "failures": 0,
+          "errors": {},
+          "p50_ms": 23.11,
+          "p95_ms": 61.35,
+          "max_ms": 63.87
+        }
+      }
+    },
+    {
+      "concurrent_sessions": 100,
+      "completed": 100,
+      "stage_wall_ms": 1694.3,
+      "endpoints": {
+        "empty_history": {
+          "requests": 100,
+          "failures": 0,
+          "errors": {},
+          "p50_ms": 706.48,
+          "p95_ms": 1426.4,
+          "max_ms": 1482.18
+        },
+        "scan": {
+          "requests": 100,
+          "failures": 0,
+          "errors": {},
+          "p50_ms": 78.15,
+          "p95_ms": 1442.3,
+          "max_ms": 1490.09
+        },
+        "pending_history": {
+          "requests": 100,
+          "failures": 0,
+          "errors": {},
+          "p50_ms": 51.73,
+          "p95_ms": 91.42,
+          "max_ms": 122.22
+        },
+        "save": {
+          "requests": 100,
+          "failures": 0,
+          "errors": {},
+          "p50_ms": 51.57,
+          "p95_ms": 116.67,
+          "max_ms": 1351.64
+        },
+        "saved_history": {
+          "requests": 100,
+          "failures": 0,
+          "errors": {},
+          "p50_ms": 49.09,
+          "p95_ms": 81.82,
+          "max_ms": 121.88
+        }
+      }
+    }
+  ],
+  "scope": "Loopback router plus disposable MongoDB; not a production capacity test",
+  "mongo": "7.0.50",
+  "multer": "2.5.0"
+}

@@ -205,6 +205,13 @@ async function verifyReviewApi(secret) {
         assert.deepEqual(Object.keys(persisted).sort(), ['_id', 'analysisScore', 'ownerId', 'receiptHash', 'savedAt', 'skills']);
         assert.equal(persisted.analysisScore, result.analysisScore);
         console.log('PASS: authenticated TXT scan and explicit receipt save against isolated MongoDB');
+        if (process.argv.includes('--review-load')) {
+            const { runReviewLoad } = require('./resume-review-local-load.cjs');
+            const report = await runReviewLoad(server.address(), secret);
+            console.log('REVIEW_LOAD_REPORT ' + JSON.stringify(report));
+            assert.equal(report.stage_results.length, 3, 'Synthetic load stopped during ramp');
+            assert.equal(report.stage_results[2].completed, 100, '100-session synthetic stage failed');
+        }
         if (process.argv.includes('--review-browser')) await verifySavedDashboard('http://127.0.0.1:' + server.address().port, secret, Model);
     } finally {
         await new Promise(resolve => server.close(resolve));
@@ -220,7 +227,9 @@ async function run() {
     let api;
     try {
         const port = await unusedPort();
-        mongo = spawn('mongod', ['--bind_ip', '127.0.0.1', '--port', String(port), '--dbpath', scratch, '--logpath', path.join(scratch, 'mongod.log')], { stdio: 'ignore', windowsHide: true });
+        const mongoArgs = ['--bind_ip', '127.0.0.1', '--port', String(port), '--dbpath', scratch, '--logpath', path.join(scratch, 'mongod.log')];
+        if (process.platform !== 'win32') mongoArgs.push('--nounixsocket');
+        mongo = spawn('mongod', mongoArgs, { stdio: 'ignore', windowsHide: true });
         await once(mongo, 'spawn');
         // Wait for this mongod to report readiness, not merely for the port to respond.
         const deadline = Date.now() + 20000;
@@ -232,7 +241,7 @@ async function run() {
         }
         await mongoose.connect('mongodb://127.0.0.1:' + port + '/jobcluster_history_smoke', { serverSelectionTimeoutMS: 3000, directConnection: true });
         if (process.argv.includes('--receipts')) await verifyReceipts();
-        if (process.argv.includes('--review-api')) await verifyReviewApi(secret);
+        if (process.argv.includes('--review-api') || process.argv.includes('--review-load')) await verifyReviewApi(secret);
         const rows = await ResumeHistory.create(['synthetic-a', 'synthetic-b'].map(userId => ({
             userId, originalFilename: userId + '.txt', analysisScore: 42, fullJson: { fixture: true }
         })));
