@@ -22,7 +22,9 @@ async function extractResumeText(filePath, originalName) {
         switch (ext) {
             case '.pdf':
                 const dataBuffer = fs.readFileSync(filePath);
-                const data = await pdfParse(dataBuffer);
+                // The bundled PDF.js expects bytes starting at offset zero. Small
+                // Node Buffers can otherwise expose an offset into a shared slab.
+                const data = await pdfParse(Uint8Array.from(dataBuffer));
                 if (!data.text || data.text.trim().length < 20) {
                     throw new Error('PDF appears to be empty or image-only. Try uploading a text-based PDF.');
                 }
@@ -65,7 +67,9 @@ async function extractResumeText(filePath, originalName) {
 
 function cleanText(text) {
     return text
-        .replace(/\s+/g, ' ')
+        .replace(/\r\n?/g, '\n')
+        .replace(/[^\S\n]+/g, ' ')
+        .replace(/ *\n */g, '\n')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
 }

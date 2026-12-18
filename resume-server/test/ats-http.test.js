@@ -104,3 +104,63 @@ test('rejects a second resume and clears any staged first file', async () => {
     assert.equal((await response.json()).success, false);
     assert.deepEqual(fs.readdirSync(stage), []);
 });
+
+// A minimal, deterministic text PDF with a correct cross-reference table.
+function makePdf(lines) {
+    const operators = lines.map(line => '(' + line + ') Tj T*').join('\n');
+    const stream = 'BT /F1 12 Tf 14 TL 60 730 Td\n' + operators + '\nET\n';
+    const objects = [
+        '<< /Type /Catalog /Pages 2 0 R >>',
+        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+        '<< /Length ' + Buffer.byteLength(stream) + ' >>\nstream\n' + stream + 'endstream'
+    ];
+    let pdf = '%PDF-1.4\n';
+    const offsets = objects.map((object, i) => {
+        const offset = Buffer.byteLength(pdf);
+        pdf += (i + 1) + ' 0 obj\n' + object + '\nendobj\n';
+        return offset;
+    });
+    const xref = Buffer.byteLength(pdf);
+    pdf += 'xref\n0 6\n0000000000 65535 f \n' +
+        offsets.map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('') +
+        'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+    return Buffer.from(pdf);
+}
+
+const sectionLines = [
+    'Synthetic Applicant',
+    'Experience:',
+    'Built accessible reports using Python and PostgreSQL.',
+    'Education:',
+    'Completed a sample computing degree.',
+    'Skills:',
+    'Docker and JavaScript.'
+];
+
+for (const [filename, type, body] of [
+    ['sections.pdf', 'application/pdf', makePdf(sectionLines)],
+    ['sections.txt', 'text/plain', sectionLines.join('\r\n')]
+]) {
+    test(filename + ' preserves section boundaries and detected skills', async () => {
+        const response = await upload(body, filename, type);
+        assert.equal(response.status, 200);
+        const result = await response.json();
+        assert.equal(result.experience, 'Built accessible reports using Python and PostgreSQL.');
+        assert.equal(result.education, 'Completed a sample computing degree.');
+        assert.ok(result.skills.includes('Python'));
+        assert.ok(result.skills.includes('Docker'));
+        assert.deepEqual(fs.readdirSync(stage), []);
+    });
+}
+
+test('a valid textless PDF returns safe upload feedback and is removed', async () => {
+    const response = await upload(makePdf([]), 'empty.pdf', 'application/pdf');
+    assert.equal(response.status, 400);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const result = await response.json();
+    assert.equal(result.success, false);
+    assert.match(result.error, /Could not read the resume/);
+    assert.deepEqual(fs.readdirSync(stage), []);
+});
