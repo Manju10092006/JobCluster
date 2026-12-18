@@ -11,6 +11,7 @@ require('dotenv').config({ path: __dirname + '/.env' });
 // Now require modules that depend on environment variables
 const { generateToken } = require('./utils/tokens');
 
+const { enabled: emailStageEnabled, mountEmailStage } = require('./routes/email-stage');
 const app = express();
 const PORT = process.env.PORT;
 
@@ -41,8 +42,12 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
+const emailStage = emailStageEnabled(process.env);
+const servedRoot = path.join(__dirname, '..');
+const emailAuth = mountEmailStage(app, express, { env: process.env, servedRoot });
 // Serve static files from the project root (one level up)
-app.use(express.static(path.join(__dirname, '..')));
+app.use(express.static(emailStage ? path.join(servedRoot, 'client') : servedRoot));
+if (emailStage) app.get('/dashboard', (_req, res) => res.sendFile(path.join(servedRoot, 'client/src/pages/dashboard/index.html')));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -184,9 +189,10 @@ app.get('/auth/me', (req, res) => {
     }
     
     const { verifyToken } = require('./utils/tokens');
-    const user = verifyToken(token);
+    const user = verifyToken(token) || emailAuth?.verifyStageToken(token, req);
 
     if (user) {
+        if (emailStage) res.set('Cache-Control', 'no-store');
         return res.json(user);
     }
     
@@ -223,6 +229,6 @@ app.use((err, req, res, next) => {
     res.status(500).json({ success: false, error: 'Internal server error' });
 });
 
-app.listen(PORT, () => {
-    console.info('auth.server_ready');
-});
+const ready = () => console.info('auth.server_ready');
+if (emailStage) app.listen(PORT, '127.0.0.1', ready);
+else app.listen(PORT, ready);

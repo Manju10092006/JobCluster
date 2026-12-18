@@ -25,12 +25,13 @@ const auth = (req, res, next) => {
             });
         }
 
-        // Get JWT_SECRET from environment (must match auth-server)
-        // Use same fallback as auth-server for consistency
-        const jwtSecret = process.env.JWT_SECRET || 'jobcluster_super_secret_key_123';
+        // Protected routes never authenticate using an implicit signing key.
+        const jwtSecret = process.env.JWT_SECRET;
+        if (!jwtSecret || !jwtSecret.trim()) {
+            return res.status(401).json({ success: false, message: 'Unauthorized' });
+        }
 
-        // Verify token
-        const decoded = jwt.verify(token, jwtSecret);
+        const decoded = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
 
         // Attach user data to request
         req.user = {

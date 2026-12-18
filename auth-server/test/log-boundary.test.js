@@ -33,6 +33,7 @@ test('entrypoint keeps the OAuth redirect contract without logging sensitive val
         passport: { initialize: noop, session: noop, serializeUser: noop,
             deserializeUser: noop, use: noop, authenticate: () => noop },
         'passport-google-oauth20': { Strategy: class {} },
+        './routes/email-stage': { enabled: () => false, mountEmailStage: noop },
         './utils/tokens': { generateToken: () => issue() },
     };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8'), {
