@@ -4,8 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { analyzeResume } = require('../../resume-server/controllers/atsController.js');
 
-async function main() {
-    const docs = JSON.parse(fs.readFileSync(0, 'utf8'));
+async function runBaseline(docs) {
     if (!Array.isArray(docs) || docs.length > 500 ||
         docs.some(x => typeof x !== 'string' || x.trim().length < 50 || x.length > 25000)) {
         throw new Error('Expected up to 500 synthetic TXT fixtures, 50–25,000 characters each');
@@ -32,10 +31,14 @@ async function main() {
         console.log = log;
         fs.rmSync(dir, { recursive: true, force: true });
     }
-    process.stdout.write(JSON.stringify(measures));
+    return measures;
 }
 
-main().catch(error => {
-    console.error(error.message);
-    process.exitCode = 1;
-});
+if (require.main === module) {
+    Promise.resolve().then(() => runBaseline(JSON.parse(fs.readFileSync(0, 'utf8'))))
+        .then(result => process.stdout.write(JSON.stringify(result))).catch(error => {
+            console.error(error.message);
+            process.exitCode = 1;
+        });
+}
+module.exports = { runBaseline };
