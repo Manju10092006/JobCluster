@@ -52,3 +52,11 @@ The harness starts its own loopback-only development router and disposable Mongo
 The JSON report excludes input, receipts and access tokens and records observed request count, error categories, and nearest-rank p50/p95/max wall time for each operation. The measurements include client dispatch, HTTP, parsing and disposable Mongo traffic from one machine. This does not exercise public endpoints, production authentication/UI, real résumés, sustained throughput, or production capacity. The harness mounts the real development review route; it does not start the full jobs service or its unrelated external integrations.
 
 A bounded [cloud-local sample report](synthetic-private-review-load.json) uses MongoDB 7.0.50 and Multer 2.5.0. The isolated fixture uses TCP only on POSIX; Windows startup behavior remains unchanged.
+
+## Remove one local saved review
+
+The owner can remove a row from **Local saved review history** using its Remove button and an explicit confirmation prompt. Cancel leaves the row intact; successful removal deletes the saved metadata and its receipt hash, so replaying the old save receipt cannot restore it. The UI never stores an internal database ID, receipt hash, or removal handle in browser storage.
+
+The local History response adds an opaque, purpose-scoped per-owner `reviewId` to the existing date, score and canonical skills. `DELETE /api/resume/review/history/:reviewId` resolves only the currently listed recent rows of the authenticated owner, and removes the matched saved record using its owner predicate. A stale handle, a row no longer among the 20 newest, or another owner's handle receives the same not-available result; refresh before trying again. Handles change if the local session signing secret rotates. The legacy history timeline and production mounts are unchanged.
+
+The synthetic Mongo and Chromium smoke checks signed-out denial, owner isolation, repeat removal, no resurrection with the old receipt, confirmation cancellation and confirmation acceptance. Run with `--run --receipts --review-api --review-browser` as above.

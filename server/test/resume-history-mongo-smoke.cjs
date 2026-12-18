@@ -144,7 +144,7 @@ async function verifySavedDashboard(origin, secret, Model) {
         assert.doesNotMatch(await page.locator('#local-history-list').textContent(), /Synthetic Applicant|receipt|synthetic-dashboard/);
         const list = await page.request.get(origin + '/api/resume/review/history', { headers: { Authorization: 'Bearer ' + token } });
         assert.equal(list.headers()['cache-control'], 'no-store');
-        assert.deepEqual(Object.keys((await list.json()).results[0]).sort(), ['analysisScore', 'savedAt', 'skills']);
+        assert.deepEqual(Object.keys((await list.json()).results[0]).sort(), ['analysisScore', 'reviewId', 'savedAt', 'skills']);
         const stranger = await browser.newPage();
         await stranger.addInitScript(value => localStorage.setItem('jc_token', value), jwt.sign({ id: 'dashboard-stranger' }, secret, { expiresIn: '2m' }));
         await stranger.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
@@ -153,6 +153,21 @@ async function verifySavedDashboard(origin, secret, Model) {
         await stranger.getByText('No saved reviews yet.', { exact: true }).waitFor();
         assert.equal(await stranger.locator('#local-history-list li').count(), 0);
         await stranger.close();
+        const remove = page.getByRole('button', { name: /Remove saved review from/ });
+        page.once('dialog', async dialog => {
+            assert.match(dialog.message(), /cannot be undone/i);
+            await dialog.dismiss();
+        });
+        await remove.click();
+        assert.equal(await page.locator('#local-history-list li').count(), 1);
+        assert.equal(await Model.countDocuments({ ownerId: 'dashboard-owner' }), 1);
+        page.once('dialog', dialog => dialog.accept());
+        await remove.click();
+        await page.getByText('Saved review removed. No saved reviews yet.', { exact: true }).waitFor();
+        assert.equal(await Model.countDocuments({ ownerId: 'dashboard-owner' }), 0);
+        assert.equal(await page.locator('#local-history-refresh').evaluate(el => document.activeElement === el), true);
+        console.log('PASS: Chromium removal confirmation, cancellation and owner deletion');
+
         assert.equal((await page.request.get(origin + '/api/resume/review/history')).status(), 401);
         await page.route('**/api/resume/review/history', route => route.fulfill({ status: 503, json: { error: 'fixture failure' } }));
         await refresh.click();
@@ -204,6 +219,26 @@ async function verifyReviewApi(secret) {
         const persisted = await Model.collection.findOne({ ownerId: 'api-owner' });
         assert.deepEqual(Object.keys(persisted).sort(), ['_id', 'analysisScore', 'ownerId', 'receiptHash', 'savedAt', 'skills']);
         assert.equal(persisted.analysisScore, result.analysisScore);
+        const auth = headers('api-owner');
+        const history = await fetch(base + '/history', { headers: auth }).then(r => r.json());
+        const handle = history.results[0].reviewId;
+        assert.match(handle, /^[A-Za-z0-9_-]{22}$/);
+        assert.notEqual(handle, String(persisted._id));
+        assert.notEqual(handle, persisted.receiptHash);
+        const remove = headers => fetch(base + '/history/' + handle, { method: 'DELETE', headers });
+        assert.equal((await remove()).status, 401);
+        const other = await remove(headers('api-stranger'));
+        assert.equal(other.status, 404);
+        assert.equal(other.headers.get('cache-control'), 'no-store');
+        assert.equal(await Model.countDocuments({ ownerId: 'api-owner' }), 1);
+        const removed = await remove(auth);
+        assert.equal(removed.status, 204);
+        assert.equal(removed.headers.get('cache-control'), 'no-store');
+        assert.equal((await remove(auth)).status, 404);
+        assert.equal((await save('api-owner', { receipt })).status, 404);
+        assert.deepEqual((await fetch(base + '/history', { headers: auth }).then(r => r.json())).results, []);
+        assert.equal(await Model.countDocuments({ ownerId: 'api-owner' }), 0);
+        console.log('PASS: owner-only private review removal, no-store, and no resurrection with the old receipt');
         console.log('PASS: authenticated TXT scan and explicit receipt save against isolated MongoDB');
         if (process.argv.includes('--review-load')) {
             const { runReviewLoad } = require('./resume-review-local-load.cjs');

@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const { createHmac } = require('node:crypto');
 const jwt = require('jsonwebtoken');
 const multer = require('multer');
 const { extname } = require('node:path');
@@ -59,13 +60,43 @@ function createResumeReviewRouter({ model, jwtSecret }) {
         });
     });
 
+    function recentSavedReviews(ownerId) {
+        return model.find({ ownerId, savedAt: { $type: 'date' } })
+            .select('analysisScore skills savedAt').sort({ savedAt: -1, _id: -1 }).limit(20).lean();
+    }
+    function publicReviewId(ownerId, rowId) {
+        return createHmac('sha256', jwtSecret)
+            .update(JSON.stringify(['jobcluster-local-delete-v1', ownerId, String(rowId)]))
+            .digest('base64url').slice(0, 22);
+    }
+
     router.get('/history', async (req, res) => {
         try {
-            const results = await model.find({ ownerId: req.resumeOwnerId, savedAt: { $type: 'date' } })
-                .select('analysisScore skills savedAt -_id').sort({ savedAt: -1, _id: -1 }).limit(20).lean();
-            return res.json({ results });
+            const ownerId = req.resumeOwnerId;
+            const records = await recentSavedReviews(ownerId);
+            return res.json({ results: records.map(row => ({
+                reviewId: publicReviewId(ownerId, row._id), analysisScore: row.analysisScore,
+                skills: row.skills, savedAt: row.savedAt
+            })) });
         } catch {
             return res.status(503).json({ error: 'Saved reviews are unavailable' });
+        }
+    });
+
+    router.delete('/history/:reviewId', async (req, res) => {
+        if (!/^[A-Za-z0-9_-]{22}$/.test(req.params.reviewId)) {
+            return res.status(404).json({ error: 'Saved review is not available' });
+        }
+        try {
+            const ownerId = req.resumeOwnerId;
+            const records = await recentSavedReviews(ownerId);
+            const matching = records.find(row => publicReviewId(ownerId, row._id) === req.params.reviewId);
+            if (!matching) return res.status(404).json({ error: 'Saved review is not available' });
+            const outcome = await model.deleteOne({ _id: matching._id, ownerId, savedAt: { $type: 'date' } });
+            if (outcome.deletedCount !== 1) return res.status(404).json({ error: 'Saved review is not available' });
+            return res.status(204).end();
+        } catch {
+            return res.status(503).json({ error: 'Could not remove the saved review' });
         }
     });
 

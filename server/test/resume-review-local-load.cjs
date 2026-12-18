@@ -77,7 +77,10 @@ async function runReviewLoad(address, secret) {
                 }
             })) return false;
             return call('saved_history', '/history', auth, { check(value) {
-                assert.deepEqual(value.results, [{ analysisScore: saved.analysisScore, skills: saved.skills, savedAt: saved.savedAt }]);
+                assert.equal(value.results.length, 1);
+                const { reviewId, ...minimal } = value.results[0];
+                assert.match(reviewId, /^[A-Za-z0-9_-]{22}$/);
+                assert.deepEqual(minimal, { analysisScore: saved.analysisScore, skills: saved.skills, savedAt: saved.savedAt });
             } });
         }
         const start = performance.now();

@@ -32,6 +32,48 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!response.ok) throw new Error(isJSON ? 'Could not save this result. Try again.' : 'Review failed. Choose one readable UTF-8 TXT file under 64 KiB.');
         return response.json();
     }
+    async function removeReview(item, row, button, token) {
+        if (session() !== token) {
+            historyList.replaceChildren();
+            historyStatus.textContent = 'Session changed. Refresh saved reviews.';
+            return;
+        }
+        const when = new Date(item.savedAt).toLocaleString();
+        if (!window.confirm('Remove the saved review from ' + when + ' (score ' + item.analysisScore + ')? This cannot be undone.')) return;
+        button.disabled = true;
+        historyStatus.textContent = 'Removing saved review...';
+        try {
+            const target = '/api/resume/review/history/' + encodeURIComponent(item.reviewId);
+            const response = await fetch(target, {
+                method: 'DELETE', headers: { Authorization: 'Bearer ' + token },
+                redirect: 'error', cache: 'no-store', credentials: 'same-origin',
+                signal: AbortSignal.timeout(15000)
+            });
+            if (session() !== token) {
+                historyList.replaceChildren();
+                historyStatus.textContent = 'Session changed. Refresh saved reviews.';
+                return;
+            }
+            if (response.status === 401) {
+                historyList.replaceChildren();
+                historyStatus.textContent = 'Your local session is missing or expired.';
+            } else if (response.status === 404) {
+                historyStatus.textContent = 'This saved review is no longer available. Refresh saved reviews.';
+            } else if (response.status !== 204) {
+                historyStatus.textContent = 'Could not remove this saved review. Try again.';
+            } else {
+                row.remove();
+                historyStatus.textContent = historyList.children.length ?
+                    'Saved review removed.' : 'Saved review removed. No saved reviews yet.';
+                historyButton.focus();
+            }
+        } catch {
+            historyStatus.textContent = 'Could not remove this saved review. Try again.';
+        } finally {
+            button.disabled = false;
+        }
+    }
+
     async function loadHistory() {
         const token = session();
         historyButton.disabled = true;
@@ -54,6 +96,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const row = document.createElement('li');
                 const when = new Date(item.savedAt).toLocaleString();
                 row.textContent = when + ' | Score: ' + item.analysisScore + ' | Skills: ' + (item.skills.join(', ') || 'none detected');
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'local-review-remove';
+                button.textContent = 'Remove saved review';
+                button.setAttribute('aria-label', 'Remove saved review from ' + when + ', score ' + item.analysisScore);
+                button.addEventListener('click', () => removeReview(item, row, button, token));
+                row.append(' ', button);
                 historyList.append(row);
             }
             historyStatus.textContent = payload.results.length ? 'Showing up to 20 recent saved reviews.' : 'No saved reviews yet.';
