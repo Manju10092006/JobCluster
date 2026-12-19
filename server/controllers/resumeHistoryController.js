@@ -34,11 +34,10 @@ const getResumeHistory = async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Error fetching resume history:', error);
+        console.error('Resume history read failed');
         res.status(500).json({
             success: false,
-            error: 'Failed to fetch resume history',
-            message: error.message
+            error: 'Failed to fetch resume history'
         });
     }
 };
@@ -78,11 +77,10 @@ const getResumeHistoryItem = async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Error fetching resume history item:', error);
+        console.error('Resume history read failed');
         res.status(500).json({
             success: false,
-            error: 'Failed to fetch resume history item',
-            message: error.message
+            error: 'Failed to fetch resume history item'
         });
     }
 };

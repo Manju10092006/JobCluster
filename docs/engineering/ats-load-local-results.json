@@ -1,0 +1,118 @@
+[
+  {
+    "scope": "standalone ATS route, one process, loopback, synthetic TXT, 1 warm-up",
+    "platform": "linux",
+    "node": "v24.24.0",
+    "summaries": [
+      {
+        "burst": 1,
+        "issued": 100,
+        "peakServerInFlight": 3,
+        "responses": {
+          "ok": 100
+        },
+        "latencyMs": {
+          "p50": 284.52,
+          "p95": 345,
+          "max": 349.16
+        },
+        "wallMs": 402.01,
+        "responsesPerSecond": 248.75,
+        "eventLoopDelayP95Ms": 19.55,
+        "abandonedStagingFiles": 0
+      },
+      {
+        "burst": 2,
+        "issued": 100,
+        "peakServerInFlight": 100,
+        "responses": {
+          "ok": 100
+        },
+        "latencyMs": {
+          "p50": 185.17,
+          "p95": 187.56,
+          "max": 187.89
+        },
+        "wallMs": 213.05,
+        "responsesPerSecond": 469.37,
+        "eventLoopDelayP95Ms": 70.45,
+        "abandonedStagingFiles": 0
+      },
+      {
+        "burst": 3,
+        "issued": 100,
+        "peakServerInFlight": 3,
+        "responses": {
+          "ok": 100
+        },
+        "latencyMs": {
+          "p50": 156.46,
+          "p95": 219.72,
+          "max": 223.06
+        },
+        "wallMs": 248.69,
+        "responsesPerSecond": 402.11,
+        "eventLoopDelayP95Ms": 16.79,
+        "abandonedStagingFiles": 0
+      }
+    ]
+  },
+  {
+    "scope": "standalone ATS route, one process, loopback, synthetic TXT, 1 warm-up",
+    "platform": "linux",
+    "node": "v24.24.0",
+    "summaries": [
+      {
+        "burst": 1,
+        "issued": 100,
+        "peakServerInFlight": 3,
+        "responses": {
+          "ok": 100
+        },
+        "latencyMs": {
+          "p50": 231.71,
+          "p95": 330.22,
+          "max": 338.06
+        },
+        "wallMs": 419.3,
+        "responsesPerSecond": 238.49,
+        "eventLoopDelayP95Ms": 15.56,
+        "abandonedStagingFiles": 0
+      },
+      {
+        "burst": 2,
+        "issued": 100,
+        "peakServerInFlight": 100,
+        "responses": {
+          "ok": 100
+        },
+        "latencyMs": {
+          "p50": 182.45,
+          "p95": 197.46,
+          "max": 200.65
+        },
+        "wallMs": 231.61,
+        "responsesPerSecond": 431.75,
+        "eventLoopDelayP95Ms": 66.16,
+        "abandonedStagingFiles": 0
+      },
+      {
+        "burst": 3,
+        "issued": 100,
+        "peakServerInFlight": 4,
+        "responses": {
+          "ok": 100
+        },
+        "latencyMs": {
+          "p50": 154.52,
+          "p95": 226.38,
+          "max": 229.66
+        },
+        "wallMs": 254.09,
+        "responsesPerSecond": 393.57,
+        "eventLoopDelayP95Ms": 12.57,
+        "abandonedStagingFiles": 0
+      }
+    ]
+  }
+]

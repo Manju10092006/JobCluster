@@ -7,7 +7,6 @@
 
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
 
 // Load environment variables FIRST, before anything else
 require('dotenv').config({ path: __dirname + '/.env' });
@@ -45,9 +44,6 @@ app.use(cors({
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-// Serve uploads folder statically
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Routes
 app.use('/api/resume', atsRoutes);

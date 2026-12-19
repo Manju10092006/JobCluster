@@ -10,6 +10,11 @@ const path = require('path');
 const pdfParse = require('pdf-parse');
 const mammoth = require('mammoth');
 const Tesseract = require('tesseract.js');
+const { markImageCapacity } = require('../utils/atsObserver');
+
+// One image worker per standalone API process; text paths do not use this slot.
+let ocrInProgress = false;
+class ImageOcrBusy extends Error {}
 
 // ============================================================
 // TEXT EXTRACTION HELPER
@@ -17,17 +22,21 @@ const Tesseract = require('tesseract.js');
 async function extractResumeText(filePath, originalName) {
     const ext = path.extname(originalName).toLowerCase();
     
-    console.log(`📄 Extracting text from: ${originalName} (${ext})`);
     
     try {
         switch (ext) {
             case '.pdf':
                 const dataBuffer = fs.readFileSync(filePath);
-                const data = await pdfParse(dataBuffer);
+                // The bundled PDF.js expects bytes starting at offset zero. Small
+                // Node Buffers can otherwise expose an offset into a shared slab.
+                const data = await pdfParse(Uint8Array.from(dataBuffer));
                 if (!data.text || data.text.trim().length < 20) {
                     throw new Error('PDF appears to be empty or image-only. Try uploading a text-based PDF.');
                 }
-                return cleanText(data.text);
+                // pdf-parse inserts two newlines between pages regardless of
+                // content. Keep a line break for real headings, but do not let
+                // the artificial blank line end a section that spans pages.
+                return cleanText(data.text.replace(/\n{2,}/g, '\n'));
             
             case '.docx':
             case '.doc':
@@ -48,8 +57,24 @@ async function extractResumeText(filePath, originalName) {
             case '.jpg':
             case '.jpeg':
             case '.png': {
-                console.log('🔍 Running OCR on image...');
-                const { data: { text: ocrText } } = await Tesseract.recognize(filePath, 'eng');
+                if (ocrInProgress) throw new ImageOcrBusy();
+                ocrInProgress = true;
+                let ocrText;
+                try {
+                    // Use the tracked English model, not a cwd cache or a CDN download.
+                    const langPath = path.resolve(__dirname, '..');
+                    fs.accessSync(path.join(langPath, 'eng.traineddata'), fs.constants.R_OK);
+                    const worker = await Tesseract.createWorker('eng', Tesseract.OEM.LSTM_ONLY, {
+                        langPath, gzip: false, cacheMethod: 'none'
+                    });
+                    try {
+                        ({ data: { text: ocrText } } = await worker.recognize(filePath));
+                    } finally {
+                        await worker.terminate();
+                    }
+                } finally {
+                    ocrInProgress = false;
+                }
                 if (!ocrText || ocrText.trim().length < 20) {
                     throw new Error('Could not extract readable text from image. Please ensure the image is clear and contains text.');
                 }
@@ -60,14 +85,16 @@ async function extractResumeText(filePath, originalName) {
                 throw new Error(`Unsupported file type: ${ext}`);
         }
     } catch (error) {
-        console.error(`❌ Text extraction error for ${ext}:`, error.message);
+        if (!(error instanceof ImageOcrBusy)) console.error('Resume text extraction failed');
         throw error;
     }
 }
 
 function cleanText(text) {
     return text
-        .replace(/\s+/g, ' ')
+        .replace(/\r\n?/g, '\n')
+        .replace(/[^\S\n]+/g, ' ')
+        .replace(/ *\n */g, '\n')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
 }
@@ -145,22 +172,22 @@ const analyzeResume = async (req, res) => {
     filePath = req.file.path;
         const originalName = req.file.originalname;
         
-        console.log('\n' + '='.repeat(60));
-        console.log('📄 LOCAL ATS ANALYSIS STARTED');
-        console.log('='.repeat(60));
-        console.log('File:', originalName);
-        console.log('Size:', (req.file.size / 1024).toFixed(2), 'KB');
-        console.log('='.repeat(60));
 
         // Step 1: Extract text from resume
         let resumeText;
         try {
             resumeText = await extractResumeText(filePath, originalName);
-        } catch (extractError) {
-            console.error('❌ Extraction failed:', extractError.message);
+        } catch (error) {
+            if (error instanceof ImageOcrBusy) {
+                markImageCapacity(res);
+                return res.set('Retry-After', '1').status(503).json({
+                    success: false,
+                    error: 'Image scanning is busy. Please try again shortly.'
+                });
+            }
             return res.status(400).json({
                 success: false,
-                error: extractError.message || 'Could not extract text from the resume. Please upload a clearer file.'
+                error: 'Could not read the resume. Try a text-based PDF, DOCX, or TXT file.'
             });
         }
 
@@ -171,15 +198,10 @@ const analyzeResume = async (req, res) => {
             });
         }
 
-        console.log('📝 Text extracted:', resumeText.length, 'characters');
 
         // Step 2: Analyze the resume
         const analysis = analyzeResumeText(resumeText);
         
-        console.log('\n✅ ANALYSIS COMPLETE');
-        console.log('Score:', analysis.score);
-        console.log('Skills found:', analysis.skills.length);
-        console.log('='.repeat(60) + '\n');
 
         // Step 3: Return results
         res.json({
@@ -188,7 +210,7 @@ const analyzeResume = async (req, res) => {
         });
 
     } catch (error) {
-        console.error('❌ Analysis Error:', error);
+        console.error('Resume analysis failed');
         res.status(500).json({
             success: false,
             error: 'Resume analysis failed. Please try again.'
@@ -198,9 +220,8 @@ const analyzeResume = async (req, res) => {
         if (filePath && fs.existsSync(filePath)) {
             try {
                 fs.unlinkSync(filePath);
-                console.log('🗑️ Temp file cleaned up');
             } catch (e) {
-                console.error('Cleanup error:', e.message);
+                console.error('Unable to remove a temporary resume file');
             }
         }
     }
@@ -386,4 +407,3 @@ function extractSection(text, sectionType) {
 // EXPORT
 // ============================================================
 module.exports = { analyzeResume };
-

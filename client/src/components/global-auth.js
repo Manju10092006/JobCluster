@@ -1,44 +1,31 @@
-/**
- * Global Auth Token Handler
- * Saves JWT token from URL to localStorage when user logs in via Google OAuth
- * This runs on all pages to ensure token is saved
- * PRIMARY KEY: jc_token (all other keys are fallbacks for compatibility)
- */
-
+// Consume the legacy OAuth return token before other scripts on the entry page.
+// The backend still uses a query parameter: keep this as defense in depth,
+// not as a substitute for a code exchange or an HttpOnly server session.
 (function () {
     'use strict';
 
-    // Check if token is in URL (from OAuth redirect)
-    const params = new URLSearchParams(window.location.search);
-    const jwtFromURL = params.get('token');
+    const url = new URL(window.location.href);
+    const values = url.searchParams.getAll('token');
+    if (!values.length) return;
 
-    if (jwtFromURL) {
-        // Validate token format (should be a JWT with 3 parts)
-        const tokenParts = jwtFromURL.split('.');
-        if (tokenParts.length !== 3) {
-            console.error('❌ Invalid token format received from URL');
-            return;
+    url.searchParams.delete('token');
+    try {
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    } catch {
+        return;
+    }
+
+    const [token] = values;
+    if (values.length !== 1 || token.length > 8192 ||
+        !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) return;
+
+    // Retain the existing keys used by different pages. Expected shape here
+    // is not authentication; server-side verification remains mandatory.
+    try {
+        for (const key of ['jc_token', 'jwt', 'authToken', 'token']) {
+            window.localStorage.setItem(key, token);
         }
-
-        // Save token to localStorage - PRIMARY KEY is jc_token
-        localStorage.setItem('jc_token', jwtFromURL);
-
-        // Also save with other keys for backward compatibility
-        localStorage.setItem('jwt', jwtFromURL);
-        localStorage.setItem('authToken', jwtFromURL);
-        localStorage.setItem('token', jwtFromURL);
-
-        // Remove token from URL for clean UI
-        // If on dashboard page, clean to just "/dashboard"
-        if (window.location.pathname.includes('/dashboard')) {
-            window.history.replaceState({}, document.title, "/dashboard");
-        } else {
-            const url = new URL(window.location.href);
-            url.searchParams.delete('token');
-            window.history.replaceState({}, document.title, url.toString());
-        }
-
-        console.log('✅ Token saved to localStorage (jc_token)');
+    } catch {
+        // Private/blocked storage must not prevent the page from loading.
     }
 })();
-
