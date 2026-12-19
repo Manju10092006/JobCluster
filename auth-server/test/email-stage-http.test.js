@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { mkdtempSync, readdirSync, readFileSync, rmSync } = require('node:fs');
+const { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync } = require('node:fs');
 const { randomBytes } = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
@@ -10,8 +10,9 @@ const { tmpdir } = require('node:os');
 const net = require('node:net');
 const { DatabaseSync } = require('node:sqlite');
 
-test('loopback email ownership: private delivery, single-use verification, persistence and production gate', async () => {
+test('loopback email ownership: private delivery, single-use verification, persistence, offline restore and production gate', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'jobcluster-email-test-'));
+    let restoredDir;
     let child;
     const close = async () => {
         if (child?.exitCode === null && child?.signalCode === null) {
@@ -49,10 +50,10 @@ test('loopback email ownership: private delivery, single-use verification, persi
     };
     const post = (op, body) => fetch(origin + '/auth/email/' + op, { method: 'POST',
         headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    const readCode = () => {
-        const name = readdirSync(dir).find(file => file.startsWith('outbox-'));
+    const readCode = (mailbox = dir) => {
+        const name = readdirSync(mailbox).find(file => file.startsWith('outbox-'));
         assert.ok(name);
-        return JSON.parse(readFileSync(join(dir, name), 'utf8')).code;
+        return JSON.parse(readFileSync(join(mailbox, name), 'utf8')).code;
     };
     const challenge = async (email, mode) => {
         const response = await post('start', { email, mode });
@@ -65,7 +66,7 @@ test('loopback email ownership: private delivery, single-use verification, persi
         assert.deepEqual(await (await fetch(origin + '/auth/email/status')).json(), { enabled: true });
         assert.equal((await fetch(origin + '/src/pages/signup.html')).status, 200);
         const email = 'learner@example.test';
-        await challenge(email, 'signin');
+        await challenge('not-registered@example.test', 'signin');
         assert.ok(!readdirSync(dir).some(name => name.startsWith('outbox-')));
         await challenge(' Learner@EXAMPLE.TEST ', 'signup');
         const code = readCode();
@@ -102,6 +103,38 @@ test('loopback email ownership: private delivery, single-use verification, persi
         await challenge('quota@example.test', 'signup');
         assert.equal(readFileSync(join(dir, outboxName), 'utf8'), before);
         await close();
+
+        // Copy only the stopped synthetic database, never the outbox. Pending
+        // challenges from a snapshot may be stale; discard them before serving it.
+        restoredDir = mkdtempSync(join(tmpdir(), 'jobcluster-email-restore-'));
+        const restoredPath = join(restoredDir, 'accounts.sqlite');
+        const source = new DatabaseSync(join(dir, 'accounts.sqlite'), { readOnly: true });
+        try {
+            source.prepare('VACUUM INTO ?').run(restoredPath);
+        } finally {
+            source.close();
+        }
+        chmodSync(restoredPath, 0o600);
+        const restored = new DatabaseSync(restoredPath);
+        try {
+            assert.equal(Object.values(restored.prepare('PRAGMA integrity_check').get())[0], 'ok');
+            assert.ok(restored.prepare('DELETE FROM challenge').run().changes > 0);
+        } finally {
+            restored.close();
+        }
+        env.JOBCLUSTER_EMAIL_STAGE_DIR = restoredDir;
+        await start();
+        assert.ok(!readdirSync(restoredDir).some(name => name.startsWith('outbox-')));
+        for (const [address, staleCode] of [
+            [email, code], ['expiry@example.test', expired], ['quota@example.test', JSON.parse(before).code]
+        ]) {
+            assert.equal((await post('finish', { email: address, mode: 'signup', code: staleCode })).status, 401);
+        }
+        await challenge(email, 'signin');
+        const recovered = await post('finish', { email, mode: 'signin', code: readCode(restoredDir) });
+        assert.equal(recovered.status, 200);
+        assert.equal((await (await me((await recovered.json()).token)).json()).id, id);
+        await close();
         await start('production');
         assert.deepEqual(await (await fetch(origin + '/auth/email/status')).json(), { enabled: false });
         assert.equal((await post('start', { email, mode: 'signin' })).status, 404);
@@ -109,5 +142,6 @@ test('loopback email ownership: private delivery, single-use verification, persi
     } finally {
         await close();
         rmSync(dir, { recursive: true, force: true });
+        if (restoredDir) rmSync(restoredDir, { recursive: true, force: true });
     }
 });

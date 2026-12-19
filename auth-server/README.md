@@ -100,3 +100,16 @@ verify same-site sessions, durable identity backups, and hosted sign-in.
   user isolation, rate limits, sign-out, and safe diagnostics. Keep Google
   sign-up and sign-in unchanged until separately verified. Do not release the
   email option just because a health check or test outbox passes.
+
+### Synthetic email-store recovery drill
+
+The existing Node 24 HTTP test also stops the loopback stage, makes a SQLite
+snapshot into a fresh private directory and checks its integrity. It copies no
+outbox files and clears every pending challenge before startup, keeping account
+IDs and quota rows. The restored service rejects consumed, expired, and
+pre-restore pending codes; a newly requested code signs in to the same test
+account. Both temporary stores are removed at the end.
+
+This is a synthetic, offline recovery check, not a production backup tool.
+It reuses the test key to preserve email lookup and does not test session
+revocation, older point-in-time snapshots, encryption, or hosted disaster recovery.

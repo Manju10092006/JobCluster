@@ -175,3 +175,51 @@ test('extracts skills from a synthetic PNG using bundled English OCR', async () 
     assert.ok(result.skills.includes('Docker'));
     assert.deepEqual(fs.readdirSync(stage), []);
 });
+
+test('one image worker at a time, text unaffected, and slot restored after failure', async t => {
+    const Tesseract = require('tesseract.js');
+    const png = Buffer.from(fs.readFileSync(
+        path.join(__dirname, 'fixtures/ats-english-image.png.b64'), 'ascii'), 'base64');
+    let unblock;
+    let entered;
+    const gate = new Promise(resolve => { unblock = resolve; });
+    const started = new Promise(resolve => { entered = resolve; });
+    let created = 0;
+    let terminated = 0;
+    t.mock.method(Tesseract, 'createWorker', async () => {
+        const workerNumber = ++created;
+        return {
+            async recognize() {
+                if (workerNumber === 1) {
+                    entered();
+                    await gate;
+                    throw new Error('Synthetic recognition failure');
+                }
+                return { data: { text: fixture } };
+            },
+            async terminate() { terminated++; }
+        };
+    });
+    const first = upload(png, 'fixture.png', 'image/png');
+    try {
+        await Promise.race([started, first.then(() => assert.fail('First request did not reach OCR'))]);
+        const busy = await upload(png, 'fixture.png', 'image/png');
+        assert.equal(busy.status, 503);
+        assert.equal(busy.headers.get('retry-after'), '1');
+        assert.equal((await busy.json()).success, false);
+        assert.equal(created, 1);
+        const txt = await upload(fixture, 'fixture.txt', 'text/plain');
+        assert.equal(txt.status, 200);
+        await txt.json();
+    } finally {
+        unblock();
+        const response = await first;
+        assert.equal(response.status, 400);
+        await response.json();
+    }
+    const retry = await upload(png, 'fixture.png', 'image/png');
+    assert.equal(retry.status, 200);
+    assert.ok((await retry.json()).skills.includes('Python'));
+    assert.equal(terminated, 2);
+    assert.deepEqual(fs.readdirSync(stage), []);
+});

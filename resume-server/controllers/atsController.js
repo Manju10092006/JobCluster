@@ -11,6 +11,10 @@ const pdfParse = require('pdf-parse');
 const mammoth = require('mammoth');
 const Tesseract = require('tesseract.js');
 
+// One image worker per standalone API process; text paths do not use this slot.
+let ocrInProgress = false;
+class ImageOcrBusy extends Error {}
+
 // ============================================================
 // TEXT EXTRACTION HELPER
 // ============================================================
@@ -49,17 +53,23 @@ async function extractResumeText(filePath, originalName) {
             case '.jpg':
             case '.jpeg':
             case '.png': {
-                // Use the tracked English model, not a cwd cache or a CDN download.
-                const langPath = path.resolve(__dirname, '..');
-                fs.accessSync(path.join(langPath, 'eng.traineddata'), fs.constants.R_OK);
-                const worker = await Tesseract.createWorker('eng', Tesseract.OEM.LSTM_ONLY, {
-                    langPath, gzip: false, cacheMethod: 'none'
-                });
+                if (ocrInProgress) throw new ImageOcrBusy();
+                ocrInProgress = true;
                 let ocrText;
                 try {
-                    ({ data: { text: ocrText } } = await worker.recognize(filePath));
+                    // Use the tracked English model, not a cwd cache or a CDN download.
+                    const langPath = path.resolve(__dirname, '..');
+                    fs.accessSync(path.join(langPath, 'eng.traineddata'), fs.constants.R_OK);
+                    const worker = await Tesseract.createWorker('eng', Tesseract.OEM.LSTM_ONLY, {
+                        langPath, gzip: false, cacheMethod: 'none'
+                    });
+                    try {
+                        ({ data: { text: ocrText } } = await worker.recognize(filePath));
+                    } finally {
+                        await worker.terminate();
+                    }
                 } finally {
-                    await worker.terminate();
+                    ocrInProgress = false;
                 }
                 if (!ocrText || ocrText.trim().length < 20) {
                     throw new Error('Could not extract readable text from image. Please ensure the image is clear and contains text.');
@@ -71,7 +81,7 @@ async function extractResumeText(filePath, originalName) {
                 throw new Error(`Unsupported file type: ${ext}`);
         }
     } catch (error) {
-        console.error('Resume text extraction failed');
+        if (!(error instanceof ImageOcrBusy)) console.error('Resume text extraction failed');
         throw error;
     }
 }
@@ -163,7 +173,13 @@ const analyzeResume = async (req, res) => {
         let resumeText;
         try {
             resumeText = await extractResumeText(filePath, originalName);
-        } catch {
+        } catch (error) {
+            if (error instanceof ImageOcrBusy) {
+                return res.set('Retry-After', '1').status(503).json({
+                    success: false,
+                    error: 'Image scanning is busy. Please try again shortly.'
+                });
+            }
             return res.status(400).json({
                 success: false,
                 error: 'Could not read the resume. Try a text-based PDF, DOCX, or TXT file.'
@@ -386,4 +402,3 @@ function extractSection(text, sectionType) {
 // EXPORT
 // ============================================================
 module.exports = { analyzeResume };
-
