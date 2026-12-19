@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { rankJobSearch } = require('../utils/rankJobSearch');
 const { redisGet, redisSet } = require('../middleware/redisSafe');
 
 // API call counter for Jooble API usage tracking
@@ -202,7 +203,7 @@ const searchJobs = async (req, res) => {
     const queryStr = searchQuery.trim().toLowerCase();
     const locationStr = (location || '').trim().toLowerCase();
     const pageNum = parseInt(page) || 1;
-    const cacheKey = `jobs:${queryStr}:${locationStr}:${pageNum}`;
+    const cacheKey = `jobs:rank-v1:${queryStr}:${locationStr}:${pageNum}`;
 
     // Try to get from cache first
     const { redisGet, redisSet } = require('../middleware/redisSafe');
@@ -289,9 +290,11 @@ const searchJobs = async (req, res) => {
       };
     });
 
+    const rankedJobs = rankJobSearch(searchQuery, formattedJobs);
+
     // Cache the results for 10 minutes (600 seconds)
     const cacheData = {
-      jobs: formattedJobs,
+      jobs: rankedJobs,
       timestamp: Date.now()
     };
     await redisSet(cacheKey, JSON.stringify(cacheData), 600);
@@ -300,7 +303,7 @@ const searchJobs = async (req, res) => {
 
     res.json({
       success: true,
-      jobs: formattedJobs,
+      jobs: rankedJobs,
       fromCache: false
     });
 
