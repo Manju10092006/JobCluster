@@ -1,0 +1,1828 @@
+[
+  {
+    "id": "inventory-1",
+    "group": "inventory",
+    "split": "train",
+    "text": "Toolbox: Python, PostgreSQL, and Docker. Built a small prototype for an imaginary client.",
+    "spans": [
+      [
+        9,
+        15
+      ],
+      [
+        17,
+        27
+      ],
+      [
+        33,
+        39
+      ]
+    ]
+  },
+  {
+    "id": "inventory-2",
+    "group": "inventory",
+    "split": "train",
+    "text": "Toolbox: TypeScript, React, and GitHub Actions. Built a small prototype for an imaginary client.",
+    "spans": [
+      [
+        9,
+        19
+      ],
+      [
+        21,
+        26
+      ],
+      [
+        32,
+        46
+      ]
+    ]
+  },
+  {
+    "id": "inventory-3",
+    "group": "inventory",
+    "split": "train",
+    "text": "Toolbox: C++, FastAPI, and Linux. Built a small prototype for an imaginary client.",
+    "spans": [
+      [
+        9,
+        12
+      ],
+      [
+        14,
+        21
+      ],
+      [
+        27,
+        32
+      ]
+    ]
+  },
+  {
+    "id": "inventory-4",
+    "group": "inventory",
+    "split": "train",
+    "text": "Toolbox: C#, Spring Boot, and Redis. Built a small prototype for an imaginary client.",
+    "spans": [
+      [
+        9,
+        11
+      ],
+      [
+        13,
+        24
+      ],
+      [
+        30,
+        35
+      ]
+    ]
+  },
+  {
+    "id": "inventory-5",
+    "group": "inventory",
+    "split": "train",
+    "text": "Toolbox: Go, Kubernetes, and SQL. Built a small prototype for an imaginary client.",
+    "spans": [
+      [
+        9,
+        11
+      ],
+      [
+        13,
+        23
+      ],
+      [
+        29,
+        32
+      ]
+    ]
+  },
+  {
+    "id": "inventory-6",
+    "group": "inventory",
+    "split": "train",
+    "text": "Toolbox: R, Machine Learning, and Git. Built a small prototype for an imaginary client.",
+    "spans": [
+      [
+        9,
+        10
+      ],
+      [
+        12,
+        28
+      ],
+      [
+        34,
+        37
+      ]
+    ]
+  },
+  {
+    "id": "inventory-7",
+    "group": "inventory",
+    "split": "train",
+    "text": "Toolbox: Ruby on Rails, Terraform, and Bash. Built a small prototype for an imaginary client.",
+    "spans": [
+      [
+        9,
+        22
+      ],
+      [
+        24,
+        33
+      ],
+      [
+        39,
+        43
+      ]
+    ]
+  },
+  {
+    "id": "inventory-8",
+    "group": "inventory",
+    "split": "train",
+    "text": "Toolbox: Node.js, Angular, and AWS. Built a small prototype for an imaginary client.",
+    "spans": [
+      [
+        9,
+        16
+      ],
+      [
+        18,
+        25
+      ],
+      [
+        31,
+        34
+      ]
+    ]
+  },
+  {
+    "id": "inventory-9",
+    "group": "inventory",
+    "split": "train",
+    "text": "Toolbox: React Native, Vue.js, and Java. Built a small prototype for an imaginary client.",
+    "spans": [
+      [
+        9,
+        21
+      ],
+      [
+        23,
+        29
+      ],
+      [
+        35,
+        39
+      ]
+    ]
+  },
+  {
+    "id": "inventory-10",
+    "group": "inventory",
+    "split": "train",
+    "text": "Toolbox: Scala, PyTorch, and Jest. Built a small prototype for an imaginary client.",
+    "spans": [
+      [
+        9,
+        14
+      ],
+      [
+        16,
+        23
+      ],
+      [
+        29,
+        33
+      ]
+    ]
+  },
+  {
+    "id": "inventory-11",
+    "group": "inventory",
+    "split": "train",
+    "text": "Toolbox: Rust, SQLite, and Playwright. Built a small prototype for an imaginary client.",
+    "spans": [
+      [
+        9,
+        13
+      ],
+      [
+        15,
+        21
+      ],
+      [
+        27,
+        37
+      ]
+    ]
+  },
+  {
+    "id": "inventory-12",
+    "group": "inventory",
+    "split": "train",
+    "text": "Toolbox: JavaScript, TensorFlow, and CI/CD. Built a small prototype for an imaginary client.",
+    "spans": [
+      [
+        9,
+        19
+      ],
+      [
+        21,
+        31
+      ],
+      [
+        37,
+        42
+      ]
+    ]
+  },
+  {
+    "id": "project_work-1",
+    "group": "project_work",
+    "split": "train",
+    "text": "Project work: shipped reports using Python with PostgreSQL. Automated releases with Docker.",
+    "spans": [
+      [
+        36,
+        42
+      ],
+      [
+        48,
+        58
+      ],
+      [
+        84,
+        90
+      ]
+    ]
+  },
+  {
+    "id": "project_work-2",
+    "group": "project_work",
+    "split": "train",
+    "text": "Project work: shipped reports using TypeScript with React. Automated releases with GitHub Actions.",
+    "spans": [
+      [
+        36,
+        46
+      ],
+      [
+        52,
+        57
+      ],
+      [
+        83,
+        97
+      ]
+    ]
+  },
+  {
+    "id": "project_work-3",
+    "group": "project_work",
+    "split": "train",
+    "text": "Project work: shipped reports using C++ with FastAPI. Automated releases with Linux.",
+    "spans": [
+      [
+        36,
+        39
+      ],
+      [
+        45,
+        52
+      ],
+      [
+        78,
+        83
+      ]
+    ]
+  },
+  {
+    "id": "project_work-4",
+    "group": "project_work",
+    "split": "train",
+    "text": "Project work: shipped reports using C# with Spring Boot. Automated releases with Redis.",
+    "spans": [
+      [
+        36,
+        38
+      ],
+      [
+        44,
+        55
+      ],
+      [
+        81,
+        86
+      ]
+    ]
+  },
+  {
+    "id": "project_work-5",
+    "group": "project_work",
+    "split": "train",
+    "text": "Project work: shipped reports using Go with Kubernetes. Automated releases with SQL.",
+    "spans": [
+      [
+        36,
+        38
+      ],
+      [
+        44,
+        54
+      ],
+      [
+        80,
+        83
+      ]
+    ]
+  },
+  {
+    "id": "project_work-6",
+    "group": "project_work",
+    "split": "train",
+    "text": "Project work: shipped reports using R with Machine Learning. Automated releases with Git.",
+    "spans": [
+      [
+        36,
+        37
+      ],
+      [
+        43,
+        59
+      ],
+      [
+        85,
+        88
+      ]
+    ]
+  },
+  {
+    "id": "project_work-7",
+    "group": "project_work",
+    "split": "train",
+    "text": "Project work: shipped reports using Ruby on Rails with Terraform. Automated releases with Bash.",
+    "spans": [
+      [
+        36,
+        49
+      ],
+      [
+        55,
+        64
+      ],
+      [
+        90,
+        94
+      ]
+    ]
+  },
+  {
+    "id": "project_work-8",
+    "group": "project_work",
+    "split": "train",
+    "text": "Project work: shipped reports using Node.js with Angular. Automated releases with AWS.",
+    "spans": [
+      [
+        36,
+        43
+      ],
+      [
+        49,
+        56
+      ],
+      [
+        82,
+        85
+      ]
+    ]
+  },
+  {
+    "id": "project_work-9",
+    "group": "project_work",
+    "split": "train",
+    "text": "Project work: shipped reports using React Native with Vue.js. Automated releases with Java.",
+    "spans": [
+      [
+        36,
+        48
+      ],
+      [
+        54,
+        60
+      ],
+      [
+        86,
+        90
+      ]
+    ]
+  },
+  {
+    "id": "project_work-10",
+    "group": "project_work",
+    "split": "train",
+    "text": "Project work: shipped reports using Scala with PyTorch. Automated releases with Jest.",
+    "spans": [
+      [
+        36,
+        41
+      ],
+      [
+        47,
+        54
+      ],
+      [
+        80,
+        84
+      ]
+    ]
+  },
+  {
+    "id": "project_work-11",
+    "group": "project_work",
+    "split": "train",
+    "text": "Project work: shipped reports using Rust with SQLite. Automated releases with Playwright.",
+    "spans": [
+      [
+        36,
+        40
+      ],
+      [
+        46,
+        52
+      ],
+      [
+        78,
+        88
+      ]
+    ]
+  },
+  {
+    "id": "project_work-12",
+    "group": "project_work",
+    "split": "train",
+    "text": "Project work: shipped reports using JavaScript with TensorFlow. Automated releases with CI/CD.",
+    "spans": [
+      [
+        36,
+        46
+      ],
+      [
+        52,
+        62
+      ],
+      [
+        88,
+        93
+      ]
+    ]
+  },
+  {
+    "id": "test_bench-1",
+    "group": "test_bench",
+    "split": "train",
+    "text": "Maintained the training environment in Python. Tested interfaces with PostgreSQL and Docker.",
+    "spans": [
+      [
+        39,
+        45
+      ],
+      [
+        70,
+        80
+      ],
+      [
+        85,
+        91
+      ]
+    ]
+  },
+  {
+    "id": "test_bench-2",
+    "group": "test_bench",
+    "split": "train",
+    "text": "Maintained the training environment in TypeScript. Tested interfaces with React and GitHub Actions.",
+    "spans": [
+      [
+        39,
+        49
+      ],
+      [
+        74,
+        79
+      ],
+      [
+        84,
+        98
+      ]
+    ]
+  },
+  {
+    "id": "test_bench-3",
+    "group": "test_bench",
+    "split": "train",
+    "text": "Maintained the training environment in C++. Tested interfaces with FastAPI and Linux.",
+    "spans": [
+      [
+        39,
+        42
+      ],
+      [
+        67,
+        74
+      ],
+      [
+        79,
+        84
+      ]
+    ]
+  },
+  {
+    "id": "test_bench-4",
+    "group": "test_bench",
+    "split": "train",
+    "text": "Maintained the training environment in C#. Tested interfaces with Spring Boot and Redis.",
+    "spans": [
+      [
+        39,
+        41
+      ],
+      [
+        66,
+        77
+      ],
+      [
+        82,
+        87
+      ]
+    ]
+  },
+  {
+    "id": "test_bench-5",
+    "group": "test_bench",
+    "split": "train",
+    "text": "Maintained the training environment in Go. Tested interfaces with Kubernetes and SQL.",
+    "spans": [
+      [
+        39,
+        41
+      ],
+      [
+        66,
+        76
+      ],
+      [
+        81,
+        84
+      ]
+    ]
+  },
+  {
+    "id": "test_bench-6",
+    "group": "test_bench",
+    "split": "train",
+    "text": "Maintained the training environment in R. Tested interfaces with Machine Learning and Git.",
+    "spans": [
+      [
+        39,
+        40
+      ],
+      [
+        65,
+        81
+      ],
+      [
+        86,
+        89
+      ]
+    ]
+  },
+  {
+    "id": "test_bench-7",
+    "group": "test_bench",
+    "split": "train",
+    "text": "Maintained the training environment in Ruby on Rails. Tested interfaces with Terraform and Bash.",
+    "spans": [
+      [
+        39,
+        52
+      ],
+      [
+        77,
+        86
+      ],
+      [
+        91,
+        95
+      ]
+    ]
+  },
+  {
+    "id": "test_bench-8",
+    "group": "test_bench",
+    "split": "train",
+    "text": "Maintained the training environment in Node.js. Tested interfaces with Angular and AWS.",
+    "spans": [
+      [
+        39,
+        46
+      ],
+      [
+        71,
+        78
+      ],
+      [
+        83,
+        86
+      ]
+    ]
+  },
+  {
+    "id": "test_bench-9",
+    "group": "test_bench",
+    "split": "train",
+    "text": "Maintained the training environment in React Native. Tested interfaces with Vue.js and Java.",
+    "spans": [
+      [
+        39,
+        51
+      ],
+      [
+        76,
+        82
+      ],
+      [
+        87,
+        91
+      ]
+    ]
+  },
+  {
+    "id": "test_bench-10",
+    "group": "test_bench",
+    "split": "train",
+    "text": "Maintained the training environment in Scala. Tested interfaces with PyTorch and Jest.",
+    "spans": [
+      [
+        39,
+        44
+      ],
+      [
+        69,
+        76
+      ],
+      [
+        81,
+        85
+      ]
+    ]
+  },
+  {
+    "id": "test_bench-11",
+    "group": "test_bench",
+    "split": "train",
+    "text": "Maintained the training environment in Rust. Tested interfaces with SQLite and Playwright.",
+    "spans": [
+      [
+        39,
+        43
+      ],
+      [
+        68,
+        74
+      ],
+      [
+        79,
+        89
+      ]
+    ]
+  },
+  {
+    "id": "test_bench-12",
+    "group": "test_bench",
+    "split": "train",
+    "text": "Maintained the training environment in JavaScript. Tested interfaces with TensorFlow and CI/CD.",
+    "spans": [
+      [
+        39,
+        49
+      ],
+      [
+        74,
+        84
+      ],
+      [
+        89,
+        94
+      ]
+    ]
+  },
+  {
+    "id": "handoff-1",
+    "group": "handoff",
+    "split": "train",
+    "text": "Handoff notes: used Python for the service. Added PostgreSQL and Docker to the tools list.",
+    "spans": [
+      [
+        20,
+        26
+      ],
+      [
+        50,
+        60
+      ],
+      [
+        65,
+        71
+      ]
+    ]
+  },
+  {
+    "id": "handoff-2",
+    "group": "handoff",
+    "split": "train",
+    "text": "Handoff notes: used TypeScript for the service. Added React and GitHub Actions to the tools list.",
+    "spans": [
+      [
+        20,
+        30
+      ],
+      [
+        54,
+        59
+      ],
+      [
+        64,
+        78
+      ]
+    ]
+  },
+  {
+    "id": "handoff-3",
+    "group": "handoff",
+    "split": "train",
+    "text": "Handoff notes: used C++ for the service. Added FastAPI and Linux to the tools list.",
+    "spans": [
+      [
+        20,
+        23
+      ],
+      [
+        47,
+        54
+      ],
+      [
+        59,
+        64
+      ]
+    ]
+  },
+  {
+    "id": "handoff-4",
+    "group": "handoff",
+    "split": "train",
+    "text": "Handoff notes: used C# for the service. Added Spring Boot and Redis to the tools list.",
+    "spans": [
+      [
+        20,
+        22
+      ],
+      [
+        46,
+        57
+      ],
+      [
+        62,
+        67
+      ]
+    ]
+  },
+  {
+    "id": "handoff-5",
+    "group": "handoff",
+    "split": "train",
+    "text": "Handoff notes: used Go for the service. Added Kubernetes and SQL to the tools list.",
+    "spans": [
+      [
+        20,
+        22
+      ],
+      [
+        46,
+        56
+      ],
+      [
+        61,
+        64
+      ]
+    ]
+  },
+  {
+    "id": "handoff-6",
+    "group": "handoff",
+    "split": "train",
+    "text": "Handoff notes: used R for the service. Added Machine Learning and Git to the tools list.",
+    "spans": [
+      [
+        20,
+        21
+      ],
+      [
+        45,
+        61
+      ],
+      [
+        66,
+        69
+      ]
+    ]
+  },
+  {
+    "id": "handoff-7",
+    "group": "handoff",
+    "split": "train",
+    "text": "Handoff notes: used Ruby on Rails for the service. Added Terraform and Bash to the tools list.",
+    "spans": [
+      [
+        20,
+        33
+      ],
+      [
+        57,
+        66
+      ],
+      [
+        71,
+        75
+      ]
+    ]
+  },
+  {
+    "id": "handoff-8",
+    "group": "handoff",
+    "split": "train",
+    "text": "Handoff notes: used Node.js for the service. Added Angular and AWS to the tools list.",
+    "spans": [
+      [
+        20,
+        27
+      ],
+      [
+        51,
+        58
+      ],
+      [
+        63,
+        66
+      ]
+    ]
+  },
+  {
+    "id": "handoff-9",
+    "group": "handoff",
+    "split": "train",
+    "text": "Handoff notes: used React Native for the service. Added Vue.js and Java to the tools list.",
+    "spans": [
+      [
+        20,
+        32
+      ],
+      [
+        56,
+        62
+      ],
+      [
+        67,
+        71
+      ]
+    ]
+  },
+  {
+    "id": "handoff-10",
+    "group": "handoff",
+    "split": "train",
+    "text": "Handoff notes: used Scala for the service. Added PyTorch and Jest to the tools list.",
+    "spans": [
+      [
+        20,
+        25
+      ],
+      [
+        49,
+        56
+      ],
+      [
+        61,
+        65
+      ]
+    ]
+  },
+  {
+    "id": "handoff-11",
+    "group": "handoff",
+    "split": "train",
+    "text": "Handoff notes: used Rust for the service. Added SQLite and Playwright to the tools list.",
+    "spans": [
+      [
+        20,
+        24
+      ],
+      [
+        48,
+        54
+      ],
+      [
+        59,
+        69
+      ]
+    ]
+  },
+  {
+    "id": "handoff-12",
+    "group": "handoff",
+    "split": "train",
+    "text": "Handoff notes: used JavaScript for the service. Added TensorFlow and CI/CD to the tools list.",
+    "spans": [
+      [
+        20,
+        30
+      ],
+      [
+        54,
+        64
+      ],
+      [
+        69,
+        74
+      ]
+    ]
+  },
+  {
+    "id": "internal_demo-1",
+    "group": "internal_demo",
+    "split": "train",
+    "text": "At the imaginary demo I used Python and PostgreSQL in a toy service. I ran checks using Docker.",
+    "spans": [
+      [
+        29,
+        35
+      ],
+      [
+        40,
+        50
+      ],
+      [
+        88,
+        94
+      ]
+    ]
+  },
+  {
+    "id": "internal_demo-2",
+    "group": "internal_demo",
+    "split": "train",
+    "text": "At the imaginary demo I used TypeScript and React in a toy service. I ran checks using GitHub Actions.",
+    "spans": [
+      [
+        29,
+        39
+      ],
+      [
+        44,
+        49
+      ],
+      [
+        87,
+        101
+      ]
+    ]
+  },
+  {
+    "id": "internal_demo-3",
+    "group": "internal_demo",
+    "split": "train",
+    "text": "At the imaginary demo I used C++ and FastAPI in a toy service. I ran checks using Linux.",
+    "spans": [
+      [
+        29,
+        32
+      ],
+      [
+        37,
+        44
+      ],
+      [
+        82,
+        87
+      ]
+    ]
+  },
+  {
+    "id": "internal_demo-4",
+    "group": "internal_demo",
+    "split": "train",
+    "text": "At the imaginary demo I used C# and Spring Boot in a toy service. I ran checks using Redis.",
+    "spans": [
+      [
+        29,
+        31
+      ],
+      [
+        36,
+        47
+      ],
+      [
+        85,
+        90
+      ]
+    ]
+  },
+  {
+    "id": "internal_demo-5",
+    "group": "internal_demo",
+    "split": "train",
+    "text": "At the imaginary demo I used Go and Kubernetes in a toy service. I ran checks using SQL.",
+    "spans": [
+      [
+        29,
+        31
+      ],
+      [
+        36,
+        46
+      ],
+      [
+        84,
+        87
+      ]
+    ]
+  },
+  {
+    "id": "internal_demo-6",
+    "group": "internal_demo",
+    "split": "train",
+    "text": "At the imaginary demo I used R and Machine Learning in a toy service. I ran checks using Git.",
+    "spans": [
+      [
+        29,
+        30
+      ],
+      [
+        35,
+        51
+      ],
+      [
+        89,
+        92
+      ]
+    ]
+  },
+  {
+    "id": "internal_demo-7",
+    "group": "internal_demo",
+    "split": "train",
+    "text": "At the imaginary demo I used Ruby on Rails and Terraform in a toy service. I ran checks using Bash.",
+    "spans": [
+      [
+        29,
+        42
+      ],
+      [
+        47,
+        56
+      ],
+      [
+        94,
+        98
+      ]
+    ]
+  },
+  {
+    "id": "internal_demo-8",
+    "group": "internal_demo",
+    "split": "train",
+    "text": "At the imaginary demo I used Node.js and Angular in a toy service. I ran checks using AWS.",
+    "spans": [
+      [
+        29,
+        36
+      ],
+      [
+        41,
+        48
+      ],
+      [
+        86,
+        89
+      ]
+    ]
+  },
+  {
+    "id": "internal_demo-9",
+    "group": "internal_demo",
+    "split": "train",
+    "text": "At the imaginary demo I used React Native and Vue.js in a toy service. I ran checks using Java.",
+    "spans": [
+      [
+        29,
+        41
+      ],
+      [
+        46,
+        52
+      ],
+      [
+        90,
+        94
+      ]
+    ]
+  },
+  {
+    "id": "internal_demo-10",
+    "group": "internal_demo",
+    "split": "train",
+    "text": "At the imaginary demo I used Scala and PyTorch in a toy service. I ran checks using Jest.",
+    "spans": [
+      [
+        29,
+        34
+      ],
+      [
+        39,
+        46
+      ],
+      [
+        84,
+        88
+      ]
+    ]
+  },
+  {
+    "id": "internal_demo-11",
+    "group": "internal_demo",
+    "split": "train",
+    "text": "At the imaginary demo I used Rust and SQLite in a toy service. I ran checks using Playwright.",
+    "spans": [
+      [
+        29,
+        33
+      ],
+      [
+        38,
+        44
+      ],
+      [
+        82,
+        92
+      ]
+    ]
+  },
+  {
+    "id": "internal_demo-12",
+    "group": "internal_demo",
+    "split": "train",
+    "text": "At the imaginary demo I used JavaScript and TensorFlow in a toy service. I ran checks using CI/CD.",
+    "spans": [
+      [
+        29,
+        39
+      ],
+      [
+        44,
+        54
+      ],
+      [
+        92,
+        97
+      ]
+    ]
+  },
+  {
+    "id": "skills_header-1",
+    "group": "skills_header",
+    "split": "train",
+    "text": "Summary of volunteer build\nTechnical skills\nPython | PostgreSQL | Docker\nReviewed changes weekly.",
+    "spans": [
+      [
+        44,
+        50
+      ],
+      [
+        53,
+        63
+      ],
+      [
+        66,
+        72
+      ]
+    ]
+  },
+  {
+    "id": "skills_header-2",
+    "group": "skills_header",
+    "split": "train",
+    "text": "Summary of volunteer build\nTechnical skills\nTypeScript | React | GitHub Actions\nReviewed changes weekly.",
+    "spans": [
+      [
+        44,
+        54
+      ],
+      [
+        57,
+        62
+      ],
+      [
+        65,
+        79
+      ]
+    ]
+  },
+  {
+    "id": "skills_header-3",
+    "group": "skills_header",
+    "split": "train",
+    "text": "Summary of volunteer build\nTechnical skills\nC++ | FastAPI | Linux\nReviewed changes weekly.",
+    "spans": [
+      [
+        44,
+        47
+      ],
+      [
+        50,
+        57
+      ],
+      [
+        60,
+        65
+      ]
+    ]
+  },
+  {
+    "id": "skills_header-4",
+    "group": "skills_header",
+    "split": "train",
+    "text": "Summary of volunteer build\nTechnical skills\nC# | Spring Boot | Redis\nReviewed changes weekly.",
+    "spans": [
+      [
+        44,
+        46
+      ],
+      [
+        49,
+        60
+      ],
+      [
+        63,
+        68
+      ]
+    ]
+  },
+  {
+    "id": "skills_header-5",
+    "group": "skills_header",
+    "split": "train",
+    "text": "Summary of volunteer build\nTechnical skills\nGo | Kubernetes | SQL\nReviewed changes weekly.",
+    "spans": [
+      [
+        44,
+        46
+      ],
+      [
+        49,
+        59
+      ],
+      [
+        62,
+        65
+      ]
+    ]
+  },
+  {
+    "id": "skills_header-6",
+    "group": "skills_header",
+    "split": "train",
+    "text": "Summary of volunteer build\nTechnical skills\nR | Machine Learning | Git\nReviewed changes weekly.",
+    "spans": [
+      [
+        44,
+        45
+      ],
+      [
+        48,
+        64
+      ],
+      [
+        67,
+        70
+      ]
+    ]
+  },
+  {
+    "id": "skills_header-7",
+    "group": "skills_header",
+    "split": "train",
+    "text": "Summary of volunteer build\nTechnical skills\nRuby on Rails | Terraform | Bash\nReviewed changes weekly.",
+    "spans": [
+      [
+        44,
+        57
+      ],
+      [
+        60,
+        69
+      ],
+      [
+        72,
+        76
+      ]
+    ]
+  },
+  {
+    "id": "skills_header-8",
+    "group": "skills_header",
+    "split": "train",
+    "text": "Summary of volunteer build\nTechnical skills\nNode.js | Angular | AWS\nReviewed changes weekly.",
+    "spans": [
+      [
+        44,
+        51
+      ],
+      [
+        54,
+        61
+      ],
+      [
+        64,
+        67
+      ]
+    ]
+  },
+  {
+    "id": "skills_header-9",
+    "group": "skills_header",
+    "split": "train",
+    "text": "Summary of volunteer build\nTechnical skills\nReact Native | Vue.js | Java\nReviewed changes weekly.",
+    "spans": [
+      [
+        44,
+        56
+      ],
+      [
+        59,
+        65
+      ],
+      [
+        68,
+        72
+      ]
+    ]
+  },
+  {
+    "id": "skills_header-10",
+    "group": "skills_header",
+    "split": "train",
+    "text": "Summary of volunteer build\nTechnical skills\nScala | PyTorch | Jest\nReviewed changes weekly.",
+    "spans": [
+      [
+        44,
+        49
+      ],
+      [
+        52,
+        59
+      ],
+      [
+        62,
+        66
+      ]
+    ]
+  },
+  {
+    "id": "skills_header-11",
+    "group": "skills_header",
+    "split": "train",
+    "text": "Summary of volunteer build\nTechnical skills\nRust | SQLite | Playwright\nReviewed changes weekly.",
+    "spans": [
+      [
+        44,
+        48
+      ],
+      [
+        51,
+        57
+      ],
+      [
+        60,
+        70
+      ]
+    ]
+  },
+  {
+    "id": "skills_header-12",
+    "group": "skills_header",
+    "split": "train",
+    "text": "Summary of volunteer build\nTechnical skills\nJavaScript | TensorFlow | CI/CD\nReviewed changes weekly.",
+    "spans": [
+      [
+        44,
+        54
+      ],
+      [
+        57,
+        67
+      ],
+      [
+        70,
+        75
+      ]
+    ]
+  },
+  {
+    "id": "word_ambiguity-1",
+    "group": "word_ambiguity",
+    "split": "train",
+    "text": "I go to weekly meetings and react to review notes. Spring sessions focus on writing.",
+    "spans": []
+  },
+  {
+    "id": "word_ambiguity-2",
+    "group": "word_ambiguity",
+    "split": "train",
+    "text": "We rest the equipment overnight and sketch ideas on paper. This is not a tool list.",
+    "spans": []
+  },
+  {
+    "id": "word_ambiguity-3",
+    "group": "word_ambiguity",
+    "split": "train",
+    "text": "I built a simulation in Go. The next spring workshop will use printed notes.",
+    "spans": [
+      [
+        24,
+        26
+      ]
+    ]
+  },
+  {
+    "id": "word_ambiguity-4",
+    "group": "word_ambiguity",
+    "split": "train",
+    "text": "I use React for the frontend. I react quickly to written feedback from volunteers.",
+    "spans": [
+      [
+        6,
+        11
+      ]
+    ]
+  },
+  {
+    "id": "word_ambiguity-5",
+    "group": "word_ambiguity",
+    "split": "train",
+    "text": "In April, I completed a Spring Boot prototype and helped spring-clean the team room.",
+    "spans": [
+      [
+        24,
+        35
+      ]
+    ]
+  },
+  {
+    "id": "word_ambiguity-6",
+    "group": "word_ambiguity",
+    "split": "train",
+    "text": "I used R to plot a sample dataset. The classroom agenda also lists room R.",
+    "spans": [
+      [
+        7,
+        8
+      ]
+    ]
+  },
+  {
+    "id": "word_ambiguity-7",
+    "group": "word_ambiguity",
+    "split": "train",
+    "text": "I used Sketch to make a prototype. We also sketch ideas using pens and paper.",
+    "spans": [
+      [
+        7,
+        13
+      ]
+    ]
+  },
+  {
+    "id": "word_ambiguity-8",
+    "group": "word_ambiguity",
+    "split": "train",
+    "text": "Project notes: I use C++ at the practice lab. I do not have experience with Java.",
+    "spans": [
+      [
+        21,
+        24
+      ]
+    ]
+  },
+  {
+    "id": "service_checklist-1",
+    "group": "service_checklist",
+    "split": "development",
+    "text": "Trial operations checklist: submit queries in SQL; build a test environment with Docker.",
+    "spans": [
+      [
+        46,
+        49
+      ],
+      [
+        81,
+        87
+      ]
+    ]
+  },
+  {
+    "id": "service_checklist-2",
+    "group": "service_checklist",
+    "split": "development",
+    "text": "Sample classroom checklist: draw an agenda, review the attendance list, and lead a discussion.",
+    "spans": []
+  },
+  {
+    "id": "service_checklist-3",
+    "group": "service_checklist",
+    "split": "development",
+    "text": "Workshop checklist: generate reports with Python; document procedures using test records.",
+    "spans": [
+      [
+        42,
+        48
+      ]
+    ]
+  },
+  {
+    "id": "demo_retrospective-1",
+    "group": "demo_retrospective",
+    "split": "development",
+    "text": "Retrospective for a fictional demo: we used React for charts and TypeScript for accessibility work.",
+    "spans": [
+      [
+        44,
+        49
+      ],
+      [
+        65,
+        75
+      ]
+    ]
+  },
+  {
+    "id": "demo_retrospective-2",
+    "group": "demo_retrospective",
+    "split": "development",
+    "text": "In our retrospective we shipped a practice container with Docker. We did not use Kubernetes.",
+    "spans": [
+      [
+        58,
+        64
+      ]
+    ]
+  },
+  {
+    "id": "demo_retrospective-3",
+    "group": "demo_retrospective",
+    "split": "development",
+    "text": "Our pretend event brief mentioned printed posters, room setup and volunteer scheduling.",
+    "spans": []
+  },
+  {
+    "id": "bullet_case_study-1",
+    "group": "bullet_case_study",
+    "split": "test",
+    "text": "Sample deployment exercise\n• Provisioned a service using Terraform\n• Packaged with Docker\n• Queried PostgreSQL",
+    "spans": [
+      [
+        57,
+        66
+      ],
+      [
+        83,
+        89
+      ],
+      [
+        100,
+        110
+      ]
+    ]
+  },
+  {
+    "id": "bullet_case_study-2",
+    "group": "bullet_case_study",
+    "split": "test",
+    "text": "Demo service notes\n• Reworked the frontend in TypeScript\n• Added scenarios in Playwright\n• Ran them during CI",
+    "spans": [
+      [
+        46,
+        56
+      ],
+      [
+        78,
+        88
+      ]
+    ]
+  },
+  {
+    "id": "bullet_case_study-3",
+    "group": "bullet_case_study",
+    "split": "test",
+    "text": "Practice report\n• Charted mock scenarios in R\n• Verified benchmarks in C++\n• Wrote documentation",
+    "spans": [
+      [
+        44,
+        45
+      ],
+      [
+        71,
+        74
+      ]
+    ]
+  },
+  {
+    "id": "narrative_ambiguity-1",
+    "group": "narrative_ambiguity",
+    "split": "test",
+    "text": "When I go to the meetup, I bring a paper sketch. I used React to create the event page.",
+    "spans": [
+      [
+        56,
+        61
+      ]
+    ]
+  },
+  {
+    "id": "narrative_ambiguity-2",
+    "group": "narrative_ambiguity",
+    "split": "test",
+    "text": "I wrote new APIs with Go and production-like jobs with Python. At the meetup I go over sample code.",
+    "spans": [
+      [
+        22,
+        24
+      ],
+      [
+        55,
+        61
+      ]
+    ]
+  },
+  {
+    "id": "narrative_ambiguity-3",
+    "group": "narrative_ambiguity",
+    "split": "test",
+    "text": "Our spring project used Java, alongside Spring Boot. We react to support requests in rotation.",
+    "spans": [
+      [
+        24,
+        28
+      ],
+      [
+        40,
+        51
+      ]
+    ]
+  },
+  {
+    "id": "narrative_ambiguity-4",
+    "group": "narrative_ambiguity",
+    "split": "test",
+    "text": "I did research with SQL and Redis. I read about Kubernetes but have not worked with it.",
+    "spans": [
+      [
+        20,
+        23
+      ],
+      [
+        28,
+        33
+      ]
+    ]
+  },
+  {
+    "id": "narrative_ambiguity-5",
+    "group": "narrative_ambiguity",
+    "split": "test",
+    "text": "I go to workshops in spring and react to feedback. My tasks involve scheduling and note taking.",
+    "spans": []
+  },
+  {
+    "id": "unseen_vocabulary-1",
+    "group": "unseen_vocabulary",
+    "split": "test",
+    "text": "Prototype notes: I used Polars to process mock records and Python to generate summary tables.",
+    "spans": [
+      [
+        24,
+        30
+      ],
+      [
+        59,
+        65
+      ]
+    ]
+  },
+  {
+    "id": "unseen_vocabulary-2",
+    "group": "unseen_vocabulary",
+    "split": "test",
+    "text": "I delivered a toy schema using DuckDB and explored maps with QGIS in the practice session.",
+    "spans": [
+      [
+        31,
+        37
+      ],
+      [
+        61,
+        65
+      ]
+    ]
+  },
+  {
+    "id": "unseen_vocabulary-3",
+    "group": "unseen_vocabulary",
+    "split": "test",
+    "text": "Training summary: used Haskell to model the examples. Wrote down results in a plain notebook.",
+    "spans": [
+      [
+        23,
+        30
+      ]
+    ]
+  },
+  {
+    "id": "unseen_vocabulary-4",
+    "group": "unseen_vocabulary",
+    "split": "test",
+    "text": "A peer and I wired up OpenTelemetry in an imaginary service. I configured Docker for repeatable tests.",
+    "spans": [
+      [
+        22,
+        35
+      ],
+      [
+        74,
+        80
+      ]
+    ]
+  },
+  {
+    "id": "unstructured_profile-1",
+    "group": "unstructured_profile",
+    "split": "test",
+    "text": "Fictional portfolio snapshot. I use GitHub Actions and Node.js to maintain the sample site.",
+    "spans": [
+      [
+        36,
+        50
+      ],
+      [
+        55,
+        62
+      ]
+    ]
+  },
+  {
+    "id": "unstructured_profile-2",
+    "group": "unstructured_profile",
+    "split": "test",
+    "text": "In a simulated support rotation, I used Linux for local testing and Bash to collect logs.",
+    "spans": [
+      [
+        40,
+        45
+      ],
+      [
+        68,
+        72
+      ]
+    ]
+  },
+  {
+    "id": "unstructured_profile-3",
+    "group": "unstructured_profile",
+    "split": "test",
+    "text": "Built a sample workbook in Python. I managed document reviews and coordinated small check-ins.",
+    "spans": [
+      [
+        27,
+        33
+      ]
+    ]
+  },
+  {
+    "id": "unstructured_profile-4",
+    "group": "unstructured_profile",
+    "split": "test",
+    "text": "My interests include writing briefs, attending meetups and drawing simple designs on paper.",
+    "spans": []
+  }
+]
