@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { test } = require('node:test');
-const { createAtsObserver } = require('../utils/atsObserver');
+const { createAtsObserver, markImageCapacity } = require('../utils/atsObserver');
 
 function observation(code) {
     const events = [], headers = {};
@@ -45,4 +45,18 @@ test('records an incomplete connection without claiming a successful response', 
     assert.equal(events.length, 1);
     assert.equal(events[0].status, null);
     assert.equal(events[0].outcome, 'disconnected');
+});
+
+test('distinguishes only explicitly marked OCR capacity responses', () => {
+    for (const [status, marked, outcome] of [
+        [503, true, 'ocr_busy'],
+        [503, false, 'server_error'],
+        [500, true, 'server_error'],
+    ]) {
+        const { events, res } = observation(status);
+        if (marked) markImageCapacity(res);
+        res.emit('finish');
+        assert.equal(events[0].status, status);
+        assert.equal(events[0].outcome, outcome);
+    }
 });

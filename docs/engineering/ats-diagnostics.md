@@ -14,7 +14,11 @@ document content, credentials, or result fields.
    upload, parsing, or temporary-file cleanup works.
 2. Find the request ID in the response headers and in the structured logs.
    Group by outcome. Rejections and disconnects are distinct from server
-   failures. For sustained server errors, inspect staging disk space and
+   failures. An `ocr_busy` event with HTTP 503 means this process already has
+   an image OCR job. Respect `Retry-After` and check whether a subsequent
+   image upload succeeds and text uploads still work. Track sustained
+   `ocr_busy` separately as a capacity signal; unmarked 503s still count
+   as server errors. For sustained server errors, inspect staging disk space and
    permissions, the parser runtime, and the most recent release. Use only
    synthetic TXT, PDF, or image fixtures when checking a suspect file type.
 3. If a new release caused the failure, follow the approved rollback procedure,

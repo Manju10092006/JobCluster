@@ -10,6 +10,7 @@ const path = require('path');
 const pdfParse = require('pdf-parse');
 const mammoth = require('mammoth');
 const Tesseract = require('tesseract.js');
+const { markImageCapacity } = require('../utils/atsObserver');
 
 // One image worker per standalone API process; text paths do not use this slot.
 let ocrInProgress = false;
@@ -175,6 +176,7 @@ const analyzeResume = async (req, res) => {
             resumeText = await extractResumeText(filePath, originalName);
         } catch (error) {
             if (error instanceof ImageOcrBusy) {
+                markImageCapacity(res);
                 return res.set('Retry-After', '1').status(503).json({
                     success: false,
                     error: 'Image scanning is busy. Please try again shortly.'

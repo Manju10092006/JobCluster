@@ -3,6 +3,12 @@
 const { randomUUID } = require('node:crypto');
 const { performance } = require('node:perf_hooks');
 
+// Only the controller's explicit image-capacity branch can mark a response.
+const imageCapacityResponses = new WeakSet();
+function markImageCapacity(res) {
+    imageCapacityResponses.add(res);
+}
+
 function createAtsObserver(write = event => console.log(JSON.stringify(event))) {
     return (_req, res, next) => {
         const requestId = randomUUID();
@@ -27,7 +33,8 @@ function createAtsObserver(write = event => console.log(JSON.stringify(event))) 
 
         res.once('finish', () => {
             const status = res.statusCode;
-            const outcome = status >= 500 ? 'server_error' :
+            const outcome = status === 503 && imageCapacityResponses.has(res) ? 'ocr_busy' :
+                status >= 500 ? 'server_error' :
                 status >= 400 ? 'rejected' : status >= 300 ? 'redirected' : 'completed';
             record(outcome, status);
         });
@@ -38,4 +45,4 @@ function createAtsObserver(write = event => console.log(JSON.stringify(event))) 
     };
 }
 
-module.exports = { createAtsObserver };
+module.exports = { createAtsObserver, markImageCapacity };
