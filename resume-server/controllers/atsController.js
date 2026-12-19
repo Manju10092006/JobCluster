@@ -33,7 +33,10 @@ async function extractResumeText(filePath, originalName) {
                 if (!data.text || data.text.trim().length < 20) {
                     throw new Error('PDF appears to be empty or image-only. Try uploading a text-based PDF.');
                 }
-                return cleanText(data.text);
+                // pdf-parse inserts two newlines between pages regardless of
+                // content. Keep a line break for real headings, but do not let
+                // the artificial blank line end a section that spans pages.
+                return cleanText(data.text.replace(/\n{2,}/g, '\n'));
             
             case '.docx':
             case '.doc':

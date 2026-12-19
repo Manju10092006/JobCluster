@@ -6,6 +6,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
 
+const { assessGoogleReturn } = require('./release-route-contract');
+
 test('entrypoint keeps the OAuth redirect contract without logging sensitive values', async () => {
     const logs = [];
     const routes = {};
@@ -61,4 +63,10 @@ test('entrypoint keeps the OAuth redirect contract without logging sensitive val
         'synthetic-url-sentinel', 'origin-sentinel', env.CLIENT_URL]) assert.ok(!output.includes(value));
     assert.match(output, /auth\.google\.callback_redirect/);
     assert.match(output, /auth\.request_failed/);
+    if (process.env.JOBCLUSTER_CHECK_HOSTED_GOOGLE === '1') {
+        const client = path.join(__dirname, '../../client');
+        const config = JSON.parse(fs.readFileSync(path.join(client, 'vercel.json'), 'utf8'));
+        const blockers = assessGoogleReturn(target, config, file => fs.existsSync(path.join(client, file)));
+        assert.deepEqual(blockers, [], 'Hosted Google return is not ready. See docs/engineering/hosted-google-return.md.');
+    }
 });

@@ -106,16 +106,24 @@ test('rejects a second resume and clears any staged first file', async () => {
 });
 
 // A minimal, deterministic text PDF with a correct cross-reference table.
-function makePdf(lines) {
-    const operators = lines.map(line => '(' + line + ') Tj T*').join('\n');
-    const stream = 'BT /F1 12 Tf 14 TL 60 730 Td\n' + operators + '\nET\n';
+function makePdf(lines, ...followingPages) {
+    const pages = [lines, ...followingPages];
+    const pageObjectId = index => 4 + 2 * index;
     const objects = [
         '<< /Type /Catalog /Pages 2 0 R >>',
-        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-        '<< /Length ' + Buffer.byteLength(stream) + ' >>\nstream\n' + stream + 'endstream'
+        '<< /Type /Pages /Kids [' + pages.map((_, i) => pageObjectId(i) + ' 0 R').join(' ') +
+            '] /Count ' + pages.length + ' >>',
+        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
     ];
+    pages.forEach((page, index) => {
+        const operators = page.map(line => '(' + line + ') Tj T*').join('\n');
+        const stream = 'BT /F1 12 Tf 14 TL 60 730 Td\n' + operators + '\nET\n';
+        objects.push(
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ' +
+                (pageObjectId(index) + 1) + ' 0 R >>',
+            '<< /Length ' + Buffer.byteLength(stream) + ' >>\nstream\n' + stream + 'endstream'
+        );
+    });
     let pdf = '%PDF-1.4\n';
     const offsets = objects.map((object, i) => {
         const offset = Buffer.byteLength(pdf);
@@ -123,9 +131,9 @@ function makePdf(lines) {
         return offset;
     });
     const xref = Buffer.byteLength(pdf);
-    pdf += 'xref\n0 6\n0000000000 65535 f \n' +
+    pdf += 'xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n' +
         offsets.map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('') +
-        'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+        'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
     return Buffer.from(pdf);
 }
 
@@ -154,6 +162,20 @@ for (const [filename, type, body] of [
         assert.deepEqual(fs.readdirSync(stage), []);
     });
 }
+
+test('a text PDF keeps a continuing experience section across page breaks', async () => {
+    const pdf = makePdf(sectionLines.slice(0, 3), [
+        'Maintained Docker deployments and tested releases.',
+        ...sectionLines.slice(3)
+    ]);
+    const response = await upload(pdf, 'multipage.pdf', 'application/pdf');
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.experience,
+        'Built accessible reports using Python and PostgreSQL. Maintained Docker deployments and tested releases.');
+    assert.equal(result.education, 'Completed a sample computing degree.');
+    assert.deepEqual(fs.readdirSync(stage), []);
+});
 
 test('a valid textless PDF returns safe upload feedback and is removed', async () => {
     const response = await upload(makePdf([]), 'empty.pdf', 'application/pdf');
