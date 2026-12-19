@@ -277,6 +277,10 @@ async function run() {
         await mongoose.connect('mongodb://127.0.0.1:' + port + '/jobcluster_history_smoke', { serverSelectionTimeoutMS: 3000, directConnection: true });
         if (process.argv.includes('--receipts')) await verifyReceipts();
         if (process.argv.includes('--review-api') || process.argv.includes('--review-load')) await verifyReviewApi(secret);
+        if (process.argv.includes('--email-review-session')) {
+            const { runEmailReviewSession } = require('./resume-email-session-http.cjs');
+            await runEmailReviewSession(require('../models/ResumeSaveReceipt'));
+        }
         const rows = await ResumeHistory.create(['synthetic-a', 'synthetic-b'].map(userId => ({
             userId, originalFilename: userId + '.txt', analysisScore: 42, fullJson: { fixture: true }
         })));

@@ -60,3 +60,31 @@ The owner can remove a row from **Local saved review history** using its Remove 
 The local History response adds an opaque, purpose-scoped per-owner `reviewId` to the existing date, score and canonical skills. `DELETE /api/resume/review/history/:reviewId` resolves only the currently listed recent rows of the authenticated owner, and removes the matched saved record using its owner predicate. A stale handle, a row no longer among the 20 newest, or another owner's handle receives the same not-available result; refresh before trying again. Handles change if the local session signing secret rotates. The legacy history timeline and production mounts are unchanged.
 
 The synthetic Mongo and Chromium smoke checks signed-out denial, owner isolation, repeat removal, no resurrection with the old receipt, confirmation cancellation and confirmation acceptance. Run with `--run --receipts --review-api --review-browser` as above.
+
+### Single-origin synthetic email-to-review contract
+
+Run this test with Node 24, locked dependencies installed in both `auth-server`
+and `server`, and `mongod` on PATH:
+
+```sh
+node server/test/resume-history-mongo-smoke.cjs --run --email-review-session
+```
+
+The harness starts a disposable localhost-only MongoDB and one test-only HTTP
+origin. It mounts the real email-code and private review routers. Only a
+successful, real reserved-domain code verification creates the short-lived
+HttpOnly, SameSite=Strict session cookie. Review requests use that cookie plus
+an independently signed credential created inside the fixture; the email
+stage token is not accepted as a review credential. Origin and forwarding
+headers are checked before requests reach either router. The test verifies
+the same account ID on sign-up and sign-in, cookie rotation, multipart TXT
+review, no saved history until explicit Save, separate-account isolation,
+and sign-out invalidation. Temporary email and review data are deleted on exit.
+
+This is a routed HTTP test, not the shipped browser flow or a hosted login.
+The existing local dashboard still reads a separate legacy bearer from
+`localStorage.jc_token`; browser cookie wiring remains a separate milestone.
+This test does not seed browser storage, change Google controls, send email,
+or establish a production session or capacity claim. The test cookie uses
+plain HTTP only on loopback; no deployment
+entry point imports the fixture.
