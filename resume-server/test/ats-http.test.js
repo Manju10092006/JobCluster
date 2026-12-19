@@ -164,3 +164,14 @@ test('a valid textless PDF returns safe upload feedback and is removed', async (
     assert.match(result.error, /Could not read the resume/);
     assert.deepEqual(fs.readdirSync(stage), []);
 });
+
+test('extracts skills from a synthetic PNG using bundled English OCR', async () => {
+    const png = Buffer.from(fs.readFileSync(
+        path.join(__dirname, 'fixtures/ats-english-image.png.b64'), 'ascii'), 'base64');
+    const response = await upload(png, 'synthetic.png', 'image/png');
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.ok(result.skills.includes('Python'));
+    assert.ok(result.skills.includes('Docker'));
+    assert.deepEqual(fs.readdirSync(stage), []);
+});

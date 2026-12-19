@@ -74,3 +74,29 @@ only by the stage's `/auth/me`; Google is a separate account namespace.
 No production route or mail delivery is enabled. Before rollout, use a vetted
 transactional mail channel, shared rate-limits and monitored delivery, and
 verify same-site sessions, durable identity backups, and hosted sign-in.
+
+### Hosted email: verification checklist (2026-12-19)
+
+- Do not point the loopback SQLite feature at a public host. [Render's free
+  service documentation](https://render.com/docs/free) describes ephemeral
+  filesystems, 30-day free PostgreSQL expiry, no managed backups on free
+  PostgreSQL, and blocked outbound SMTP ports on free web services.
+  A test deployment may use disposable data only. For public accounts, prove
+  persistence and a restore on an approved durable database, not the web
+  service disk. Do not enable billing to get around this restriction.
+- For app-owned codes, trial delivery only with a real, approved sender and
+  the provider's HTTPS API after the approved environment is configured.
+  [Resend's verified-domain documentation](https://resend.com/docs/dashboard/domains/introduction)
+  describes domain ownership and DNS checks. Do not treat a host's preview
+  subdomain or a provider's test sender as a verified production identity.
+- Managed email-link sign-in is a different architecture. The
+  [Firebase sending limits](https://firebase.google.com/docs/auth/limits#email_sending_limits)
+  list five email-link sign-in emails per day on Spark; do not substitute
+  its larger link-generation quota for a sending quota or claim it serves
+  a 100-user sign-in test. Do not add a managed identity provider or migrate
+  Google accounts as a side effect of this stage.
+- On an isolated host first, check expiring single-use codes, consented
+  delivery, separate signing keys and session cookies, restart and restore,
+  user isolation, rate limits, sign-out, and safe diagnostics. Keep Google
+  sign-up and sign-in unchanged until separately verified. Do not release the
+  email option just because a health check or test outbox passes.

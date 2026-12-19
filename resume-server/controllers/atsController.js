@@ -49,7 +49,18 @@ async function extractResumeText(filePath, originalName) {
             case '.jpg':
             case '.jpeg':
             case '.png': {
-                const { data: { text: ocrText } } = await Tesseract.recognize(filePath, 'eng');
+                // Use the tracked English model, not a cwd cache or a CDN download.
+                const langPath = path.resolve(__dirname, '..');
+                fs.accessSync(path.join(langPath, 'eng.traineddata'), fs.constants.R_OK);
+                const worker = await Tesseract.createWorker('eng', Tesseract.OEM.LSTM_ONLY, {
+                    langPath, gzip: false, cacheMethod: 'none'
+                });
+                let ocrText;
+                try {
+                    ({ data: { text: ocrText } } = await worker.recognize(filePath));
+                } finally {
+                    await worker.terminate();
+                }
                 if (!ocrText || ocrText.trim().length < 20) {
                     throw new Error('Could not extract readable text from image. Please ensure the image is clear and contains text.');
                 }
