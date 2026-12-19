@@ -81,10 +81,26 @@ the same account ID on sign-up and sign-in, cookie rotation, multipart TXT
 review, no saved history until explicit Save, separate-account isolation,
 and sign-out invalidation. Temporary email and review data are deleted on exit.
 
-This is a routed HTTP test, not the shipped browser flow or a hosted login.
-The existing local dashboard still reads a separate legacy bearer from
-`localStorage.jc_token`; browser cookie wiring remains a separate milestone.
-This test does not seed browser storage, change Google controls, send email,
-or establish a production session or capacity claim. The test cookie uses
-plain HTTP only on loopback; no deployment
-entry point imports the fixture.
+For the separate browser integration, also install Playwright and its local
+Chromium (or set `JOBCLUSTER_PLAYWRIGHT_PACKAGE` and
+`JOBCLUSTER_TEST_CHROMIUM` to approved local binaries):
+
+```sh
+node server/test/resume-history-mongo-smoke.cjs --run --email-review-session --email-review-browser
+```
+
+The browser flag creates a separate loopback-only origin, serves the existing
+sign-up, sign-in, and local dashboard pages, and enables a dedicated local
+dashboard path. Successful verification sets an HttpOnly cookie with no stage
+JWT in the browser response. The local dashboard uses that cookie for TXT
+review and history. The gateway requires the displayed owner ID to match the
+server-side session and does not accept a browser bearer. No app entry point
+mounts this gateway, and the ordinary local bearer dashboard is unchanged.
+
+The browser test reads only the temporary synthetic outbox, uses the real
+form controls and multipart picker, verifies no saved rows before explicit
+Save, then reloads to read owner-only history and verifies sign-out revocation.
+Both existing Google buttons still point to Google sign-in; no Google or
+email provider was contacted. This is integration evidence for the isolated
+test launcher only, not a production authentication rollout or real delivery
+test. The cookie uses plain HTTP exclusively on loopback.

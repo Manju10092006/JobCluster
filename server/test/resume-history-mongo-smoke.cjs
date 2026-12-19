@@ -281,6 +281,11 @@ async function run() {
             const { runEmailReviewSession } = require('./resume-email-session-http.cjs');
             await runEmailReviewSession(require('../models/ResumeSaveReceipt'));
         }
+        if (process.argv.includes('--email-review-browser')) {
+            const { runEmailReviewSession } = require('./resume-email-session-http.cjs');
+            const { verifyEmailReviewBrowser } = require('./resume-email-session-browser.cjs');
+            await runEmailReviewSession(require('../models/ResumeSaveReceipt'), verifyEmailReviewBrowser);
+        }
         const rows = await ResumeHistory.create(['synthetic-a', 'synthetic-b'].map(userId => ({
             userId, originalFilename: userId + '.txt', analysisScore: 42, fullJson: { fixture: true }
         })));

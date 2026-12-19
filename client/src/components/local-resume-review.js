@@ -1,6 +1,6 @@
 'use strict';
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     const loc = window.location;
     if (!(loc.hostname === '127.0.0.1' || loc.hostname === 'localhost') ||
         !loc.pathname.startsWith('/local-review/')) return;
@@ -17,11 +17,52 @@ document.addEventListener('DOMContentLoaded', () => {
     const historyStatus = document.getElementById('local-history-status');
 
     function notice(text) { status.textContent = text; }
-    function session() { return localStorage.getItem('jc_token'); }
+    const cookieStage = loc.hostname === '127.0.0.1' &&
+        loc.pathname === '/local-review/email-stage/client/src/pages/dashboard/index.html';
+    let stageOwner = null;
+    function session() { return cookieStage ? stageOwner : localStorage.getItem('jc_token'); }
+    function sessionHeaders(identity) {
+        return cookieStage ? { 'X-JobCluster-Test-Owner': identity } : { Authorization: 'Bearer ' + identity };
+    }
+    if (cookieStage) {
+        try {
+            const result = await fetch('/test/review-session', {
+                redirect: 'error', cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(5000)
+            });
+            if (result.ok) {
+                const { id } = await result.json();
+                if (typeof id === 'string' && /^email-[0-9a-f-]{36}$/.test(id)) stageOwner = id;
+            }
+        } catch { /* Fail closed without the local gateway. */ }
+        if (stageOwner) {
+            const signOut = document.createElement('button');
+            signOut.type = 'button';
+            signOut.className = 'resume-review-submit';
+            signOut.textContent = 'Sign out of local email session';
+            signOut.addEventListener('click', async () => {
+                signOut.disabled = true;
+                try {
+                    const result = await fetch('/test/review-session/signout', {
+                        method: 'POST', headers: sessionHeaders(stageOwner), credentials: 'same-origin',
+                        redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(5000)
+                    });
+                    if (result.status !== 204) throw new Error();
+                    stageOwner = receipt = null;
+                    historyList.replaceChildren();
+                    save.hidden = true;
+                    loc.assign('/src/pages/signin.html');
+                } catch {
+                    notice('Could not sign out of this local session. Refresh and try again.');
+                    signOut.disabled = false;
+                }
+            });
+            panel.append(signOut);
+        }
+    }
     async function request(endpoint, body, isJSON = false) {
         const token = session();
         if (!token) throw new Error('Sign in to this local dashboard first.');
-        const headers = { Authorization: 'Bearer ' + token };
+        const headers = sessionHeaders(token);
         if (isJSON) headers['Content-Type'] = 'application/json';
         const response = await fetch('/api/resume/review/' + endpoint, {
             method: 'POST', headers, body, redirect: 'error', cache: 'no-store',
@@ -45,7 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const target = '/api/resume/review/history/' + encodeURIComponent(item.reviewId);
             const response = await fetch(target, {
-                method: 'DELETE', headers: { Authorization: 'Bearer ' + token },
+                method: 'DELETE', headers: sessionHeaders(token),
                 redirect: 'error', cache: 'no-store', credentials: 'same-origin',
                 signal: AbortSignal.timeout(15000)
             });
@@ -82,7 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             if (!token) throw new Error('Sign in to view your local saved reviews.');
             const response = await fetch('/api/resume/review/history', {
-                headers: { Authorization: 'Bearer ' + token }, redirect: 'error', cache: 'no-store',
+                headers: sessionHeaders(token), redirect: 'error', cache: 'no-store',
                 credentials: 'same-origin', signal: AbortSignal.timeout(15000)
             });
             if (response.status === 401) throw new Error('Your local session is missing or expired.');

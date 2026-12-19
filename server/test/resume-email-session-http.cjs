@@ -23,7 +23,7 @@ function cookieFrom(req) {
     return /^[A-Za-z0-9_-]{43}$/.test(value) ? value : null;
 }
 
-async function runEmailReviewSession(model) {
+async function runEmailReviewSession(model, browserCheck) {
     if (process.env.NODE_ENV === 'production') throw new Error('Synthetic session fixture cannot run in production');
     const outbox = await mkdtemp(join(tmpdir(), 'jobcluster-email-review-'));
     const app = express();
@@ -52,9 +52,8 @@ async function runEmailReviewSession(model) {
             next();
         });
 
-        // Decorate successful, real one-time verification in this fixture only.
-        // The auth bearer remains in the original response for the stage contract,
-        // but is never stored in browser storage or accepted at the review edge.
+        // Only the browser fixture consumes the stage bearer before responding.
+        // The original HTTP contract remains available in the separate HTTP test.
         app.post('/auth/email/finish', (req, res, next) => {
             const json = res.json.bind(res);
             res.json = body => {
@@ -67,6 +66,7 @@ async function runEmailReviewSession(model) {
                     const id = randomBytes(32).toString('base64url');
                     sessions.set(id, { ownerId: identity.id, expires: now + lifetime });
                     res.cookie(cookieName, id, { ...cookieOptions, maxAge: lifetime });
+                    if (browserCheck) return json({ session: true });
                 }
                 return json(body);
             };
@@ -93,13 +93,18 @@ async function runEmailReviewSession(model) {
             return session ? res.json({ id: session.ownerId }) : sendDenied(res);
         });
         app.post('/test/review-session/signout', (req, res) => {
+            const session = current(req);
+            if (browserCheck && (!session || req.get('x-jobcluster-test-owner') !== session.ownerId)) {
+                return sendDenied(res);
+            }
             sessions.delete(cookieFrom(req));
             res.clearCookie(cookieName, cookieOptions);
             res.status(204).end();
         });
         app.use('/api/resume/review', (req, res, next) => {
             const session = current(req);
-            if (!session || req.get('authorization') !== undefined) return sendDenied(res);
+            if (!session || req.get('authorization') !== undefined ||
+                (browserCheck && req.get('x-jobcluster-test-owner') !== session.ownerId)) return sendDenied(res);
             // Only this test gateway reaches this real router with its own fresh
             // credential. Neither the stage key nor any hosted key is accepted.
             req.headers.authorization = 'Bearer ' + jwt.sign({ id: session.ownerId }, key, {
@@ -107,6 +112,21 @@ async function runEmailReviewSession(model) {
             });
             next();
         }, createResumeReviewRouter({ model, jwtSecret: key }));
+
+        if (browserCheck) {
+            const browserPath = '/local-review/email-stage';
+            const client = resolve(__dirname, '../../client/src');
+            const staticOptions = { index: false, redirect: false };
+            const browserHeaders = (_req, res, next) => {
+                res.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'");
+                next();
+            };
+            app.use('/src', browserHeaders, express.static(client, staticOptions));
+            app.use(browserPath + '/client/src', browserHeaders, express.static(client, staticOptions));
+            // The dashboard is the existing real HTML; only its explicit local stage path differs.
+            await browserCheck({ origin, outbox, browserPath });
+            return;
+        }
 
         async function call(path, { method = 'GET', cookie, headers, body, expected = 200 } = {}) {
             const response = await fetch(origin + path, {

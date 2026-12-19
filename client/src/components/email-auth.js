@@ -1,6 +1,7 @@
 (() => {
     'use strict';
     const mode = document.currentScript.dataset.mode;
+    const stageReviewPath = '/local-review/email-stage/client/src/pages/dashboard/index.html';
     if (!['signin', 'signup'].includes(mode) ||
         !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return;
 
@@ -87,7 +88,15 @@
                     return;
                 }
                 if (!result.ok) throw new Error();
-                const { token } = await result.json();
+                const { token, session } = await result.json();
+                if (session === true && location.hostname === '127.0.0.1') {
+                    const identity = await fetch('/test/review-session', {
+                        cache: 'no-store', redirect: 'error', credentials: 'same-origin'
+                    });
+                    if (!identity.ok) throw new Error();
+                    location.assign(stageReviewPath);
+                    return;
+                }
                 if (typeof token !== 'string' || !token) throw new Error();
                 // Stage credentials must not reach the existing dashboard's hosted APIs.
                 const verified = await fetch('/auth/me', {
