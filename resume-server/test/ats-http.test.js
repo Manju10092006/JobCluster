@@ -268,3 +268,19 @@ test('TXT still treats an intentional blank line as a section boundary', async (
     assert.equal(result.experience, 'Built accessible reports using Python and PostgreSQL.');
     assert.deepEqual(fs.readdirSync(stage), []);
 });
+
+for (const [body, expected] of [
+    ['C++/c#\n(.NET), Python and Docker. Built classroom tools and tested releases.', ['c++', 'c#', '.net']],
+    ['Built classroom tools with C# and C++, and shipped .NET.', ['c++', 'c#', '.net']],
+    ['Synthetic notes cite XC++, C++20, _C#, C#ish, C+++, C##, x.NET, .NETCore and ASP.NET.', ['asp.net']]
+]) {
+    test('TXT classifies punctuation-bearing skills: ' + expected.join(', '), async () => {
+        const response = await upload(body, 'classroom.txt', 'text/plain');
+        assert.equal(response.status, 200);
+        const result = await response.json();
+        const inScope = result.skills.map(skill => skill.toLowerCase())
+            .filter(skill => ['c++', 'c#', '.net', 'asp.net'].includes(skill));
+        assert.deepEqual(inScope, expected);
+        assert.deepEqual(fs.readdirSync(stage), []);
+    });
+}

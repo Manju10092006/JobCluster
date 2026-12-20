@@ -109,7 +109,8 @@ const analyzeResume = async (req, res) => {
         // Compute MD5 hash of uploaded resume buffer for caching
         const fileBuffer = fs.readFileSync(filePath);
         const hash = crypto.createHash('md5').update(fileBuffer).digest('hex');
-        const cacheKey = `resume:score:${hash}`;
+        // Older cached results omit punctuation-bearing skills.
+        const cacheKey = `resume:score:v2:${hash}`;
         
         // Try to get from cache first
         const cachedData = await redisGet(cacheKey);

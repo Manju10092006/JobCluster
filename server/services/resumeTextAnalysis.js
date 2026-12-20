@@ -72,7 +72,12 @@ function analyzeResumeText(text) {
     // Find matched technical skills
     const matchedSkills = [];
     TECHNICAL_SKILLS.forEach(skill => {
-        const regex = new RegExp(`\\b${skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+        const escaped = skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        // These literals start or end in non-word characters, so \b cannot
+        // match their natural separators. Keep ASP.NET a separate dictionary entry.
+        const regex = ['c++', 'c#', '.net'].includes(skill)
+            ? new RegExp(String.raw`(?<![\p{L}\p{M}\p{N}_+#.])${escaped}(?![\p{L}\p{M}\p{N}_+#])`, 'iu')
+            : new RegExp(`\\b${escaped}\\b`, 'i');
         if (regex.test(lowerText) && !matchedSkills.includes(skill)) {
             // Capitalize for display
             const displaySkill = skill.split(' ').map(word =>
