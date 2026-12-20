@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { createHash } = require('node:crypto');
 const { rankJobSearch } = require('../utils/rankJobSearch');
 const { redisGet, redisSet } = require('../middleware/redisSafe');
 
@@ -199,11 +200,12 @@ const searchJobs = async (req, res) => {
       });
     }
 
-    // Build cache key: jobs:<query>:<location>:<page>
+    // Encode fields as a tuple so punctuation cannot blur field boundaries.
     const queryStr = searchQuery.trim().toLowerCase();
     const locationStr = (location || '').trim().toLowerCase();
     const pageNum = parseInt(page) || 1;
-    const cacheKey = `jobs:rank-v1:${queryStr}:${locationStr}:${pageNum}`;
+    const digest = createHash('sha256').update(JSON.stringify([queryStr, locationStr, pageNum])).digest('hex');
+    const cacheKey = `jobs:rank-v2:${digest}`;
 
     // Try to get from cache first
     const { redisGet, redisSet } = require('../middleware/redisSafe');
@@ -211,7 +213,7 @@ const searchJobs = async (req, res) => {
     if (cachedData) {
       try {
         const parsed = JSON.parse(cachedData);
-        console.log(`✅ Cache HIT for key: ${cacheKey}`);
+        console.log('Job search cache hit');
         return res.json({
           success: true,
           jobs: parsed.jobs || [],
@@ -222,7 +224,7 @@ const searchJobs = async (req, res) => {
         // Continue to fetch from API if cache parse fails
       }
     } else {
-      console.log(`❌ Cache MISS for key: ${cacheKey}`);
+      console.log('Job search cache miss');
     }
 
     // Get API key from environment
@@ -246,7 +248,7 @@ const searchJobs = async (req, res) => {
       page: pageNum
     };
 
-    console.log(`🔍 Fetching jobs from Jooble: keywords="${searchQuery}", location="${location || 'any'}", page=${pageNum}`);
+    console.log('Fetching job search results from Jooble');
 
     // Make POST request to Jooble API
     let response;

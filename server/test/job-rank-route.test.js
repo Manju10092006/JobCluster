@@ -22,7 +22,9 @@ test('mounted jobs router preserves response, location and page across provider/
   axios.post = async (url, body) => {
     assert.match(url, /fixture-not-a-live-credential$/);
     requests.push(body);
-    const jobs = body.page === 2 ? [
+    const jobs = body.page === 4 ? [
+      { title: body.keywords, location: body.location }
+    ] : body.page === 2 ? [
       { title: 'Recruiter', snippet: 'We hire SRE talent' },
       { title: 'Site Reliability Engineer', company: 'Fixture Org', link: 'https://example.invalid/jobs/1' }
     ] : [];
@@ -49,9 +51,25 @@ test('mounted jobs router preserves response, location and page across provider/
     });
     assert.equal(first.jobs[1].title, 'Recruiter');
     assert.deepEqual(await post({ keywords:'SRE', location:'Pune', page:2 }), { ...first, fromCache:true });
-    assert.deepEqual([...cache.keys()], ['jobs:rank-v1:sre:pune:2']);
     assert.deepEqual(await post({ query:'SRE', location:'Pune', page:3 }), { success:false, jobs:[] });
-    assert.deepEqual(requests, [{ keywords:'SRE', location:'Pune', page:2 }, { keywords:'SRE', location:'Pune', page:3 }]);
+    const searches = [
+      { keywords:'Engineer:Remote', location:'Pune', page:4 },
+      { keywords:'Engineer', location:'Remote:Pune', page:4 }
+    ];
+    for (const body of searches) {
+      const fresh = await post(body);
+      assert.equal(fresh.fromCache, false);
+      assert.equal(fresh.jobs[0].title, body.keywords);
+      assert.equal(fresh.jobs[0].location, body.location);
+      assert.deepEqual(await post(body), { ...fresh, fromCache:true });
+    }
+    assert.equal(cache.size, 3);
+    for (const key of cache.keys()) assert.match(key, /^jobs:rank-v2:[a-f0-9]{64}$/);
+    assert.deepEqual(requests, [
+      { keywords:'SRE', location:'Pune', page:2 },
+      { keywords:'SRE', location:'Pune', page:3 },
+      ...searches
+    ]);
   } finally {
     axios.post = origPost;
     if (origKey === undefined) delete process.env.JOOBLE_API_KEY;

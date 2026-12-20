@@ -7,7 +7,10 @@ terms in the first 2,048 characters of the snippet. Reviewed equivalents such as
 “SRE” and “site reliability engineer” normalize to the same term. Token boundaries
 keep Java distinct from JavaScript and preserve C++ and C#. Ties retain the provider
 order; the response fields and frontend do not change. The search cache key version
-keeps older unranked entries from bypassing this order (those entries expire normally).
+keeps older entries from bypassing this order (those entries expire normally).
+The current key hashes the normalized keyword, location, and page as a tuple.
+A colon in a keyword or location therefore cannot move text across cache fields.
+Routine search messages omit request terms and cache keys.
 Trending jobs and cross-page order are unchanged.
 
 This is alias-aware lexical ranking, not embedding search, eligibility prediction
