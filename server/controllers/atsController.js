@@ -27,11 +27,13 @@ async function extractResumeText(filePath, originalName) {
         switch (ext) {
             case '.pdf':
                 const dataBuffer = fs.readFileSync(filePath);
-                const data = await pdfParse(dataBuffer);
+                // PDF.js expects an offset-zero byte array, not a pooled Buffer slice.
+                const data = await pdfParse(Uint8Array.from(dataBuffer));
                 if (!data.text || data.text.trim().length < 20) {
                     throw new Error('PDF appears to be empty or image-only. Try uploading a text-based PDF.');
                 }
-                return cleanText(data.text);
+                // pdf-parse inserts blank lines at page boundaries, not new sections.
+                return cleanText(data.text.replace(/\n{2,}/g, '\n'));
             
             case '.docx':
             case '.doc':
@@ -39,7 +41,8 @@ async function extractResumeText(filePath, originalName) {
                 if (!result.value || result.value.trim().length < 20) {
                     throw new Error('Document appears to be empty or unreadable.');
                 }
-                return cleanText(result.value);
+                // Mammoth inserts blank lines between Word paragraphs.
+                return cleanText(result.value.replace(/\n{2,}/g, '\n'));
             
             case '.txt': {
                 const txtContent = fs.readFileSync(filePath, 'utf-8');
@@ -71,7 +74,9 @@ async function extractResumeText(filePath, originalName) {
 
 function cleanText(text) {
     return text
-        .replace(/\s+/g, ' ')
+        .replace(/\r\n?/g, '\n')
+        .replace(/[^\S\n]+/g, ' ')
+        .replace(/ *\n */g, '\n')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
 }
@@ -109,8 +114,8 @@ const analyzeResume = async (req, res) => {
         // Compute MD5 hash of uploaded resume buffer for caching
         const fileBuffer = fs.readFileSync(filePath);
         const hash = crypto.createHash('md5').update(fileBuffer).digest('hex');
-        // Older cached results omit punctuation-bearing skills.
-        const cacheKey = `resume:score:v2:${hash}`;
+        // Older analysis results used different parsing rules.
+        const cacheKey = `resume:score:v3:${hash}`;
         
         // Try to get from cache first
         const cachedData = await redisGet(cacheKey);
