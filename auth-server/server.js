@@ -69,6 +69,7 @@ app.use(session({
     cookie: {
         secure: false, // Set to true in production with HTTPS
         httpOnly: true,
+        sameSite: 'lax', // Keep the session on Google's top-level GET return.
         maxAge: 24 * 60 * 60 * 1000 // 24 hours
     }
 }));
@@ -105,7 +106,9 @@ if (!process.env.GOOGLE_CALLBACK_URL) {
 passport.use(new GoogleStrategy({
     clientID: process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    callbackURL: process.env.GOOGLE_CALLBACK_URL
+    callbackURL: process.env.GOOGLE_CALLBACK_URL,
+    // Passport checks and consumes the state stored in the initiating session.
+    state: true
 }, (accessToken, refreshToken, profile, done) => {
     // Store user info
     const user = {

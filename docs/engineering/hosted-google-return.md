@@ -43,3 +43,20 @@ real provider in staging, select a canonical origin that can set and read the
 same Secure cookie, attach a durable shared session store, and verify routing,
 sign-out, expiry, and account isolation. The existing hosted preflight remains
 blocked until the actual callback and hosting configuration are migrated.
+
+### OAuth state on the actual callback route
+
+With the locked auth-server dependencies installed, run:
+
+    node --test auth-server/test/google-state-http.test.js
+
+The test mounts the actual Express entrypoint with the real Passport Google
+strategy and substitutes only the provider responses and application token.
+It checks that the initiating session carries a one-use state, invalid or
+missing state never reaches provider token exchange, and a matching callback
+still reaches the existing application redirect. It does not contact Google.
+A top-level GET return can carry the SameSite=Lax session cookie.
+
+This does not replace the current URL bearer handoff or verify hosted sign-in.
+A canonical HTTPS origin, Secure cookies, shared session storage across
+instances, and the hosted redirect gate remain separate release requirements.
