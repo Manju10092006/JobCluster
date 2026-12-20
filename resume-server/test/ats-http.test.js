@@ -245,3 +245,26 @@ test('one image worker at a time, text unaffected, and slot restored after failu
     assert.equal(terminated, 2);
     assert.deepEqual(fs.readdirSync(stage), []);
 });
+
+test('a DOCX retains multiple paragraphs in experience without including education', async () => {
+    const docx = Buffer.from(fs.readFileSync(
+        path.join(__dirname, 'fixtures/ats-section-document.docx.b64'), 'ascii'), 'base64');
+    const response = await upload(docx, 'sections.docx',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.experience,
+        'Built accessible reports using Python and PostgreSQL. Maintained Docker deployments and tested releases.');
+    assert.equal(result.education, 'Completed a sample computing degree.');
+    assert.deepEqual(fs.readdirSync(stage), []);
+});
+test('TXT still treats an intentional blank line as a section boundary', async () => {
+    const response = await upload([
+        'Test Candidate', 'Experience', 'Built accessible reports using Python and PostgreSQL.',
+        '', 'Volunteer Programs', 'Taught a class.', 'Education', 'Completed a sample computing degree.'
+    ].join('\n'), 'sections.txt', 'text/plain');
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.experience, 'Built accessible reports using Python and PostgreSQL.');
+    assert.deepEqual(fs.readdirSync(stage), []);
+});

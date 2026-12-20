@@ -44,7 +44,10 @@ async function extractResumeText(filePath, originalName) {
                 if (!result.value || result.value.trim().length < 20) {
                     throw new Error('Document appears to be empty or unreadable.');
                 }
-                return cleanText(result.value);
+                // Mammoth puts blank separators between all Word paragraphs.
+                // Retain their line boundaries for headings without cutting
+                // off the experience or education section at each paragraph.
+                return cleanText(result.value.replace(/\n{2,}/g, '\n'));
             
             case '.txt': {
                 const txtContent = fs.readFileSync(filePath, 'utf-8');
