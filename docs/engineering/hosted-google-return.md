@@ -25,3 +25,21 @@ catch-all. Passing does not prove Vercel's deployed configuration, real OAuth,
 session isolation or production readiness. Verify the configured project root,
 preview routes, hosted session behavior and log handling separately before
 promotion. Do not use real credentials in this local test.
+
+### Isolated post-provider session handoff
+
+`node --test auth-server/test/google-session-return.test.js` runs a real
+loopback Express server using the existing `express-session` dependency. It
+starts with a disposable pre-authentication session, injects only a synthetic
+already-verified identity, then rotates and explicitly saves the session before
+returning a clean dashboard path. It checks the old session and a signed-out
+visitor cannot read the dashboard. The cookie is host-only and HttpOnly. It
+is not Secure only because this isolated test uses loopback HTTP.
+
+This fixture is not a deployed route, provider test, OAuth state validation,
+or deployed browser test. MemoryStore is test-only and never suitable for
+production. Before integrating, verify OAuth state and identity through the
+real provider in staging, select a canonical origin that can set and read the
+same Secure cookie, attach a durable shared session store, and verify routing,
+sign-out, expiry, and account isolation. The existing hosted preflight remains
+blocked until the actual callback and hosting configuration are migrated.
