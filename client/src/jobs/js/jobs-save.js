@@ -57,7 +57,8 @@
         company: jobData.company || 'N/A',
         location: jobData.location || 'N/A',
         salary: jobData.salary || '',
-        jobType: jobData.jobType || jobData.type || 'Full-time',
+        jobType: (typeof jobData.jobType === 'string' && jobData.jobType.trim()) ||
+          (typeof jobData.type === 'string' && jobData.type.trim()) || '',
         url: jobData.url || jobData.applyLink || jobData.link || '#',
         source: 'jooble'
       };

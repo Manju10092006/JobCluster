@@ -30,6 +30,10 @@ async function readJobSearch(response) {
     throw new Error(SEARCH_UNAVAILABLE);
 }
 
+function reportedJobType(value) {
+    return typeof value === 'string' ? value.trim() : '';
+}
+
 let activeFilters = {
     search: '',
     location: '',
@@ -140,7 +144,7 @@ async function fetchJobsFromJooble(query = 'developer', location = '', page = 1,
             location: job.location || 'N/A',
             salary: job.salary || 'Not specified',
             experience: '',
-            jobType: job.type || 'Full-time',
+            jobType: reportedJobType(job.type),
             companyType: '',
             industry: '',
             postedDays: 0,
@@ -776,8 +780,8 @@ function applyLocalFilters() {
             const jobTypeMatch = activeFilters.jobType.some(type => {
                 // Check if job has Remote badge or jobType is Remote
                 if (type === 'Remote' && (job.jobType === 'Remote' || (job.badges && job.badges.includes('Remote')))) return true;
-                // Check for On-site (anything that's not Remote)
-                if (type === 'On-site' && job.jobType !== 'Remote' && !(job.badges && job.badges.includes('Remote'))) return true;
+                // Preserve the existing On-site filter for known, non-remote types.
+                if (type === 'On-site' && job.jobType && job.jobType !== 'Remote' && !(job.badges && job.badges.includes('Remote'))) return true;
                 // Direct match
                 if (job.jobType === type) return true;
                 return false;
@@ -819,7 +823,7 @@ function renderJobs(jobs) {
             location: job.location || 'N/A',
             salary: job.salary || 'Not specified',
             experience: '',
-            jobType: job.type || 'Full-time',
+            jobType: reportedJobType(job.type),
             companyType: '',
             industry: '',
             postedDays: 0,
@@ -920,7 +924,7 @@ function renderJobs(jobs) {
 
         card.querySelector('h3').textContent = job.title || 'N/A';
         card.querySelector('p').textContent = job.company || 'N/A';
-        const jobType = job.type || job.jobType || 'Full-time';
+        const jobType = reportedJobType(job.type) || reportedJobType(job.jobType);
         const badges = Array.isArray(job.badges) ? job.badges : [];
         const badge = jobType === 'Remote' || badges.includes('Remote') ? 'Remote' : badges[0];
         const badgeSlot = card.querySelector('span[hidden]');
@@ -934,7 +938,7 @@ function renderJobs(jobs) {
         for (const [icon, label] of [
             ['map-pin', job.location || 'N/A'],
             ['money-rupee-circle', job.salary || 'Not specified'],
-            ['briefcase', job.jobType || 'Full-time']
+            ['briefcase', jobType || 'Not specified']
         ]) {
             card.querySelector('.ri-' + icon + '-line').after(document.createTextNode(label));
         }
@@ -953,7 +957,7 @@ function renderJobs(jobs) {
             company: job.company || 'N/A',
             location: job.location || 'N/A',
             salary: job.salary || '',
-            jobType: job.jobType || 'Full-time',
+            jobType,
             url: applyUrl || '#',
             logo: logoUrl,
             description: job.description || job.snippet || ''

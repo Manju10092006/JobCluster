@@ -37,8 +37,9 @@ test('mounted jobs router preserves response, location and page across provider/
     const jobs = body.page === 4 ? [
       { title: body.keywords, location: body.location }
     ] : body.page === 2 ? [
-      { title: 'Recruiter', snippet: 'We hire SRE talent' },
-      { title: 'Site Reliability Engineer', company: 'Fixture Org', link: 'https://example.invalid/jobs/1' }
+      { title: 'Recruiter', snippet: 'We hire SRE talent', type: '  ' },
+      { title: 'SRE Internship', type: ' Internship ' },
+      { title: 'Site Reliability Engineer', company: 'Fixture Org', type: 'Full-time', link: 'https://example.invalid/jobs/1' }
     ] : [];
     return { data: { jobs } };
   };
@@ -67,11 +68,14 @@ test('mounted jobs router preserves response, location and page across provider/
     const first = await post({ query:'SRE', location:'Pune', page:2 });
     assert.equal(first.success, true);
     assert.equal(first.fromCache, false);
-    assert.deepEqual(first.jobs[0], {
+    assert.deepEqual(first.jobs.find(job => job.title === 'Site Reliability Engineer'), {
       title: 'Site Reliability Engineer', company: 'Fixture Org', location: 'N/A',
       salary: 'Not specified', snippet: '', type: 'Full-time', url: 'https://example.invalid/jobs/1'
     });
-    assert.equal(first.jobs[1].title, 'Recruiter');
+    const routedOrder = first.jobs.map(job => job.title);
+    assert.ok(routedOrder.indexOf('Site Reliability Engineer') < routedOrder.indexOf('Recruiter'));
+    assert.equal(first.jobs.find(job => job.title === 'Recruiter').type, '');
+    assert.equal(first.jobs.find(job => job.title === 'SRE Internship').type, 'Internship');
     assert.deepEqual(await post({ keywords:'SRE', location:'Pune', page:'2' }), { ...first, fromCache:true });
     assert.deepEqual(await post({ query:'SRE', location:'Pune', page:3 }), { success:false, jobs:[] });
     const searches = [
@@ -82,11 +86,12 @@ test('mounted jobs router preserves response, location and page across provider/
       const fresh = await post(body);
       assert.equal(fresh.fromCache, false);
       assert.equal(fresh.jobs[0].title, body.keywords);
+      assert.equal(fresh.jobs[0].type, '');
       assert.equal(fresh.jobs[0].location, body.location);
       assert.deepEqual(await post(body), { ...fresh, fromCache:true });
     }
     assert.equal(cache.size, 3);
-    for (const key of cache.keys()) assert.match(key, /^jobs:rank-v2:[a-f0-9]{64}$/);
+    for (const key of cache.keys()) assert.match(key, /^jobs:rank-v3:[a-f0-9]{64}$/);
     assert.deepEqual(requests, [
       { keywords:'SRE', location:'Pune', page:2 },
       { keywords:'SRE', location:'Pune', page:3 },

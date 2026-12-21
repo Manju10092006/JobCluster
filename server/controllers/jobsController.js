@@ -212,7 +212,7 @@ const searchJobs = async (req, res) => {
     const queryStr = searchQuery.trim().toLowerCase();
     const locationStr = (location || '').trim().toLowerCase();
     const digest = createHash('sha256').update(JSON.stringify([queryStr, locationStr, pageNum])).digest('hex');
-    const cacheKey = `jobs:rank-v2:${digest}`;
+    const cacheKey = `jobs:rank-v3:${digest}`;
 
     // Try to get from cache first
     const cachedData = await redisGet(cacheKey);
@@ -293,7 +293,7 @@ const searchJobs = async (req, res) => {
         location: job.location || 'N/A',
         salary: job.salary || 'Not specified',
         snippet: job.snippet || '',
-        type: job.type || 'Full-time',
+        type: typeof job.type === 'string' ? job.type.trim() : '',
         url: job.link || job.url || '#'
       };
     });
