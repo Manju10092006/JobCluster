@@ -43,11 +43,13 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 const emailStage = emailStageEnabled(process.env);
-const servedRoot = path.join(__dirname, '..');
-const emailAuth = mountEmailStage(app, express, { env: process.env, servedRoot });
-// Serve static files from the project root (one level up)
-app.use(express.static(emailStage ? path.join(servedRoot, 'client') : servedRoot));
-if (emailStage) app.get('/dashboard', (_req, res) => res.sendFile(path.join(servedRoot, 'client/src/pages/dashboard/index.html')));
+const projectRoot = path.join(__dirname, '..');
+const publicClientRoot = path.join(projectRoot, 'client');
+// Keep the email fixture's store outside the entire checkout, not only client/.
+const emailAuth = mountEmailStage(app, express, { env: process.env, servedRoot: projectRoot });
+// Retain the existing URL prefix in each mode without serving sibling folders.
+app.use(emailStage ? '/' : '/client', express.static(publicClientRoot));
+if (emailStage) app.get('/dashboard', (_req, res) => res.sendFile(path.join(publicClientRoot, 'src/pages/dashboard/index.html')));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
