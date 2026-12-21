@@ -188,7 +188,7 @@ const getTrendingJobs = async (req, res) => {
 const searchJobs = async (req, res) => {
   try {
     // Accept both 'keywords' and 'query' for compatibility
-    const { keywords, query, location, page = 1 } = req.body;
+    const { keywords, query, location, page = 1 } = req.body ?? {};
     const searchQuery = keywords || query || '';
 
     // Validate query
@@ -200,27 +200,34 @@ const searchJobs = async (req, res) => {
       });
     }
 
+    if (location != null && typeof location !== 'string') {
+      return res.status(400).json({ success: false, error: 'Location must be text', jobs: [] });
+    }
+    const pageNum = typeof page === 'string' && /^[0-9]+$/.test(page.trim()) ? Number(page) : page;
+    if (!Number.isSafeInteger(pageNum) || pageNum < 1) {
+      return res.status(400).json({ success: false, error: 'Page must be a positive integer', jobs: [] });
+    }
+
     // Encode fields as a tuple so punctuation cannot blur field boundaries.
     const queryStr = searchQuery.trim().toLowerCase();
     const locationStr = (location || '').trim().toLowerCase();
-    const pageNum = parseInt(page) || 1;
     const digest = createHash('sha256').update(JSON.stringify([queryStr, locationStr, pageNum])).digest('hex');
     const cacheKey = `jobs:rank-v2:${digest}`;
 
     // Try to get from cache first
-    const { redisGet, redisSet } = require('../middleware/redisSafe');
     const cachedData = await redisGet(cacheKey);
     if (cachedData) {
       try {
         const parsed = JSON.parse(cachedData);
+        if (!Array.isArray(parsed?.jobs)) throw new Error('Invalid cached job list');
         console.log('Job search cache hit');
         return res.json({
           success: true,
-          jobs: parsed.jobs || [],
+          jobs: parsed.jobs,
           fromCache: true
         });
-      } catch (parseError) {
-        console.error('⚠️  Error parsing cached data:', parseError.message);
+      } catch {
+        console.warn('Job search cache entry ignored');
         // Continue to fetch from API if cache parse fails
       }
     } else {
@@ -259,8 +266,8 @@ const searchJobs = async (req, res) => {
         },
         timeout: 15000 // 15 second timeout
       });
-    } catch (axiosError) {
-      console.error('❌ Jooble API request failed:', axiosError.message);
+    } catch {
+      console.error('Job search provider request failed');
       return res.json({
         success: false,
         error: 'Failed to fetch jobs from Jooble API',
@@ -309,8 +316,8 @@ const searchJobs = async (req, res) => {
       fromCache: false
     });
 
-  } catch (error) {
-    console.error('❌ Error in searchJobs:', error.message);
+  } catch {
+    console.error('Job search request failed');
     // Never throw server errors - always return JSON response
     return res.json({
       success: false,

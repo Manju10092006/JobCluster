@@ -11,6 +11,9 @@ keeps older entries from bypassing this order (those entries expire normally).
 The current key hashes the normalized keyword, location, and page as a tuple.
 A colon in a keyword or location therefore cannot move text across cache fields.
 Routine search messages omit request terms and cache keys.
+Search rejects non-text locations and non-positive or unsafe page numbers before
+calling the provider; valid integer strings remain accepted. Malformed cache entries
+are ignored, and the upstream failure response and logs omit provider details.
 Trending jobs and cross-page order are unchanged.
 
 This is alias-aware lexical ranking, not embedding search, eligibility prediction

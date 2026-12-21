@@ -5,7 +5,9 @@ const { once } = require('node:events');
 const express = require('express');
 const axios = require('axios');
 
-test('mounted jobs router preserves response, location and page across provider/cache and empty', async () => {
+test('mounted jobs router preserves response, location and page across provider/cache and empty', async t => {
+  const logs = [];
+  t.mock.method(console, "error", (...args) => logs.push(args.join(" ")));
   const cache = new Map();
   const mockRedisPath = require.resolve('../middleware/redisSafe');
   require.cache[mockRedisPath] = { exports: {
@@ -22,6 +24,7 @@ test('mounted jobs router preserves response, location and page across provider/
   axios.post = async (url, body) => {
     assert.match(url, /fixture-not-a-live-credential$/);
     requests.push(body);
+    if (body.keywords === "Provider failure") throw new Error("synthetic-upstream-detail");
     const jobs = body.page === 4 ? [
       { title: body.keywords, location: body.location }
     ] : body.page === 2 ? [
@@ -37,11 +40,21 @@ test('mounted jobs router preserves response, location and page across provider/
   try {
     await once(server, 'listening');
     const target = 'http://127.0.0.1:' + server.address().port + '/api/jobs/search';
-    async function post(body) {
+    async function post(body, expectedStatus = 200) {
       const response = await fetch(target, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-      assert.equal(response.status, 200);
+      assert.equal(response.status, expectedStatus);
       return response.json();
     }
+    for (const body of [
+      { query: 'SRE', location: ['Pune'] },
+      { query: 'SRE', page: -2 },
+      { query: 'SRE', page: '2junk' },
+      { query: 'SRE', page: 2.5 },
+      { query: 'SRE', page: '9007199254740993' }
+    ]) {
+      assert.equal((await post(body, 400)).success, false);
+    }
+    assert.equal(requests.length, 0);
     const first = await post({ query:'SRE', location:'Pune', page:2 });
     assert.equal(first.success, true);
     assert.equal(first.fromCache, false);
@@ -50,7 +63,7 @@ test('mounted jobs router preserves response, location and page across provider/
       salary: 'Not specified', snippet: '', type: 'Full-time', url: 'https://example.invalid/jobs/1'
     });
     assert.equal(first.jobs[1].title, 'Recruiter');
-    assert.deepEqual(await post({ keywords:'SRE', location:'Pune', page:2 }), { ...first, fromCache:true });
+    assert.deepEqual(await post({ keywords:'SRE', location:'Pune', page:'2' }), { ...first, fromCache:true });
     assert.deepEqual(await post({ query:'SRE', location:'Pune', page:3 }), { success:false, jobs:[] });
     const searches = [
       { keywords:'Engineer:Remote', location:'Pune', page:4 },
@@ -70,8 +83,20 @@ test('mounted jobs router preserves response, location and page across provider/
       { keywords:'SRE', location:'Pune', page:3 },
       ...searches
     ]);
+    const [key] = cache.keys();
+    cache.set(key, JSON.stringify({ jobs: 'not a list' }));
+    assert.deepEqual(await post({ query:'SRE', location:'Pune', page:2 }), first);
+    assert.equal(requests.length, 5);
+    assert.deepEqual(await post({ query:'Provider failure' }), {
+      success: false, error: 'Failed to fetch jobs from Jooble API', jobs: []
+    });
+    assert.equal(requests.length, 6);
+    assert.equal(cache.size, 3);
+    assert.ok(logs.includes('Job search provider request failed'));
+    assert.equal(logs.some(line => line.includes('synthetic-upstream-detail')), false);
   } finally {
     axios.post = origPost;
+    delete require.cache[mockRedisPath];
     if (origKey === undefined) delete process.env.JOOBLE_API_KEY;
     else process.env.JOOBLE_API_KEY = origKey;
     await new Promise(resolve => server.close(resolve));
