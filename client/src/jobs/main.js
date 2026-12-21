@@ -312,12 +312,25 @@ function loadJobs() {
     fetchJobsFromJooble(queryParam, locationParam, 1, false);
 }
 
-// Handle image error - replace with fallback
-function handleImageError(img) {
-    if (img.dataset.fallback) {
-        const fallbackDiv = `<div class="w-14 h-14 rounded-xl bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center text-primary font-bold text-xl">${img.dataset.fallback}</div>`;
-        img.outerHTML = fallbackDiv;
+function jobWebUrl(value) {
+    if (typeof value !== 'string' || !/^https?:\/\//i.test(value.trim())) return '';
+    try {
+        const url = new URL(value);
+        return url.username || url.password ? '' : url.href;
+    } catch {
+        return '';
     }
+}
+
+function makeCompanyFallback(initial) {
+    const tile = document.createElement('div');
+    tile.className = 'w-14 h-14 rounded-xl bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center text-primary font-bold text-xl';
+    tile.textContent = initial;
+    return tile;
+}
+
+function handleImageError(img) {
+    if (img.dataset.fallback) img.replaceWith(makeCompanyFallback(img.dataset.fallback));
 }
 
 // Initialize on page load
@@ -835,79 +848,51 @@ function renderJobs(jobs) {
     const indexOfFirstJob = indexOfLastJob - jobsPerPage;
     const currentJobs = filteredJobs.slice(indexOfFirstJob, indexOfLastJob);
     
-    // Map API jobs to display format (only current page jobs)
-    container.innerHTML = currentJobs.map((job, index) => {
-        // Get company initial for fallback
-        const companyInitial = job.company ? job.company.charAt(0).toUpperCase() : '?';
-        
-        // Use logo from jobsData if available, otherwise show initial
-        const fallbackDiv = `<div class="w-14 h-14 rounded-xl bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center text-primary font-bold text-xl">${companyInitial}</div>`;
-        const logoDisplay = job.logo 
-            ? `<img src="${job.logo}" alt="${job.company} logo" class="w-14 h-14 rounded-xl object-cover company-logo" data-fallback="${companyInitial}" onerror="handleImageError(this)">`
-            : fallbackDiv;
-        
-        // Determine badge based on jobType and badges array
-        let badge = '';
-        const jobType = job.type || job.jobType || 'Full-time';
-        if (jobType === 'Remote' || (job.badges && job.badges.includes('Remote'))) {
-            badge = 'Remote';
-        } else if (job.badges && job.badges.length > 0) {
-            badge = job.badges[0]; // Use first badge
-        }
-        
-        return `
-        <div class="job-card job-card-reveal rounded-2xl p-6 shadow-sm" data-index="${index}">
+    // Parse only repository-owned markup; provider fields are assigned as DOM data.
+    const template = document.createElement('template');
+    template.innerHTML = `
+        <div class="job-card job-card-reveal rounded-2xl p-6 shadow-sm">
             <div class="flex flex-col md:flex-row gap-4">
                 <!-- Company Logo -->
                 <div class="flex-shrink-0">
-                    ${logoDisplay}
+
                 </div>
-                
+
                 <!-- Job Details -->
                 <div class="flex-1 min-w-0">
                     <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
                         <div>
-                            <h3 class="text-lg font-bold text-gray-900 hover:text-primary transition-colors cursor-pointer">${job.title || 'N/A'}</h3>
-                            <p class="text-sm font-medium text-gray-600">${job.company || 'N/A'}</p>
+                            <h3 class="text-lg font-bold text-gray-900 hover:text-primary transition-colors cursor-pointer"></h3>
+                            <p class="text-sm font-medium text-gray-600"></p>
                         </div>
                         <div class="flex gap-2">
-                            ${badge ? `<span class="badge ${getBadgeClass(badge)}">${badge}</span>` : ''}
+                            <span hidden></span>
                         </div>
                     </div>
-                    
+
                     <div class="flex flex-wrap items-center gap-4 text-sm text-gray-500 mb-3">
                         <span class="flex items-center gap-1">
                             <i class="ri-map-pin-line"></i>
-                            ${job.location || 'N/A'}
+
                         </span>
                         <span class="flex items-center gap-1">
                             <i class="ri-money-rupee-circle-line"></i>
-                            ${job.salary || 'Not specified'}
+
                         </span>
                         <span class="flex items-center gap-1">
                             <i class="ri-briefcase-line"></i>
-                            ${job.jobType || 'Full-time'}
+
                         </span>
                     </div>
                 </div>
-                
+
                 <!-- Action Buttons -->
                 <div class="flex md:flex-col gap-2 md:ml-4">
-                    <a href="${job.applyLink || job.url || '#'}" target="_blank" class="apply-btn flex-1 md:flex-none bg-primary text-white px-6 py-2.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 hover:bg-primary-hover transition-colors">
+                    <a target="_blank" rel="noopener noreferrer" class="apply-btn flex-1 md:flex-none bg-primary text-white px-6 py-2.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 hover:bg-primary-hover transition-colors">
                         Apply Now
                         <i class="ri-arrow-right-line arrow-icon"></i>
                     </a>
-                    <button class="save-btn flex-1 md:flex-none border border-gray-200 text-gray-700 px-6 py-2.5 rounded-xl font-medium text-sm flex items-center justify-center gap-2 hover:bg-gray-50 transition-colors" data-job='${JSON.stringify({
-                        id: job.id || `job-${index}`,
-                        title: job.title || 'N/A',
-                        company: job.company || 'N/A',
-                        location: job.location || 'N/A',
-                        salary: job.salary || '',
-                        jobType: job.jobType || 'Full-time',
-                        url: job.applyLink || job.url || '#',
-                        logo: job.logo || '',
-                        description: job.description || job.snippet || ''
-                    })}'>
+                    <button class="save-btn flex-1 md:flex-none border border-gray-200 text-gray-700 px-6 py-2.5 rounded-xl font-medium text-sm flex items-center justify-center gap-2 hover:bg-gray-50 transition-colors">
                         <i class="ri-bookmark-line transition-transform"></i>
                         Save
                     </button>
@@ -915,8 +900,68 @@ function renderJobs(jobs) {
             </div>
         </div>
     `;
-    }).join('');
-    
+    const cards = currentJobs.map((job, index) => {
+        const card = template.content.firstElementChild.cloneNode(true);
+        card.dataset.index = index;
+        const initial = typeof job.company === 'string' && job.company ? job.company.charAt(0).toUpperCase() : '?';
+        const logoUrl = jobWebUrl(job.logo) || (typeof job.logo === 'string' && /^images\/[\w.-]+\.(?:avif|gif|jpe?g|png|webp)$/i.test(job.logo) ? job.logo : '');
+        const logoSlot = card.querySelector('.flex-shrink-0');
+        if (logoUrl) {
+            const img = document.createElement('img');
+            img.className = 'w-14 h-14 rounded-xl object-cover company-logo';
+            img.alt = (job.company || 'N/A') + ' logo';
+            img.dataset.fallback = initial;
+            img.addEventListener('error', () => handleImageError(img), { once: true });
+            img.src = logoUrl;
+            logoSlot.append(img);
+        } else {
+            logoSlot.append(makeCompanyFallback(initial));
+        }
+
+        card.querySelector('h3').textContent = job.title || 'N/A';
+        card.querySelector('p').textContent = job.company || 'N/A';
+        const jobType = job.type || job.jobType || 'Full-time';
+        const badges = Array.isArray(job.badges) ? job.badges : [];
+        const badge = jobType === 'Remote' || badges.includes('Remote') ? 'Remote' : badges[0];
+        const badgeSlot = card.querySelector('span[hidden]');
+        if (typeof badge === 'string' && badge) {
+            badgeSlot.className = 'badge ' + getBadgeClass(badge);
+            badgeSlot.textContent = badge;
+            badgeSlot.hidden = false;
+        } else {
+            badgeSlot.remove();
+        }
+        for (const [icon, label] of [
+            ['map-pin', job.location || 'N/A'],
+            ['money-rupee-circle', job.salary || 'Not specified'],
+            ['briefcase', job.jobType || 'Full-time']
+        ]) {
+            card.querySelector('.ri-' + icon + '-line').after(document.createTextNode(label));
+        }
+
+        const apply = card.querySelector('.apply-btn');
+        const applyUrl = jobWebUrl(job.applyLink || job.url);
+        if (applyUrl) {
+            apply.href = applyUrl;
+        } else {
+            apply.setAttribute('aria-disabled', 'true');
+            apply.removeAttribute('target');
+        }
+        card.querySelector('.save-btn').dataset.job = JSON.stringify({
+            id: job.id || 'job-' + index,
+            title: job.title || 'N/A',
+            company: job.company || 'N/A',
+            location: job.location || 'N/A',
+            salary: job.salary || '',
+            jobType: job.jobType || 'Full-time',
+            url: applyUrl || '#',
+            logo: logoUrl,
+            description: job.description || job.snippet || ''
+        });
+        return card;
+    });
+    container.replaceChildren(...cards);
+
     // Initialize scroll reveal for job cards
     initScrollReveal();
     
