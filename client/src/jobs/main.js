@@ -17,6 +17,19 @@ let isLoadingJobs = false; // Prevent repeated API calls
 let hasMoreJobs = true;
 let allJobs = []; // Store all jobs from Jooble API (accumulated)
 let filteredJobs = [];
+let searchFailed = false;
+let appendFailed = false;
+const SEARCH_UNAVAILABLE = 'Job search is unavailable. Please try again.';
+
+async function readJobSearch(response) {
+    const data = await response.json();
+    if (response.ok && Array.isArray(data?.jobs)) {
+        if (data.success === true) return data.jobs;
+        if (data.success === false && data.jobs.length === 0 && !Object.hasOwn(data, 'error')) return [];
+    }
+    throw new Error(SEARCH_UNAVAILABLE);
+}
+
 let activeFilters = {
     search: '',
     location: '',
@@ -100,31 +113,19 @@ async function fetchJobsFromJooble(query = 'developer', location = '', page = 1,
             })
         });
 
-        const data = await response.json();
-        
-        if (!response.ok || !data.success) {
-            console.error('Failed to fetch jobs:', data.error || 'Unknown error');
-            hideLoadingState();
-            if (!append && allJobs.length === 0) {
-                showEmptyState('No jobs found. Please try a different search.');
-            }
-            isLoading = false;
-            return;
-        }
+        const jobs = await readJobSearch(response);
+        searchFailed = false;
+        appendFailed = false;
 
-        const jobs = data.jobs || [];
-        
         if (jobs.length === 0) {
             hasMoreJobs = false;
             hideLoadingState();
-            if (!append && allJobs.length === 0) {
-                showEmptyState('No jobs found. Please try a different search.');
-            } else if (append) {
-                // Hide load more button if no more jobs
+            if (!append) {
+                renderJobs([]);
+                updateResultsCount();
+            } else {
                 const loadMoreBtn = document.getElementById('load-more-btn');
-                if (loadMoreBtn) {
-                    loadMoreBtn.style.display = 'none';
-                }
+                if (loadMoreBtn) loadMoreBtn.style.display = 'none';
             }
             isLoading = false;
             return;
@@ -160,16 +161,18 @@ async function fetchJobsFromJooble(query = 'developer', location = '', page = 1,
         }
 
         hideLoadingState();
-        applyFilters();
+        applyLocalFilters();
         
         // Show/hide load more button
         updateLoadMoreButton();
 
-    } catch (error) {
-        console.error('Error fetching jobs:', error);
+    } catch {
         hideLoadingState();
-        if (!append && allJobs.length === 0) {
-            showEmptyState('Error loading jobs. Please try again.');
+        if (!append) showSearchFailure();
+        else {
+            jooblePage--;
+            appendFailed = true;
+            updateResultsCount();
         }
     } finally {
         isLoading = false;
@@ -644,7 +647,7 @@ function setupFilterListeners() {
             
             currentPage = 1;
             // Apply filters to existing jobs (client-side filtering)
-            applyFilters();
+            applyLocalFilters();
         });
     });
     
@@ -654,7 +657,7 @@ function setupFilterListeners() {
             activeFilters.postedDate = parseInt(e.target.value);
             currentPage = 1;
             // Apply filters to existing jobs (client-side filtering)
-            applyFilters();
+            applyLocalFilters();
         });
     });
 }
@@ -735,7 +738,7 @@ window.applyFilters = function() {
 };
 
 // Apply all filters and render (client-side filtering of already fetched jobs)
-function applyFilters() {
+function applyLocalFilters() {
     // Filter jobs from Jooble API results
     filteredJobs = allJobs.filter(job => {
         // Category-based filtering: if category is set, filter by category name or related skills
@@ -793,27 +796,9 @@ function renderJobs(jobs) {
     if (!container) return;
     
     // If jobs array is provided, use it directly; otherwise use filteredJobs
-    const jobsToRender = jobs !== undefined ? jobs : filteredJobs;
-    
-    if (!jobsToRender || jobsToRender.length === 0) {
-        container.innerHTML = '';
-        if (emptyState) {
-            emptyState.classList.remove('hidden');
-            const emptyStateTitle = emptyState.querySelector('h3');
-            if (emptyStateTitle) {
-                emptyStateTitle.textContent = 'No jobs found';
-            }
-        }
-        return;
-    }
-    
-    if (emptyState) {
-        emptyState.classList.add('hidden');
-    }
-    
     // Store jobs for filtering if jobs array was provided
     if (jobs !== undefined) {
-        allJobs = jobsToRender.map((job, idx) => ({
+        allJobs = jobs.map((job, idx) => ({
             id: job.id || `jooble-${Date.now()}-${idx}`,
             title: job.title || 'N/A',
             company: job.company || 'N/A',
@@ -832,9 +817,19 @@ function renderJobs(jobs) {
         }));
         filteredJobs = allJobs;
         jooblePage = 1;
-        hasMoreJobs = true;
+        hasMoreJobs = jobs.length > 0;
     }
     
+    const jobsToRender = jobs !== undefined ? jobs : filteredJobs;
+
+    if (!jobsToRender || jobsToRender.length === 0) {
+        showEmptyState(searchFailed ? SEARCH_UNAVAILABLE : 'No jobs found');
+        renderPagination();
+        return;
+    }
+
+    if (emptyState) emptyState.classList.add('hidden');
+
     // Frontend pagination - show only 6 jobs per page
     const indexOfLastJob = currentPage * jobsPerPage;
     const indexOfFirstJob = indexOfLastJob - jobsPerPage;
@@ -1163,9 +1158,14 @@ function clearAllFilters() {
 // Update results count
 function updateResultsCount() {
     const countEl = document.getElementById('results-count');
+    if (!countEl) return;
     const total = filteredJobs.length;
     
-    if (total === 0) {
+    if (searchFailed) {
+        countEl.textContent = 'Search unavailable';
+    } else if (appendFailed) {
+        countEl.textContent = 'Could not load more jobs. Please try again.';
+    } else if (total === 0) {
         countEl.textContent = 'No jobs found';
     } else if (total === 1) {
         countEl.textContent = '1 job found';
@@ -1186,19 +1186,23 @@ async function searchJobs(query = "", location = "India") {
             })
         });
 
-        const data = await res.json();
-        // Reset to page 1 when new jobs are loaded
+        const jobs = await readJobSearch(res);
         currentPage = 1;
-        if (data.success && data.jobs) {
-            renderJobs(data.jobs);   // ⬅ display jobs directly
-        } else {
-            renderJobs([]); // show empty message
-        }
-    } catch (err) {
-        console.log("Job fetch error:", err);
-        currentPage = 1;
-        renderJobs([]);
+        searchFailed = false;
+        appendFailed = false;
+        renderJobs(jobs);
+        updateResultsCount();
+    } catch {
+        showSearchFailure();
     }
+}
+
+function showSearchFailure() {
+    currentPage = 1;
+    searchFailed = true;
+    appendFailed = false;
+    renderJobs([]);
+    updateResultsCount();
 }
 
 // Wrapper to prevent repeated API calls
