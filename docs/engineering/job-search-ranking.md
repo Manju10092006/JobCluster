@@ -6,8 +6,9 @@ page: exact normalized title phrase first, then distinct query terms in title, t
 terms in the first 2,048 characters of the snippet. Reviewed equivalents such as
 “SRE” and “site reliability engineer” normalize to the same term. Token boundaries
 keep Java distinct from JavaScript and preserve C++ and C#. Ties retain the provider
-order; the response fields and frontend do not change. The search cache key version
-keeps older entries from bypassing this order (those entries expire normally).
+order. The response fields and layout are unchanged; the existing status now
+distinguishes failures from empty results. The cache key version prevents older
+entries from bypassing ranking; those entries expire normally.
 The current key hashes the normalized keyword, location, and page as a tuple.
 A colon in a keyword or location therefore cannot move text across cache fields.
 Routine search messages omit request terms and cache keys.
@@ -34,3 +35,38 @@ The test drives the repo's actual route with a local HTTP server, a stubbed prov
 and disposable in-memory cache; it sends no real job queries. Verify both a
 permission-cleared independent benchmark and actual hosted configuration before
 claiming a production lift, and retain the provider order as a comparator.
+
+## Search reliability and regional release checks
+
+The existing results status distinguishes an explicit empty list from a provider
+failure. A timeout or a successful HTTP response without a `jobs` array is treated
+as unavailable, not as evidence that no jobs exist. Invalid responses are not
+cached; retrying the same search can recover as soon as the provider returns a
+valid list. The public search route keeps its existing JSON field names.
+
+The browser defaults to India (and currently calls a Render URL). The checked-in
+Node route still sends searches to `jooble.org`. [Jooble's REST guide][jooble-docs]
+says keys are country-specific and the global domain's key covers US listings.
+Putting Hyderabad in the request does not select the [India portal][jooble-in].
+This is a source-code and documentation check, not verification of the deployed
+backend, its key or its actual listings.
+
+Before changing the hosted provider:
+
+1. Identify the actual backend service and deployed revision. Verify the approved
+   provider country, matching secret, and remaining quota in the hosting/provider
+   accounts without copying secret values. Never log full upstream URLs: the key
+   is part of the URL.
+2. If enabling a region, map an explicit server-side setting to a known provider
+   host and use its matching key. Include that region in the cache namespace before
+   switching traffic. Do not infer the provider domain from free-text locations.
+   Run local fixtures for a software engineering internship in Hyderabad and
+   confirm keyword, location, page and the empty/error behavior.
+3. Keep load tests on fixtures. The documented default free plan allows 100
+   requests per day per country key, resetting at 00:00 UTC. Separately, once the
+   exact backend and regional setup are verified, use a small, budgeted smoke
+   check and confirm the returned location. A green frontend preview alone does
+   not verify results from the backend.
+
+[jooble-docs]: https://help.jooble.org/en/support/solutions/articles/60001448238-rest-api-documentation
+[jooble-in]: https://in.jooble.org/api/about

@@ -21,10 +21,19 @@ test('mounted jobs router preserves response, location and page across provider/
   const origKey = process.env.JOOBLE_API_KEY;
   process.env.JOOBLE_API_KEY = 'fixture-not-a-live-credential';
   const requests = [];
+  const malformedEnvelopes = new Map([
+    ['Missing upstream jobs', { totalCount: 0 }],
+    ['Non-array upstream jobs', { jobs: { length: 0 } }],
+    ['Upstream maintenance', 'synthetic-upstream-maintenance'],
+    ['Null upstream body', null]
+  ]);
   axios.post = async (url, body) => {
     assert.match(url, /fixture-not-a-live-credential$/);
     requests.push(body);
     if (body.keywords === "Provider failure") throw new Error("synthetic-upstream-detail");
+    if (malformedEnvelopes.has(body.keywords)) {
+      return { data: malformedEnvelopes.get(body.keywords) };
+    }
     const jobs = body.page === 4 ? [
       { title: body.keywords, location: body.location }
     ] : body.page === 2 ? [
@@ -92,7 +101,16 @@ test('mounted jobs router preserves response, location and page across provider/
     });
     assert.equal(requests.length, 6);
     assert.equal(cache.size, 3);
+    for (const query of malformedEnvelopes.keys()) {
+      const before = requests.length;
+      const unavailable = { success: false, error: 'Failed to fetch jobs from Jooble API', jobs: [] };
+      assert.deepEqual(await post({ query }), unavailable, query);
+      assert.deepEqual(await post({ query }), unavailable, query + ' retry');
+      assert.equal(requests.length, before + 2, 'malformed results are never cached');
+      assert.equal(cache.size, 3);
+    }
     assert.ok(logs.includes('Job search provider request failed'));
+    assert.equal(logs.some(line => line.includes('synthetic-upstream-maintenance')), false);
     assert.equal(logs.some(line => line.includes('synthetic-upstream-detail')), false);
   } finally {
     axios.post = origPost;

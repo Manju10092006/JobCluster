@@ -258,14 +258,16 @@ const searchJobs = async (req, res) => {
     console.log('Fetching job search results from Jooble');
 
     // Make POST request to Jooble API
-    let response;
+    let jobs;
     try {
-      response = await axios.post(joobleApiUrl, requestBody, {
+      const response = await axios.post(joobleApiUrl, requestBody, {
         headers: {
           'Content-Type': 'application/json'
         },
         timeout: 15000 // 15 second timeout
       });
+      jobs = response?.data?.jobs;
+      if (!Array.isArray(jobs)) throw new Error('Invalid job search provider response');
     } catch {
       console.error('Job search provider request failed');
       return res.json({
@@ -275,10 +277,7 @@ const searchJobs = async (req, res) => {
       });
     }
 
-    // Extract jobs from Jooble response
-    const jobs = response.data?.jobs || [];
-    
-    if (!Array.isArray(jobs) || jobs.length === 0) {
+    if (jobs.length === 0) {
       console.log('⚠️  No jobs returned from Jooble API');
       return res.json({
         success: false,
