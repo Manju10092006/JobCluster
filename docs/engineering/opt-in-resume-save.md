@@ -104,3 +104,55 @@ Both existing Google buttons still point to Google sign-in; no Google or
 email provider was contacted. This is integration evidence for the isolated
 test launcher only, not a production authentication rollout or real delivery
 test. The cookie uses plain HTTP exclusively on loopback.
+
+### Concurrent synthetic account-to-review integration
+
+Run from the repository root with the locked `auth-server` and `server`
+dependencies installed, Node 24+, and the verified local `mongod` on PATH:
+
+```sh
+node server/test/resume-history-mongo-smoke.cjs --run --email-review-session --email-review-load
+```
+
+The opt-in load mode uses the same real, loopback-only synthetic email challenge
+and private review routers as the serial test. It provisions a disposable MongoDB
+and email sink, creates 15 distinct fictional accounts, signs each account in
+again with a rotated test gateway cookie, uploads a small TXT résumé, confirms
+that no review is saved automatically, saves explicitly, and verifies one
+owner-scoped review. It also verifies separate-account removal denial and
+sign-out invalidation. It checks the exact 225 HTTP requests in those journeys
+and does not log test codes, cookies, addresses or résumé content. The runner
+removes the temporary database, mail sink and data directories on exit.
+
+Fifteen complete signup-and-signin journeys use all 30 email start requests
+permitted by the stage's existing global 15-minute window. The mode does not
+change or bypass that limit. This is distinct from the earlier 100-session review
+test, which uses pre-issued local credentials and does not perform email signup
+or signin.
+
+One cloud-local run on December 22, 2026: Node v24.24.0, SQLite 3.54.1,
+MongoDB 7.0.50, 15 complete journeys / 225 requests / 30 start requests /
+0 unexpected errors, 851 ms elapsed for the journeys only. The seven existing
+isolated history checks also passed separately.
+
+| Step | p95 milliseconds |
+| --- | ---: |
+| Sign up start | 188.1 |
+| Sign up finish | 45.9 |
+| Sign in start | 118.8 |
+| Sign in finish | 118.8 |
+| TXT upload | 149.1 |
+| History before Save | 80.7 |
+| Save | 70.0 |
+| History after Save | 72.0 |
+| Sign out | 25.4 |
+
+These small-sample nearest-rank p95s (15 observations per step) measure time
+through response headers, with JSON parsing included only for the history
+steps. They are not service-level targets. Elapsed time includes the fixture's
+local email I/O but not database startup. Expected owner/session denials are
+successful assertions, not unexpected errors. This verifies local integration
+and bounded concurrent behavior only. The test gateway uses an in-memory
+session map and a loopback HTTP cookie; it does not establish production session
+durability, real email delivery, Google OAuth, PDF/OCR capacity, sustained
+load or a 100-real-user application limit.

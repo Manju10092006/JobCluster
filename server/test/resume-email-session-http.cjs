@@ -128,7 +128,9 @@ async function runEmailReviewSession(model, browserCheck) {
             return;
         }
 
+        let httpCalls = 0;
         async function call(path, { method = 'GET', cookie, headers, body, expected = 200 } = {}) {
+            httpCalls++;
             const response = await fetch(origin + path, {
                 method, redirect: 'error', signal: AbortSignal.timeout(5000),
                 headers: { ...(method !== 'GET' ? { origin } : {}), ...(cookie ? { cookie } : {}), ...headers },
@@ -163,6 +165,98 @@ async function runEmailReviewSession(model, browserCheck) {
         }
         const review = (suffix, opts) => call('/api/resume/review' + suffix, opts);
         const history = async cookie => (await (await review('/history', { cookie })).json()).results;
+        if (process.argv.includes('--email-review-load')) {
+            // 30 starts per 15 minutes globally, two starts per complete journey.
+            const count = 15;
+            const started = performance.now();
+            const timings = new Map();
+            async function measure(step, action) {
+                const start = performance.now();
+                const value = await action();
+                if (!timings.has(step)) timings.set(step, []);
+                timings.get(step).push(performance.now() - start);
+                return value;
+            }
+            async function authenticate(email, mode, previous) {
+                await measure(mode + 'Start', () => call('/auth/email/start', {
+                    method: 'POST', ...json({ email, mode }), expected: 202
+                }));
+                const messages = await Promise.all((await readdir(outbox))
+                    .filter(name => name.startsWith('outbox-'))
+                    .map(async name => {
+                        try { return JSON.parse(await readFile(join(outbox, name), 'utf8')); }
+                        catch (error) { if (error.code !== 'ENOENT') throw error; }
+                    }));
+                const message = messages.find(item => item?.email === email && item.mode === mode);
+                assert.ok(message, 'Expected synthetic outbox delivery');
+                const response = await measure(mode + 'Finish', () => call('/auth/email/finish', {
+                    method: 'POST', cookie: previous, ...json({ email, mode, code: message.code })
+                }));
+                const cookie = response.headers.get('set-cookie');
+                assert.match(cookie, /; HttpOnly(?:;|$)/i);
+                assert.match(cookie, /; SameSite=Strict(?:;|$)/i);
+                assert.doesNotMatch(cookie, /; Domain=/i);
+                await response.json();
+                const session = cookie.split(';', 1)[0];
+                const { id } = await (await call('/test/review-session', { cookie: session })).json();
+                return { id, cookie: session };
+            }
+            const parallel = async operation => {
+                const outcome = await Promise.allSettled(Array.from({ length: count }, (_, i) => operation(i)));
+                const failures = outcome.filter(result => result.status === 'rejected');
+                assert.equal(failures.length, 0, 'Failed synthetic operations');
+                return outcome.map(result => result.value);
+            };
+            const journeys = await parallel(async i => {
+                const email = 'load-' + i + '@example.test';
+                const signup = await authenticate(email, 'signup');
+                const user = await authenticate(email, 'signin', signup.cookie);
+                assert.equal(user.id, signup.id);
+                assert.notEqual(user.cookie, signup.cookie);
+                await call('/test/review-session', { cookie: signup.cookie, expected: 401 });
+                const file = new FormData();
+                file.set('resume', new Blob(['Synthetic Applicant. Skills: Python and PostgreSQL.'], {
+                    type: 'text/plain'
+                }), 'synthetic-load.txt');
+                const { result, receipt } = await (await measure('txtUpload', () => review('/scan', {
+                    method: 'POST', cookie: user.cookie, body: file, expected: 201
+                }))).json();
+                assert.ok(result.skills.includes('Python'));
+                assert.deepEqual(await measure('historyBeforeSave', () => history(user.cookie)), []);
+                await measure('save', () => review('/save', {
+                    method: 'POST', cookie: user.cookie, ...json({ receipt })
+                }));
+                const saved = await measure('historyAfterSave', () => history(user.cookie));
+                assert.equal(saved.length, 1);
+                assert.deepEqual(saved[0].skills, result.skills);
+                return { ...user, reviewId: saved[0].reviewId };
+            });
+            assert.equal(new Set(journeys.map(user => user.id)).size, count);
+            assert.equal(new Set(journeys.map(user => user.reviewId)).size, count);
+            await parallel(async i => {
+                const user = journeys[i];
+                const stranger = journeys[(i + 1) % count];
+                await review('/history/' + stranger.reviewId, {
+                    method: 'DELETE', cookie: user.cookie, expected: 404
+                });
+                assert.deepEqual((await history(user.cookie)).map(row => row.reviewId), [user.reviewId]);
+                await measure('signout', () => call('/test/review-session/signout', {
+                    method: 'POST', cookie: user.cookie, expected: 204
+                }));
+                await review('/history', { cookie: user.cookie, expected: 401 });
+            });
+            const p95 = Object.fromEntries([...timings].map(([step, values]) => [
+                step, Number(values.sort((a, b) => a - b)[Math.ceil(values.length * 0.95) - 1].toFixed(1))
+            ]));
+            assert.equal(httpCalls, count * 15);
+            console.log('EMAIL_REVIEW_LOAD_REPORT ' + JSON.stringify({
+                sessions: count, httpCalls, startRequests: count * 2, errors: 0,
+                elapsedMs: Number((performance.now() - started).toFixed(1)),
+                node: process.version, sqlite: process.versions.sqlite, p95Ms: p95
+            }));
+            return;
+        }
+
         const sample = new FormData();
         sample.set('resume', new Blob([
             'Synthetic Applicant. Skills: Python and PostgreSQL. Projects: a controlled test fixture.'
