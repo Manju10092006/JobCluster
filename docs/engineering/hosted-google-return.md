@@ -60,3 +60,39 @@ A top-level GET return can carry the SameSite=Lax session cookie.
 This does not replace the current URL bearer handoff or verify hosted sign-in.
 A canonical HTTPS origin, Secure cookies, shared session storage across
 instances, and the hosted redirect gate remain separate release requirements.
+
+### Canonical HTTPS topology and cookie configuration
+
+`node --test auth-server/test/canonical-google-topology.test.js` checks
+the narrow route/cookie model. Separately run its actual source gate:
+
+```sh
+JOBCLUSTER_CHECK_CANONICAL_GOOGLE=1 JOBCLUSTER_EXPECT_AUTH_UPSTREAM_ORIGIN=https://backend.example node --test auth-server/test/log-boundary.test.js
+```
+
+Use the intended nonsecret HTTPS auth service origin in place of the example
+when a candidate deployment configuration exists. This synthetic harness sets
+a canonical callback URL at the frontend origin, captures the actual Passport
+callback configuration and Express session options, and reads both real Google
+controls and the actual Vercel rewrites. It does not assert deployed env values
+or contact any service.
+
+The model requires both unchanged-looking Google controls to start at relative
+`/auth/google`. Literal auth start, callback, failure, current-user, and logout
+paths must each proxy to the exact corresponding auth-service HTTPS path before
+the broad landing rewrite. Unmodeled routing features fail closed. The
+session cookie must be Secure, HttpOnly, host-only, root-scoped and SameSite=Lax;
+the configured store must explicitly have a session-store interface rather than
+implicit/explicit MemoryStore. This gate is expected to fail on the current
+review branch: direct external Google links, no auth proxy rules, insecure
+cookie and implicit MemoryStore. It is separate from the existing no-token
+dashboard callback gate. Do not switch the existing links or routing to these
+candidate settings until the real callback and server-owned account/session
+forwarding are implemented together.
+
+Passing only proves the modeled static topology and configuration shape, not
+proxy behavior, trusted forwarding, durable storage, session rotation, logout
+method/origin protection, OAuth provider registration or real identity. Verify
+all of those plus the separate email signup/signin release path in isolated
+staging before changing production; local synthetic email endpoints remain
+disabled in production.

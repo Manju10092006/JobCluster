@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 
 const { assessGoogleReturn } = require('./release-route-contract');
+const { assessCanonicalGoogleTopology } = require('./canonical-google-topology');
 
 test('entrypoint keeps the OAuth redirect contract without logging sensitive values', async () => {
     const logs = [];
@@ -19,11 +20,13 @@ test('entrypoint keeps the OAuth redirect contract without logging sensitive val
     const express = Object.assign(() => app, { static: noop, json: noop, urlencoded: noop });
     const token = 'synthetic-bearer-sentinel';
     const details = 'synthetic-provider-error-and-authorization-sentinel';
-    let cors;
+    let cors, sessionOptions, callbackURL;
+    const canonicalGate = process.env.JOBCLUSTER_CHECK_CANONICAL_GOOGLE === '1';
     let issue = () => token;
     const env = {
         CLIENT_URL: 'https://frontend.example',
-        GOOGLE_CALLBACK_URL: 'https://backend.example/auth/google/callback?test=synthetic-url-sentinel',
+        GOOGLE_CALLBACK_URL: canonicalGate ? 'https://frontend.example/auth/google/callback' :
+            'https://backend.example/auth/google/callback?test=synthetic-url-sentinel',
         GOOGLE_CLIENT_SECRET: 'synthetic-provider-secret-sentinel',
         GOOGLE_CLIENT_ID: 'synthetic-provider-id',
         SESSION_SECRET: 'synthetic-session-secret-sentinel',
@@ -31,10 +34,10 @@ test('entrypoint keeps the OAuth redirect contract without logging sensitive val
     };
     const dependencies = {
         express, cors: options => { cors = options; }, path, dotenv: { config: noop },
-        'express-session': noop,
+        'express-session': options => { sessionOptions = options; },
         passport: { initialize: noop, session: noop, serializeUser: noop,
             deserializeUser: noop, use: noop, authenticate: () => noop },
-        'passport-google-oauth20': { Strategy: class {} },
+        'passport-google-oauth20': { Strategy: class { constructor(options) { callbackURL = options.callbackURL; } } },
         './routes/email-stage': { enabled: () => false, mountEmailStage: noop },
         './utils/tokens': { generateToken: () => issue() },
     };
@@ -63,6 +66,17 @@ test('entrypoint keeps the OAuth redirect contract without logging sensitive val
         'synthetic-url-sentinel', 'origin-sentinel', env.CLIENT_URL]) assert.ok(!output.includes(value));
     assert.match(output, /auth\.google\.callback_redirect/);
     assert.match(output, /auth\.request_failed/);
+    if (canonicalGate) {
+        const client = path.join(__dirname, '../../client');
+        const config = JSON.parse(fs.readFileSync(path.join(client, 'vercel.json'), 'utf8'));
+        const pages = Object.fromEntries(['signin', 'signup'].map(page =>
+            [page, fs.readFileSync(path.join(client, 'src/pages', page + '.html'), 'utf8')]));
+        const blockers = assessCanonicalGoogleTopology({ config, pages,
+            canonicalOrigin: env.CLIENT_URL,
+            upstreamOrigin: process.env.JOBCLUSTER_EXPECT_AUTH_UPSTREAM_ORIGIN || 'https://backend.example',
+            callbackURL, sessionOptions });
+        assert.deepEqual(blockers, [], 'Canonical Google topology is not ready. See docs/engineering/hosted-google-return.md.');
+    }
     if (process.env.JOBCLUSTER_CHECK_HOSTED_GOOGLE === '1') {
         const client = path.join(__dirname, '../../client');
         const config = JSON.parse(fs.readFileSync(path.join(client, 'vercel.json'), 'utf8'));
