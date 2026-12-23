@@ -13,7 +13,8 @@ let currentPage = 1;
 const jobsPerPage = 6; // Frontend pagination - 6 jobs per page
 let jooblePage = 1; // Current page for Jooble API
 let isLoading = false;
-let isLoadingJobs = false; // Prevent repeated API calls
+let pendingSearch = null; // Only identical in-flight searches are deduplicated.
+let searchGeneration = 0; // Every fresh search supersedes older results.
 let hasMoreJobs = true;
 let allJobs = []; // Store all jobs from Jooble API (accumulated)
 let filteredJobs = [];
@@ -99,8 +100,8 @@ function initScrollReveal() {
 
 // Fetch jobs from Jooble API
 async function fetchJobsFromJooble(query = 'developer', location = '', page = 1, append = false) {
-    if (isLoading) return;
-    
+    if (isLoading || pendingSearch) return;
+    const generation = ++searchGeneration;
     isLoading = true;
     showLoadingState();
     
@@ -118,6 +119,7 @@ async function fetchJobsFromJooble(query = 'developer', location = '', page = 1,
         });
 
         const jobs = await readJobSearch(response);
+        if (generation !== searchGeneration) return;
         searchFailed = false;
         appendFailed = false;
 
@@ -171,6 +173,7 @@ async function fetchJobsFromJooble(query = 'developer', location = '', page = 1,
         updateLoadMoreButton();
 
     } catch {
+        if (generation !== searchGeneration) return;
         hideLoadingState();
         if (!append) showSearchFailure();
         else {
@@ -179,7 +182,7 @@ async function fetchJobsFromJooble(query = 'developer', location = '', page = 1,
             updateResultsCount();
         }
     } finally {
-        isLoading = false;
+        if (generation === searchGeneration) isLoading = false;
     }
 }
 
@@ -279,7 +282,7 @@ function updateLoadMoreButton() {
 
 // Load More handler
 function loadMoreJobs() {
-    if (isLoading || !hasMoreJobs) return;
+    if (isLoading || pendingSearch || !hasMoreJobs) return;
     
     jooblePage++;
     const query = activeFilters.search || document.getElementById('search-input')?.value.trim() || 'developer';
@@ -337,196 +340,11 @@ function handleImageError(img) {
     if (img.dataset.fallback) img.replaceWith(makeCompanyFallback(img.dataset.fallback));
 }
 
-// Initialize on page load
+// Initialize filters and listeners before the page's single startup search.
 document.addEventListener('DOMContentLoaded', () => {
-    // Parse URL parameters
     parseURLParams();
-    
-    // Set up event listeners
     setupFilterListeners();
     setupSearchListeners();
-    
-    // Ensure location is set to India if empty
-    const locationInput = document.getElementById('location-input');
-    if (locationInput && !locationInput.value.trim()) {
-        locationInput.value = 'India';
-        activeFilters.location = 'India';
-    }
-    
-    // Get search query (from URL or empty for all jobs)
-    const searchInput = document.getElementById('search-input');
-    const urlParams = new URLSearchParams(window.location.search);
-    
-    // Check URL parameters to determine query and location
-    let query = '';
-    let location = 'India';
-    
-    // Priority 1: Check for skills parameter (from dashboard Find Jobs button)
-    if (urlParams.has('skills')) {
-        // From dashboard Find Jobs: use skills parameter and always set location to India
-        const skillsParam = urlParams.get('skills') || '';
-        // Convert comma-separated skills to space-separated query
-        query = skillsParam.split(',').map(s => s.trim()).filter(s => s).join(' ');
-        location = urlParams.get('location') || 'India';
-        activeFilters.search = query;
-        activeFilters.location = location;
-        if (searchInput) {
-            searchInput.value = query;
-        }
-        if (locationInput) {
-            locationInput.value = location;
-        }
-    }
-    // Priority 2: Check for category parameter (from homepage category clicks)
-    else if (urlParams.has('category')) {
-        const category = urlParams.get('category');
-        const relatedSkills = categoryToSkills[category] || [category.toLowerCase()];
-        query = relatedSkills.join(' ');
-        location = 'India';
-        activeFilters.category = category;
-        activeFilters.relatedSkills = relatedSkills;
-        activeFilters.search = query;
-        activeFilters.location = 'India';
-        if (searchInput) {
-            searchInput.value = query;
-        }
-        if (locationInput) {
-            locationInput.value = 'India';
-        }
-        // Store related skills for client-side filtering
-        activeFilters.categorySkills = relatedSkills;
-    } 
-        // Priority 3: Check for search parameter (from home page or dashboard)
-        else if (urlParams.has('search')) {
-            // From home page or dashboard: use search parameter
-            query = urlParams.get('search') || '';
-            // Use location from URL if provided, otherwise default to India
-            location = urlParams.get('location') || 'India';
-            activeFilters.search = query;
-            activeFilters.location = location;
-            if (searchInput) {
-                searchInput.value = query;
-            }
-            if (locationInput) {
-                locationInput.value = location;
-            }
-        }
-    // Priority 3: Use from activeFilters (already parsed by parseURLParams)
-    else if (activeFilters.category && activeFilters.relatedSkills) {
-        // From category click: use skills array joined as search query
-        query = activeFilters.relatedSkills.join(' ');
-        location = 'India';
-        if (searchInput) {
-            searchInput.value = query;
-        }
-        if (locationInput) {
-            locationInput.value = 'India';
-        }
-        activeFilters.location = 'India';
-        activeFilters.search = query;
-        // Store related skills for client-side filtering
-        activeFilters.categorySkills = activeFilters.relatedSkills;
-    } 
-    // Fallback: use from input or activeFilters
-    else {
-        query = searchInput?.value.trim() || activeFilters.search || '';
-        location = locationInput?.value.trim() || activeFilters.location || 'India';
-    }
-    
-    // Auto-search on page load when category or search is clicked (always search with location India)
-    // This works exactly like city clicks - simple and reliable
-    setTimeout(() => {
-        // Re-check URL parameters to ensure we have the latest values
-        const urlParams = new URLSearchParams(window.location.search);
-        let finalQuery = '';
-        let finalLocation = 'India';
-        let shouldSearch = false;
-        
-        // Priority 1: Skills parameter (from dashboard Find Jobs button)
-        if (urlParams.has('skills')) {
-            const skillsParam = urlParams.get('skills') || '';
-            // Convert comma-separated skills to space-separated query
-            finalQuery = skillsParam.split(',').map(s => s.trim()).filter(s => s).join(' ');
-            finalLocation = urlParams.get('location') || 'India';
-            shouldSearch = true;
-            
-            // Update activeFilters
-            activeFilters.search = finalQuery;
-            activeFilters.location = finalLocation;
-            
-            // Update input fields
-            if (searchInput) {
-                searchInput.value = finalQuery;
-            }
-            if (locationInput) {
-                locationInput.value = finalLocation;
-            }
-        }
-        // Priority 2: Category parameter (from homepage category clicks)
-        else if (urlParams.has('category')) {
-            const category = urlParams.get('category');
-            if (categoryToSkills[category]) {
-                const relatedSkills = categoryToSkills[category];
-                finalQuery = relatedSkills.join(' ');
-                finalLocation = 'India';
-                shouldSearch = true;
-                
-                // Update activeFilters
-                activeFilters.category = category;
-                activeFilters.relatedSkills = relatedSkills;
-                activeFilters.search = finalQuery;
-                activeFilters.location = finalLocation;
-                
-                // Update input fields
-                if (searchInput) {
-                    searchInput.value = finalQuery;
-                }
-                if (locationInput) {
-                    locationInput.value = finalLocation;
-                }
-            }
-        }
-        // Priority 3: Search parameter (from home page or dashboard)
-        else if (urlParams.has('search')) {
-            finalQuery = urlParams.get('search') || '';
-            // Use location from URL if provided, otherwise default to India
-            finalLocation = urlParams.get('location') || 'India';
-            shouldSearch = true;
-            
-            // Update activeFilters
-            activeFilters.search = finalQuery;
-            activeFilters.location = finalLocation;
-            
-            // Update input fields
-            if (searchInput) {
-                searchInput.value = finalQuery;
-            }
-            if (locationInput) {
-                locationInput.value = finalLocation;
-            }
-        }
-        // Fallback: Use already set values from above
-        else {
-            finalQuery = query || activeFilters.search || '';
-            finalLocation = location || activeFilters.location || 'India';
-            if (finalQuery && finalQuery.trim() !== '') {
-                shouldSearch = true;
-            }
-        }
-        
-        // Ensure inputs are visible with correct values
-        if (searchInput && finalQuery) {
-            searchInput.value = finalQuery;
-        }
-        if (locationInput && finalLocation) {
-            locationInput.value = finalLocation;
-        }
-        
-        // Trigger search automatically if we have a query (exactly like city clicks)
-        if (shouldSearch && finalQuery && finalQuery.trim() !== '') {
-            searchJobsOnce(finalQuery, finalLocation);
-        }
-    }, 200);
 });
 
 // Helper function to get URL parameter
@@ -686,51 +504,25 @@ function setupSearchListeners() {
     
     if (!searchInput || !locationInput) return;
     
-    // Auto-search on input change (debounced) - automatically search when user types
+    // Both inputs share one debounce for the current query/location pair.
     let searchTimeout;
-    searchInput.addEventListener('input', (e) => {
+    const submit = () => {
         clearTimeout(searchTimeout);
-        searchTimeout = setTimeout(() => {
-            const query = e.target.value.trim();
-            const location = locationInput.value.trim() || "India";
-            activeFilters.search = query;
-            searchJobsOnce(query, location);
-        }, 500); // 500ms debounce to prevent API spam
-    });
-    
-    // Auto-search on location change (debounced)
-    let locationTimeout;
-    locationInput.addEventListener('input', (e) => {
-        clearTimeout(locationTimeout);
-        locationTimeout = setTimeout(() => {
-            const query = searchInput.value.trim();
-            const location = e.target.value.trim() || "India";
-            activeFilters.location = location;
-            searchJobsOnce(query, location);
-        }, 500); // 500ms debounce
-    });
-    
-    // Enter key to search - uses searchJobsOnce wrapper
-    searchInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            const query = e.target.value.trim();
-            const location = locationInput.value.trim() || "India";
+        searchJobsOnce(searchInput.value.trim(), locationInput.value.trim() || "India");
+    };
+    for (const input of [searchInput, locationInput]) {
+        input.addEventListener('input', () => {
             clearTimeout(searchTimeout);
-            searchJobsOnce(query, location);
-        }
-    });
-    
-    locationInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            const query = searchInput.value.trim();
-            const location = e.target.value.trim() || "India";
-            clearTimeout(locationTimeout);
-            searchJobsOnce(query, location);
-        }
-    });
-    
+            searchTimeout = setTimeout(submit, 500);
+        });
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                submit();
+            }
+        });
+    }
+
     // Search button click - uses searchJobsOnce wrapper
     const searchBtn = document.getElementById("searchBtn");
     if (searchBtn) {
@@ -738,7 +530,6 @@ function setupSearchListeners() {
             const keywords = document.getElementById("search-input").value.trim();
             const location = document.getElementById("location-input").value.trim() || "India";
             clearTimeout(searchTimeout);
-            clearTimeout(locationTimeout);
             searchJobsOnce(keywords, location);
         });
     }
@@ -1224,7 +1015,7 @@ function updateResultsCount() {
 }
 
 // Search jobs function (actual API call logic)
-async function searchJobs(query = "", location = "India") {
+async function searchJobs(query, location, generation) {
     try {
         const res = await fetch("https://jobcluster-1.onrender.com/api/jobs/search", {
             method: "POST",
@@ -1236,13 +1027,14 @@ async function searchJobs(query = "", location = "India") {
         });
 
         const jobs = await readJobSearch(res);
+        if (generation !== searchGeneration) return;
         currentPage = 1;
         searchFailed = false;
         appendFailed = false;
         renderJobs(jobs);
         updateResultsCount();
     } catch {
-        showSearchFailure();
+        if (generation === searchGeneration) showSearchFailure();
     }
 }
 
@@ -1254,20 +1046,22 @@ function showSearchFailure() {
     updateResultsCount();
 }
 
-// Wrapper to prevent repeated API calls
+// Coalesce identical in-flight requests, but never discard a different search.
 async function searchJobsOnce(query, location) {
-    if (isLoadingJobs) {
-        console.log("⏸️ Search already in progress, skipping duplicate call");
-        return Promise.resolve(); // 🛑 prevent repeated calls, return resolved promise
-    }
-
-    isLoadingJobs = true;
+    const key = JSON.stringify([query, location]);
+    if (pendingSearch?.key === key) return pendingSearch.promise;
+    const generation = ++searchGeneration;
+    // A fresh search also supersedes any legacy load-more request.
+    isLoading = false;
+    activeFilters.search = query;
+    activeFilters.location = location;
+    const promise = searchJobs(query, location, generation);
+    pendingSearch = { key, promise };
     try {
-        await searchJobs(query, location); // your actual API logic
+        await promise;
     } finally {
-        isLoadingJobs = false;
+        if (generation === searchGeneration) pendingSearch = null;
     }
-    return Promise.resolve(); // Return promise for chaining
 }
 
 // ❌ REMOVED: Any setInterval, window.onload, or oninput handlers that auto-trigger searchJobs

@@ -70,3 +70,25 @@ Before changing the hosted provider:
 
 [jooble-docs]: https://help.jooble.org/en/support/solutions/articles/60001448238-rest-api-documentation
 [jooble-in]: https://in.jooble.org/api/about
+
+### Browser search ordering regression
+
+Search now coalesces identical in-flight query/location pairs, uses one initial
+search, and prevents an older success or error from overwriting a newer search.
+The existing card layout, controls, CSS, and rendering remain unchanged.
+The fixture does not contact Jooble, Render, or an account.
+
+With the client served locally at http://127.0.0.1:8765 (for example,
+`python -m http.server 8765 --bind 127.0.0.1 --directory client`), run the
+browser harness using isolated Playwright Core 1.49.1 and Sparticuz Chromium
+131.0.1 dependencies via NODE_PATH. Run once at WIDTH=390 and once at WIDTH=1440:
+
+```sh
+NODE_PATH=/path/to/isolated/node_modules WIDTH=390 node tests/browser/job-search-order.cjs
+NODE_PATH=/path/to/isolated/node_modules WIDTH=1440 node tests/browser/job-search-order.cjs
+```
+
+The harness observes one startup request, sends out-of-order success and failure
+fixtures, verifies current success and genuine current failure, and exercises
+skills, category, legacy query, role, and default startup inputs. This is a browser
+regression using fixtures, not a live-provider or hosting-capacity test.
