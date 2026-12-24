@@ -18,10 +18,12 @@ const ResumeHistory = require('../models/ResumeHistory');
 // ============================================================
 // TEXT EXTRACTION HELPER
 // ============================================================
+class ResumeInputError extends Error {}
+
 async function extractResumeText(filePath, originalName) {
     const ext = path.extname(originalName).toLowerCase();
     
-    console.log(`📄 Extracting text from: ${originalName} (${ext})`);
+    console.log('ATS extraction started');
     
     try {
         switch (ext) {
@@ -30,7 +32,7 @@ async function extractResumeText(filePath, originalName) {
                 // PDF.js expects an offset-zero byte array, not a pooled Buffer slice.
                 const data = await pdfParse(Uint8Array.from(dataBuffer));
                 if (!data.text || data.text.trim().length < 20) {
-                    throw new Error('PDF appears to be empty or image-only. Try uploading a text-based PDF.');
+                    throw new ResumeInputError('PDF appears to be empty or image-only. Try uploading a text-based PDF.');
                 }
                 // pdf-parse inserts blank lines at page boundaries, not new sections.
                 return cleanText(data.text.replace(/\n{2,}/g, '\n'));
@@ -39,7 +41,7 @@ async function extractResumeText(filePath, originalName) {
             case '.doc':
                 const result = await mammoth.extractRawText({ path: filePath });
                 if (!result.value || result.value.trim().length < 20) {
-                    throw new Error('Document appears to be empty or unreadable.');
+                    throw new ResumeInputError('Document appears to be empty or unreadable.');
                 }
                 // Mammoth inserts blank lines between Word paragraphs.
                 return cleanText(result.value.replace(/\n{2,}/g, '\n'));
@@ -47,7 +49,7 @@ async function extractResumeText(filePath, originalName) {
             case '.txt': {
                 const txtContent = fs.readFileSync(filePath, 'utf-8');
                 if (!txtContent || txtContent.trim().length < 20) {
-                    throw new Error('Text file appears to be empty.');
+                    throw new ResumeInputError('Text file appears to be empty.');
                 }
                 return cleanText(txtContent);
             }
@@ -58,16 +60,16 @@ async function extractResumeText(filePath, originalName) {
                 console.log('🔍 Running OCR on image...');
                 const { data: { text: ocrText } } = await Tesseract.recognize(filePath, 'eng');
                 if (!ocrText || ocrText.trim().length < 20) {
-                    throw new Error('Could not extract readable text from image. Please ensure the image is clear and contains text.');
+                    throw new ResumeInputError('Could not extract readable text from image. Please ensure the image is clear and contains text.');
                 }
                 return cleanText(ocrText);
             }
             
             default:
-                throw new Error(`Unsupported file type: ${ext}`);
+                throw new ResumeInputError('Unsupported file type.');
         }
     } catch (error) {
-        console.error(`❌ Text extraction error for ${ext}:`, error.message);
+        console.error('ATS extraction failed');
         throw error;
     }
 }
@@ -91,6 +93,9 @@ const { analyzeResumeText } = require('../services/resumeTextAnalysis');
 // ============================================================
 const analyzeResume = async (req, res) => {
   let filePath = null;
+  // Retain originals once a database write might have committed. A rejected
+  // database promise is not proof that no reference exists.
+  let retentionPossible = false;
   
   try {
         // Check if file was uploaded
@@ -104,12 +109,7 @@ const analyzeResume = async (req, res) => {
     filePath = req.file.path;
         const originalName = req.file.originalname;
         
-        console.log('\n' + '='.repeat(60));
-        console.log('📄 LOCAL ATS ANALYSIS STARTED');
-        console.log('='.repeat(60));
-        console.log('File:', originalName);
-        console.log('Size:', (req.file.size / 1024).toFixed(2), 'KB');
-        console.log('='.repeat(60));
+        console.log('ATS analysis started');
 
         // Compute MD5 hash of uploaded resume buffer for caching
         const fileBuffer = fs.readFileSync(filePath);
@@ -122,8 +122,7 @@ const analyzeResume = async (req, res) => {
         if (cachedData) {
             try {
                 const parsed = JSON.parse(cachedData);
-                console.log(`✅ Cache HIT for resume hash: ${hash.substring(0, 8)}...`);
-                console.log('='.repeat(60) + '\n');
+                console.log('ATS cache hit');
                 
                 // IMPORTANT: Even on cache hit, save to ResumeHistory for authenticated users
                 const userId = req.user?.id || req.user?.userId || req.userId;
@@ -144,33 +143,24 @@ const analyzeResume = async (req, res) => {
                             fullJson: parsed
                         };
                         await ResumeHistory.create(historyPayload);
-                        console.log(`✅ ResumeHistory saved for userId: ${userId} (from cache)`);
+                        console.log('ATS cached history saved');
                     } catch (historyError) {
-                        console.error('⚠️  Error saving ResumeHistory (cache hit):', historyError.message);
+                        console.error('ATS cached history save failed');
                     }
                 }
                 
-                // Cleanup file since we're using cache
-                if (filePath && fs.existsSync(filePath)) {
-                    try {
-                        fs.unlinkSync(filePath);
-                        console.log('🗑️ Temp file cleaned up');
-                    } catch (e) {
-                        console.error('Cleanup error:', e.message);
-                    }
-                }
-                
+                // Cached history does not reference this upload; finally removes it.
                 return res.json({
                     success: true,
                     fromCache: true,
                     ...parsed
                 });
             } catch (parseError) {
-                console.error('⚠️  Error parsing cached data:', parseError.message);
+                console.error('ATS cache read failed');
                 // Continue to analyze if cache parse fails
             }
         } else {
-            console.log(`❌ Cache MISS for resume hash: ${hash.substring(0, 8)}...`);
+            console.log('ATS cache miss');
         }
 
         // Step 1: Extract text from resume
@@ -178,10 +168,10 @@ const analyzeResume = async (req, res) => {
         try {
             resumeText = await extractResumeText(filePath, originalName);
         } catch (extractError) {
-            console.error('❌ Extraction failed:', extractError.message);
+            console.error('ATS analysis extraction failed');
             return res.status(400).json({
                 success: false,
-                error: extractError.message || 'Could not extract text from the resume. Please upload a clearer file.'
+                error: extractError instanceof ResumeInputError ? extractError.message : 'Could not extract text from the resume. Please upload a clearer file.'
             });
         }
 
@@ -192,15 +182,12 @@ const analyzeResume = async (req, res) => {
             });
         }
 
-        console.log('📝 Text extracted:', resumeText.length, 'characters');
+        console.log('ATS text extracted');
 
         // Step 2: Analyze the resume
         const analysis = analyzeResumeText(resumeText);
         
-        console.log('\n✅ ANALYSIS COMPLETE');
-        console.log('Score:', analysis.score);
-        console.log('Skills found:', analysis.skills.length);
-        console.log('='.repeat(60) + '\n');
+        console.log('ATS analysis complete');
 
         // Cache the results for 72 hours (259200 seconds)
         await redisSet(cacheKey, JSON.stringify(analysis), 259200);
@@ -219,10 +206,11 @@ const analyzeResume = async (req, res) => {
                     skills: analysis.skills || [],
                     uploadedAt: new Date()
                 });
+                retentionPossible = true;
                 await userResume.save();
-                console.log(`✅ UserResume saved for userId: ${userId}`);
+                console.log('ATS last-resume saved');
             } catch (saveError) {
-                console.error('⚠️  Error saving UserResume:', saveError.message);
+                console.error('ATS last-resume save failed');
                 // Don't fail the request if saving UserResume fails
             }
 
@@ -242,10 +230,11 @@ const analyzeResume = async (req, res) => {
                     education: analysis.education || '',
                     fullJson: analysis
                 };
+                retentionPossible = true;
                 await ResumeHistory.create(historyPayload);
-                console.log(`✅ ResumeHistory saved for userId: ${userId}`);
+                console.log('ATS history saved');
             } catch (historyError) {
-                console.error('⚠️  Error saving ResumeHistory:', historyError.message);
+                console.error('ATS history save failed');
                 // Don't fail the request if saving ResumeHistory fails
             }
         }
@@ -258,21 +247,20 @@ const analyzeResume = async (req, res) => {
         });
 
     } catch (error) {
-        console.error('❌ Analysis Error:', error);
+        console.error('ATS analysis failed');
         res.status(500).json({
             success: false,
             error: 'Resume analysis failed. Please try again.'
         });
     } finally {
-        // Cleanup: Only delete file if user is NOT authenticated (anonymous uploads)
-        // If user is authenticated, keep the file for UserResume record
-        const userId = req.user?.id || req.user?.userId || req.userId;
-        if (!userId && filePath && fs.existsSync(filePath)) {
+        // No database operation referencing this original was attempted.
+        // This includes anonymous uploads, authenticated extraction failures,
+        // and cache hits (whose history records do not retain the file).
+        if (!retentionPossible && filePath) {
             try {
                 fs.unlinkSync(filePath);
-                console.log('🗑️ Temp file cleaned up (anonymous upload)');
-            } catch (e) {
-                console.error('Cleanup error:', e.message);
+            } catch (error) {
+                if (error.code !== 'ENOENT') console.error('ATS temporary file cleanup failed');
             }
         }
     }
@@ -316,11 +304,10 @@ const getLastResume = async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Error fetching last resume:', error);
+        console.error('ATS last-resume read failed');
         res.status(500).json({
             success: false,
-            error: 'Failed to fetch last resume',
-            message: error.message
+            error: 'Failed to fetch last resume'
         });
     }
 };
