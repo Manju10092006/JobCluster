@@ -1,8 +1,18 @@
 const axios = require('axios');
+const { createHash } = require('node:crypto');
+const { rankJobSearch } = require('../utils/rankJobSearch');
 const { redisGet, redisSet } = require('../middleware/redisSafe');
 
 // API call counter for Jooble API usage tracking
 let apiCallCount = 0;
+
+// Per-process admission control: coalesce identical misses and cap distinct
+// provider requests. Never retain a failed request in this map.
+const pendingJobSearches = new Map();
+const MAX_PENDING_SEARCHES = 16;
+const SEARCH_TIMEOUT_MS = 15000;
+const EMPTY_CACHE_TTL_SECONDS = 60;
+const RESULTS_CACHE_TTL_SECONDS = 600;
 
 /**
  * Fetch trending jobs from Jooble REST API
@@ -186,7 +196,7 @@ const getTrendingJobs = async (req, res) => {
 const searchJobs = async (req, res) => {
   try {
     // Accept both 'keywords' and 'query' for compatibility
-    const { keywords, query, location, page = 1 } = req.body;
+    const { keywords, query, location, page = 1 } = req.body ?? {};
     const searchQuery = keywords || query || '';
 
     // Validate query
@@ -198,34 +208,47 @@ const searchJobs = async (req, res) => {
       });
     }
 
-    // Build cache key: jobs:<query>:<location>:<page>
+    if (location != null && typeof location !== 'string') {
+      return res.status(400).json({ success: false, error: 'Location must be text', jobs: [] });
+    }
+    const pageNum = typeof page === 'string' && /^[0-9]+$/.test(page.trim()) ? Number(page) : page;
+    if (!Number.isSafeInteger(pageNum) || pageNum < 1) {
+      return res.status(400).json({ success: false, error: 'Page must be a positive integer', jobs: [] });
+    }
+
+    if (searchQuery.trim().length > 256 || (location || '').trim().length > 128) {
+      return res.status(400).json({ success: false, error: 'Search query or location is too long', jobs: [] });
+    }
+
+    // Encode fields as a tuple so punctuation cannot blur field boundaries.
     const queryStr = searchQuery.trim().toLowerCase();
     const locationStr = (location || '').trim().toLowerCase();
-    const pageNum = parseInt(page) || 1;
-    const cacheKey = `jobs:${queryStr}:${locationStr}:${pageNum}`;
+    const digest = createHash('sha256').update(JSON.stringify([queryStr, locationStr, pageNum])).digest('hex');
+    const cacheKey = `jobs:rank-v3:${digest}`;
 
     // Try to get from cache first
-    const { redisGet, redisSet } = require('../middleware/redisSafe');
     const cachedData = await redisGet(cacheKey);
     if (cachedData) {
       try {
         const parsed = JSON.parse(cachedData);
-        console.log(`✅ Cache HIT for key: ${cacheKey}`);
+        if (!Array.isArray(parsed?.jobs)) throw new Error('Invalid cached job list');
+        console.log('Job search cache hit');
+        if (parsed.jobs.length === 0) return res.json({ success: false, jobs: [] });
         return res.json({
           success: true,
-          jobs: parsed.jobs || [],
+          jobs: parsed.jobs,
           fromCache: true
         });
-      } catch (parseError) {
-        console.error('⚠️  Error parsing cached data:', parseError.message);
+      } catch {
+        console.warn('Job search cache entry ignored');
         // Continue to fetch from API if cache parse fails
       }
     } else {
-      console.log(`❌ Cache MISS for key: ${cacheKey}`);
+      console.log('Job search cache miss');
     }
 
     // Get API key from environment
-    const apiKey = process.env.JOOBLE_API_KEY;
+    const apiKey = process.env.JOOBLE_API_KEY?.trim();
     if (!apiKey) {
       console.error('❌ JOOBLE_API_KEY not configured');
       return res.json({
@@ -245,19 +268,50 @@ const searchJobs = async (req, res) => {
       page: pageNum
     };
 
-    console.log(`🔍 Fetching jobs from Jooble: keywords="${searchQuery}", location="${location || 'any'}", page=${pageNum}`);
+    let pending = pendingJobSearches.get(cacheKey);
+    if (!pending) {
+      if (pendingJobSearches.size >= MAX_PENDING_SEARCHES) {
+        return res.status(503).json({ success: false, error: 'Job search is busy. Please try again.', jobs: [] });
+      }
 
-    // Make POST request to Jooble API
-    let response;
+      pending = (async () => {
+        console.log('Fetching job search results from Jooble');
+        const response = await axios.post(joobleApiUrl, requestBody, {
+          headers: { 'Content-Type': 'application/json' },
+          timeout: SEARCH_TIMEOUT_MS,
+          signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+          maxRedirects: 0,
+          maxContentLength: 2 * 1024 * 1024
+        });
+        const jobs = response?.data?.jobs;
+        if (!Array.isArray(jobs) || jobs.some(job => !job || typeof job !== 'object' || Array.isArray(job))) {
+          throw new Error('Invalid job search provider response');
+        }
+
+        const formattedJobs = jobs.map(job => ({
+          title: job.title || 'N/A',
+          company: job.company || job.employer || 'N/A',
+          location: job.location || 'N/A',
+          salary: job.salary || 'Not specified',
+          snippet: job.snippet || '',
+          type: typeof job.type === 'string' ? job.type.trim() : '',
+          url: job.link || job.url || '#'
+        }));
+        const rankedJobs = rankJobSearch(searchQuery, formattedJobs);
+        // Cache only successful provider responses. An explicitly empty list
+        // is negative-cached briefly, never mistaken for an upstream failure.
+        await redisSet(cacheKey, JSON.stringify({ jobs: rankedJobs, timestamp: Date.now() }),
+          rankedJobs.length ? RESULTS_CACHE_TTL_SECONDS : EMPTY_CACHE_TTL_SECONDS);
+        return rankedJobs;
+      })().finally(() => pendingJobSearches.delete(cacheKey));
+      pendingJobSearches.set(cacheKey, pending);
+    }
+
+    let rankedJobs;
     try {
-      response = await axios.post(joobleApiUrl, requestBody, {
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        timeout: 15000 // 15 second timeout
-      });
-    } catch (axiosError) {
-      console.error('❌ Jooble API request failed:', axiosError.message);
+      rankedJobs = await pending;
+    } catch {
+      console.error('Job search provider request failed');
       return res.json({
         success: false,
         error: 'Failed to fetch jobs from Jooble API',
@@ -265,47 +319,11 @@ const searchJobs = async (req, res) => {
       });
     }
 
-    // Extract jobs from Jooble response
-    const jobs = response.data?.jobs || [];
-    
-    if (!Array.isArray(jobs) || jobs.length === 0) {
-      console.log('⚠️  No jobs returned from Jooble API');
-      return res.json({
-        success: false,
-        jobs: []
-      });
-    }
+    if (!rankedJobs.length) return res.json({ success: false, jobs: [] });
+    return res.json({ success: true, jobs: rankedJobs, fromCache: false });
 
-    // Map and filter to only required fields
-    const formattedJobs = jobs.map(job => {
-      return {
-        title: job.title || 'N/A',
-        company: job.company || job.employer || 'N/A',
-        location: job.location || 'N/A',
-        salary: job.salary || 'Not specified',
-        snippet: job.snippet || '',
-        type: job.type || 'Full-time',
-        url: job.link || job.url || '#'
-      };
-    });
-
-    // Cache the results for 10 minutes (600 seconds)
-    const cacheData = {
-      jobs: formattedJobs,
-      timestamp: Date.now()
-    };
-    await redisSet(cacheKey, JSON.stringify(cacheData), 600);
-
-    console.log(`✅ Fetched ${formattedJobs.length} jobs from Jooble API`);
-
-    res.json({
-      success: true,
-      jobs: formattedJobs,
-      fromCache: false
-    });
-
-  } catch (error) {
-    console.error('❌ Error in searchJobs:', error.message);
+  } catch {
+    console.error('Job search request failed');
     // Never throw server errors - always return JSON response
     return res.json({
       success: false,
