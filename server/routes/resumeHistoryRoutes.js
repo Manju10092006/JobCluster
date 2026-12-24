@@ -14,6 +14,7 @@ function preventCaching(req, res, next) {
     next();
 }
 const {
+    downloadResume,
     getResumeHistory,
     getResumeHistoryItem,
     deleteResumeHistory
@@ -30,6 +31,7 @@ router.get('/history', preventCaching, auth, getResumeHistory);
  * Get a specific resume history item with full details
  */
 router.get('/history/:id', preventCaching, auth, getResumeHistoryItem);
+router.get('/download/:id', preventCaching, auth, downloadResume);
 
 /**
  * DELETE /api/resume/history/:id

@@ -6,6 +6,7 @@
 const ResumeHistory = require('../models/ResumeHistory');
 const fs = require('fs');
 const path = require('path');
+const { readPrivateResume } = require('../utils/privateResumeDownload');
 
 /**
  * Get all resume history for the authenticated user
@@ -146,7 +147,26 @@ const deleteResumeHistory = async (req, res) => {
     }
 };
 
+const downloadResume = async (req, res) => {
+    try {
+        const userId = req.user?.id || req.user?.userId || req.userId;
+        if (!userId) return res.status(401).json({ success: false, error: 'Unauthorized' });
+        const item = await ResumeHistory.findOne({ _id: req.params.id, userId }).lean();
+        const file = item && await readPrivateResume(path.join(__dirname, '../uploads'), item.storedFilepath);
+        if (!file) return res.status(404).json({ success: false, error: 'Resume file unavailable' });
+        res.set('X-Content-Type-Options', 'nosniff');
+        res.set('Access-Control-Expose-Headers', 'Content-Disposition');
+        res.attachment(file.filename);
+        res.type('application/octet-stream');
+        return res.send(file.bytes);
+    } catch {
+        console.error('Resume download failed');
+        return res.status(500).json({ success: false, error: 'Resume download unavailable' });
+    }
+};
+
 module.exports = {
+    downloadResume,
     getResumeHistory,
     getResumeHistoryItem,
     deleteResumeHistory

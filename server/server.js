@@ -7,7 +7,6 @@
 
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
 
 // Load environment variables FIRST, before anything else
 require('dotenv').config({ path: __dirname + '/.env' });
@@ -46,8 +45,10 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve uploads folder statically
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Résumé originals are never public static assets.
+app.use('/uploads', (_req, res) => res.set('Cache-Control', 'no-store').status(404).json({
+    success: false, error: 'Endpoint not found'
+}));
 
 // Request logging middleware (for debugging)
 app.use((req, res, next) => {
