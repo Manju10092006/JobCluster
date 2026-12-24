@@ -8,18 +8,20 @@ const { makePdf } = require('../../resume-server/test/fixtures/ats-text-pdf.cjs'
 
 test('main ATS TXT upload handles punctuation and does not reuse older skill results', async t => {
     const entries = new Map();
+    let redisCalls = 0;
     const redisPath = require.resolve('../utils/redisClient');
     // Keep Redis calls in-process; requiring the real client opens a socket.
     require.cache[redisPath] = { exports: {
         isRedisConnected: () => true,
         getClient: () => ({
             async get(key) {
+                redisCalls++;
                 if (key.startsWith('resume:score:') && !key.startsWith('resume:score:v3:')) {
                     return JSON.stringify({ skills: ['Python'] });
                 }
                 return entries.get(key);
             },
-            async setEx(key, ttl, value) { entries.set(key, value); }
+            async setEx(key, ttl, value) { redisCalls++; entries.set(key, value); }
         })
     } };
     t.after(() => { delete require.cache[redisPath]; });
@@ -44,7 +46,7 @@ test('main ATS TXT upload handles punctuation and does not reuse older skill res
         assert.equal(first.fromCache, false);
         assert.deepEqual(first.skills.map(skill => skill.toLowerCase()), ['python', 'c++', 'c#', '.net']);
         const repeat = await analyze(good);
-        assert.deepEqual(repeat, { ...first, fromCache: true });
+        assert.deepEqual(repeat, { ...first, fromCache: false });
         const negative = await analyze('Workshop notes cite XC++, C++20, C##, _C#, .NETCore and ASP.NET.');
         assert.equal(negative.fromCache, false);
         assert.deepEqual(negative.skills.map(skill => skill.toLowerCase()), ['asp.net']);
@@ -70,6 +72,7 @@ test('main ATS TXT upload handles punctuation and does not reuse older skill res
             }
         });
 
+        assert.equal(redisCalls, 0, 'Guest uploads must not access Redis');
     } finally {
         await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     }

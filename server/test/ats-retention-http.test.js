@@ -16,6 +16,7 @@ test('ATS multipart retention and logs distinguish discarded inputs from possibl
     const good = 'Synthetic applicant built classroom tools with Python and SQL and documented the release.';
     const second = good + ' Maintained automated tests.';
     const cache = new Map();
+    const operations = [];
     const history = [];
     const lastResumes = [];
     let failHistory = false, failLast = false, failRedis = false;
@@ -29,10 +30,12 @@ test('ATS multipart retention and logs distinguish discarded inputs from possibl
             isRedisConnected: () => true,
             getClient: () => ({
                 async get(key) {
+                    operations.push(['get', key]);
                     if (failRedis) throw new Error(sensitiveError);
                     return cache.get(key);
                 },
                 async setEx(key, ttl, value) {
+                    operations.push(['set', key]);
                     if (failRedis) throw new Error(sensitiveError);
                     cache.set(key, value);
                 }
@@ -54,6 +57,8 @@ test('ATS multipart retention and logs distinguish discarded inputs from possibl
     ];
     const oldSecret = process.env.JWT_SECRET;
     process.env.JWT_SECRET = secret;
+    const oldCacheSecret = process.env.ATS_CACHE_SECRET;
+    process.env.ATS_CACHE_SECRET = 'synthetic-cache-key-only-for-testing-is-long';
     const log = [];
     const oldLog = console.log, oldError = console.error;
     console.log = (...args) => log.push(args.map(String).join(' '));
@@ -68,11 +73,11 @@ test('ATS multipart retention and logs distinguish discarded inputs from possibl
     await once(listener, 'listening');
     try {
         const token = jwt.sign({ id: account }, secret, { algorithm: 'HS256' });
-        async function post(body, authenticated, filename = name, type = 'text/plain') {
+        async function post(body, authenticated, filename = name, type = 'text/plain', ownerToken = token) {
             const form = new FormData();
             form.set('resume', new Blob([body], { type }), filename);
             const response = await fetch('http://127.0.0.1:' + listener.address().port + '/api/resume/ats', {
-                method: 'POST', headers: authenticated ? { Authorization: 'Bearer ' + token } : {}, body: form
+                method: 'POST', headers: authenticated ? { Authorization: 'Bearer ' + ownerToken } : {}, body: form
             });
             return { status: response.status, json: await response.json() };
         }
@@ -126,6 +131,33 @@ test('ATS multipart retention and logs distinguish discarded inputs from possibl
         assert.equal((await post(second + ' Ambiguous write fixture.', true)).status, 200);
         assert.equal(created().length, 3);
 
+        // Identical bytes belonging to another owner must not reuse the first cache.
+        failRedis = failHistory = failLast = false;
+        const peer = 'synthetic-peer-account';
+        const peerToken = jwt.sign({ id: peer }, secret, { algorithm: 'HS256' });
+        const firstKey = [...cache.keys()][0];
+        assert.match(firstKey, /^resume:score:v4:[a-f0-9]{64}$/);
+        assert.ok(!firstKey.includes(account));
+        assert.ok(!cache.get(firstKey).includes(good));
+        assert.ok(!Buffer.from(cache.get(firstKey), 'base64').includes(Buffer.from(good)));
+        const freshPeer = await post(good, true, name, 'text/plain', peerToken);
+        assert.equal(freshPeer.json.fromCache, false);
+        assert.equal(history.at(-1).userId, peer);
+        assert.ok(history.at(-1).storedFilepath);
+        const peerKey = [...cache.keys()].find(key => key !== firstKey);
+        assert.ok(peerKey);
+        assert.notEqual(cache.get(peerKey), cache.get(firstKey));
+        assert.equal((await post(good, true, name, 'text/plain', peerToken)).json.fromCache, true);
+        assert.equal((await post(good, true)).json.fromCache, true);
+        const count = operations.length;
+        assert.equal((await post(good, false)).json.fromCache, false);
+        assert.equal((await post(good, false)).json.fromCache, false);
+        assert.equal(operations.length, count);
+        // No secret configured: analysis still succeeds without touching Redis.
+        delete process.env.ATS_CACHE_SECRET;
+        assert.equal((await post(good, true)).json.fromCache, false);
+        assert.equal(operations.length, count);
+
         const combined = log.join('\n');
         for (const privateValue of [
             account, name, sensitiveError, secret, good,
@@ -143,6 +175,8 @@ test('ATS multipart retention and logs distinguish discarded inputs from possibl
         console.error = oldError;
         if (oldSecret === undefined) delete process.env.JWT_SECRET;
         else process.env.JWT_SECRET = oldSecret;
+        if (oldCacheSecret === undefined) delete process.env.ATS_CACHE_SECRET;
+        else process.env.ATS_CACHE_SECRET = oldCacheSecret;
         for (const id of stubs) delete require.cache[id];
     }
 });

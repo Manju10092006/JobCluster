@@ -7,7 +7,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
+const { privateResumeCache } = require('../utils/privateResumeCache');
 const pdfParse = require('pdf-parse');
 const mammoth = require('mammoth');
 const Tesseract = require('tesseract.js');
@@ -111,21 +111,16 @@ const analyzeResume = async (req, res) => {
         
         console.log('ATS analysis started');
 
-        // Compute MD5 hash of uploaded resume buffer for caching
-        const fileBuffer = fs.readFileSync(filePath);
-        const hash = crypto.createHash('md5').update(fileBuffer).digest('hex');
-        // Older analysis results used different parsing rules.
-        const cacheKey = `resume:score:v3:${hash}`;
-        
-        // Try to get from cache first
-        const cachedData = await redisGet(cacheKey);
+        // The old global content-addressed namespace is deliberately never read.
+        const userId = req.user?.id || req.user?.userId || req.userId;
+        const cache = privateResumeCache(userId, filePath, originalName);
+        const cachedData = cache ? await redisGet(cache.key) : null;
         if (cachedData) {
             try {
-                const parsed = JSON.parse(cachedData);
+                const parsed = cache.open(cachedData);
                 console.log('ATS cache hit');
                 
                 // IMPORTANT: Even on cache hit, save to ResumeHistory for authenticated users
-                const userId = req.user?.id || req.user?.userId || req.userId;
                 if (userId) {
                     try {
                         const historyPayload = {
@@ -189,11 +184,10 @@ const analyzeResume = async (req, res) => {
         
         console.log('ATS analysis complete');
 
-        // Cache the results for 72 hours (259200 seconds)
-        await redisSet(cacheKey, JSON.stringify(analysis), 259200);
+        // Opt-in encrypted owner-only results, never guest data or plaintext snippets.
+        if (cache) await redisSet(cache.key, cache.seal(analysis), 259200);
 
         // Step 3: Save UserResume and ResumeHistory if user is authenticated
-        const userId = req.user?.id || req.user?.userId || req.userId;
         if (userId) {
             try {
                 // Don't delete the file, save it for the user
