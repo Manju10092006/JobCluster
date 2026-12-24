@@ -92,3 +92,9 @@ The harness observes one startup request, sends out-of-order success and failure
 fixtures, verifies current success and genuine current failure, and exercises
 skills, category, legacy query, role, and default startup inputs. This is a browser
 regression using fixtures, not a live-provider or hosting-capacity test.
+
+## Provider request resilience
+
+The main `/api/jobs/search` route keeps existing result and explicit-empty envelopes for the current browser's compatibility. An actual upstream `jobs: []` is cached for 60 seconds; successful nonempty results retain the 600-second cache. Provider exceptions and malformed envelopes/rows are not cached. Process-local coalescing shares only identical normalized query/location/page misses; 16 distinct pending searches are admitted at once, while a new miss above that limit returns HTTP 503 with a fixed error. Requests use a 15-second axios timeout and abort signal, no redirects and a 2 MiB response cap. Query/location lengths are bounded to 256/128 characters. The existing frontend distinguishes a true empty result from an error without styling changes.
+
+This is a bounded per-process admission limit, not a distributed provider quota, Redis command deadline, or production capacity claim. No provider retries or stale result substitution is attempted. The legacy trending GET route is unchanged. Test the mounted Express route with local provider and Redis stubs using `node --test server/test/job-rank-route.test.js`; the fixture checks ordinary results, true empty-cache expiry configuration, malformed/failed responses and retry, simultaneous identical requests, cap and recovery. It does not call Jooble or prove provider timeouts or live throughput.

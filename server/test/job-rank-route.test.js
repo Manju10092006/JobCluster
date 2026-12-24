@@ -9,11 +9,13 @@ test('mounted jobs router preserves response, location and page across provider/
   const logs = [];
   t.mock.method(console, "error", (...args) => logs.push(args.join(" ")));
   const cache = new Map();
+  const blocked = new Map();
+  let cacheReads = 0;
   const mockRedisPath = require.resolve('../middleware/redisSafe');
   require.cache[mockRedisPath] = { exports: {
-    redisGet: async key => cache.get(key),
+    redisGet: async key => { cacheReads++; return cache.get(key); },
     redisSet: async (key, value, ttl) => {
-      assert.equal(ttl, 600);
+      assert.equal(ttl, JSON.parse(value).jobs.length ? 600 : 60);
       cache.set(key, value);
     }
   } };
@@ -25,11 +27,19 @@ test('mounted jobs router preserves response, location and page across provider/
     ['Missing upstream jobs', { totalCount: 0 }],
     ['Non-array upstream jobs', { jobs: { length: 0 } }],
     ['Upstream maintenance', 'synthetic-upstream-maintenance'],
-    ['Null upstream body', null]
+    ['Null upstream body', null],
+    ['Malformed upstream row', { jobs: [null] }]
   ]);
-  axios.post = async (url, body) => {
+  axios.post = async (url, body, opts) => {
+    assert.equal(opts.timeout, 15000);
+    assert.ok(opts.signal instanceof AbortSignal);
+    assert.equal(opts.maxRedirects, 0);
+    assert.equal(opts.maxContentLength, 2 * 1024 * 1024);
     assert.match(url, /fixture-not-a-live-credential$/);
     requests.push(body);
+    if (blocked.has(body.keywords)) {
+      return blocked.get(body.keywords).promise;
+    }
     if (body.keywords === "Provider failure") throw new Error("synthetic-upstream-detail");
     if (malformedEnvelopes.has(body.keywords)) {
       return { data: malformedEnvelopes.get(body.keywords) };
@@ -60,7 +70,9 @@ test('mounted jobs router preserves response, location and page across provider/
       { query: 'SRE', page: -2 },
       { query: 'SRE', page: '2junk' },
       { query: 'SRE', page: 2.5 },
-      { query: 'SRE', page: '9007199254740993' }
+      { query: 'SRE', page: '9007199254740993' },
+      { query: 'x'.repeat(257) },
+      { query: 'SRE', location: 'x'.repeat(129) }
     ]) {
       assert.equal((await post(body, 400)).success, false);
     }
@@ -78,6 +90,7 @@ test('mounted jobs router preserves response, location and page across provider/
     assert.equal(first.jobs.find(job => job.title === 'SRE Internship').type, 'Internship');
     assert.deepEqual(await post({ keywords:'SRE', location:'Pune', page:'2' }), { ...first, fromCache:true });
     assert.deepEqual(await post({ query:'SRE', location:'Pune', page:3 }), { success:false, jobs:[] });
+    assert.deepEqual(await post({ query:'SRE', location:'Pune', page:3 }), { success:false, jobs:[] });
     const searches = [
       { keywords:'Engineer:Remote', location:'Pune', page:4 },
       { keywords:'Engineer', location:'Remote:Pune', page:4 }
@@ -90,7 +103,7 @@ test('mounted jobs router preserves response, location and page across provider/
       assert.equal(fresh.jobs[0].location, body.location);
       assert.deepEqual(await post(body), { ...fresh, fromCache:true });
     }
-    assert.equal(cache.size, 3);
+    assert.equal(cache.size, 4);
     for (const key of cache.keys()) assert.match(key, /^jobs:rank-v3:[a-f0-9]{64}$/);
     assert.deepEqual(requests, [
       { keywords:'SRE', location:'Pune', page:2 },
@@ -105,19 +118,65 @@ test('mounted jobs router preserves response, location and page across provider/
       success: false, error: 'Failed to fetch jobs from Jooble API', jobs: []
     });
     assert.equal(requests.length, 6);
-    assert.equal(cache.size, 3);
+    assert.equal(cache.size, 4);
     for (const query of malformedEnvelopes.keys()) {
       const before = requests.length;
       const unavailable = { success: false, error: 'Failed to fetch jobs from Jooble API', jobs: [] };
       assert.deepEqual(await post({ query }), unavailable, query);
       assert.deepEqual(await post({ query }), unavailable, query + ' retry');
       assert.equal(requests.length, before + 2, 'malformed results are never cached');
-      assert.equal(cache.size, 3);
+      assert.equal(cache.size, 4);
     }
+    const pause = (key) => {
+      let resolve, reject;
+      const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
+      blocked.set(key, { promise, resolve, reject });
+    };
+    const waitFor = async predicate => {
+      const deadline = Date.now() + 3000;
+      while (!predicate()) {
+        assert.ok(Date.now() < deadline, 'fixture timed out waiting for request');
+        await new Promise(resolve => setTimeout(resolve, 5));
+      }
+    };
+    // All requests are actual loopback HTTP; only provider and Redis are mocked.
+    pause('Coalesced');
+    const before = requests.length;
+    const firstWaiter = post({ query:'Coalesced', page:4 });
+    await waitFor(() => requests.length === before + 1);
+    const readsBefore = cacheReads;
+    const secondWaiter = post({ query:'Coalesced', page:4 });
+    await waitFor(() => cacheReads === readsBefore + 1);
+    blocked.get('Coalesced').resolve({ data: { jobs: [{ title:'Coalesced' }] } });
+    assert.deepEqual(await firstWaiter, await secondWaiter);
+    assert.equal(requests.length, before + 1);
+    blocked.delete('Coalesced');
+
+    pause('Recoverable');
+    const failedWaiter = post({ query:'Recoverable', page:4 });
+    await waitFor(() => requests.some(body => body.keywords === 'Recoverable'));
+    blocked.get('Recoverable').reject(new Error('synthetic-provider-rejected'));
+    assert.equal((await failedWaiter).success, false);
+    blocked.delete('Recoverable');
+    assert.equal((await post({ query:'Recoverable', page:4 })).success, true);
+    assert.equal(requests.filter(body => body.keywords === 'Recoverable').length, 2);
+
+    const occupied = Array.from({ length: 16 }, (_, i) => 'Held fixture ' + i);
+    const startCalls = requests.length;
+    const held = occupied.map(query => { pause(query); return post({ query, page:4 }); });
+    await waitFor(() => requests.length === startCalls + 16);
+    assert.equal((await post({ query:'Overflow fixture', page:4 }, 503)).success, false);
+    assert.equal(requests.length, startCalls + 16);
+    for (const query of occupied) blocked.get(query).resolve({ data: { jobs: [] } });
+    await Promise.all(held);
+    for (const query of occupied) blocked.delete(query);
+    assert.equal((await post({ query:'Overflow fixture', page:4 })).success, true);
+
     assert.ok(logs.includes('Job search provider request failed'));
     assert.equal(logs.some(line => line.includes('synthetic-upstream-maintenance')), false);
     assert.equal(logs.some(line => line.includes('synthetic-upstream-detail')), false);
   } finally {
+    for (const deferred of blocked.values()) deferred.resolve({ data: { jobs: [] } });
     axios.post = origPost;
     delete require.cache[mockRedisPath];
     if (origKey === undefined) delete process.env.JOOBLE_API_KEY;
