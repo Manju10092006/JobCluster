@@ -6,6 +6,7 @@ import json
 import math
 from pathlib import Path
 import sys
+import subprocess
 import skill_model as sm
 
 LIMIT = 20_000_000
@@ -48,7 +49,7 @@ def spans(text, value):
     return set(map(tuple, value))
 
 
-def report(manifest, historical, model, heldout, digests):
+def report(manifest, historical, model, heldout, digests, baseline=None):
     # The signed-off manifest must be sealed before inference. This checks
     # integrity and declared attestations, not their truth or signature.
     if type(manifest["version"]) is not int or manifest["version"] != 1 or manifest["kind"] not in ("synthetic", "reviewed_private"):
@@ -117,12 +118,27 @@ def report(manifest, historical, model, heldout, digests):
         raise ValueError("Holdout needs adjudicated positive evidence")
 
     # Validate every row before running any inference.
-    exact, named, agreement = Counter(), Counter(), Counter()
-    for text, a, b, gold in prepared:
+    rule_results = None
+    if baseline is not None:
+        if manifest["kind"] != "synthetic":
+            raise ValueError("Rules adapter supports fictional fixtures only")
+        texts = [row[0] for row in prepared]
+        if len(texts) > 500 or any(len(" ".join(t.split())) < 50 for t in texts):
+            raise ValueError("Rules comparison requires up to 500 complete TXT fixtures")
+        rule_results = baseline(texts)
+        if (not isinstance(rule_results, list) or len(rule_results) != len(prepared) or
+                any(not isinstance(row, list) or len(row) > 20 or any(
+                    not isinstance(label, str) or not label.strip() for label in row)
+                    for row in rule_results)):
+            raise ValueError("Invalid rules baseline output")
+    exact, named, agreement, rules = Counter(), Counter(), Counter(), Counter()
+    for index, (text, a, b, gold) in enumerate(prepared):
         predicted = set(map(tuple, sm.predict(text, model)))
         sm.score(gold, predicted, exact)
         sm.score(sm.names(text, gold), sm.names(text, predicted), named)
         sm.score(a, b, agreement)
+        if rule_results is not None:
+            sm.score(sm.names(text, gold), {sm.norm(x) for x in rule_results[index]}, rules)
     exact_result, name_result = sm.metrics(exact), sm.metrics(named)
     # Compare raw ratios, not the rounded display metrics.
     def raw(c):
@@ -133,7 +149,7 @@ def report(manifest, historical, model, heldout, digests):
     values = {prefix+"_"+k: v for prefix,c in (("span", exact), ("name", named)) for k,v in raw(c).items()}
     passed = (len(prepared) >= min_docs and len(observed_groups) >= min_groups and
               all(values[k] >= v for k, v in thresholds.items()))
-    return {
+    result = {
         "kind": manifest["kind"], "documents": len(prepared), "template_groups": len(observed_groups),
         "learned_exact_spans": exact_result, "learned_normalized_names": name_result,
         "pre_adjudication_span_agreement_f1": sm.metrics(agreement)["f1"],
@@ -141,12 +157,32 @@ def report(manifest, historical, model, heldout, digests):
         "production_release_authorized": False,
         "limitations": "Declared attestations only; verify provenance, near-duplicates, reviewer independence, freeze chronology and privacy separately. No rules comparator, uncertainty, PDF/OCR or production verification.",
     }
+    if rule_results is not None:
+        result["current_rules_normalized_names"] = sm.metrics(rules)
+        result["comparator_policy"] = ("Document-level sets of NFKC/casefold/whitespace-normalized surface names; "
+                                       "no alias merging, offset fabrication or rules span metric. "
+                                       "Existing standalone TXT controller returns at most 20 skills.")
+        result["limitations"] = ("Synthetic comparison only, not independent evaluation. "
+                                 "Declared attestations only; verify provenance, near-duplicates, reviewer "
+                                 "independence, freeze chronology and privacy separately. No uncertainty, "
+                                 "PDF/OCR or production verification. Runtime and dependency integrity "
+                                 "require a pinned local installation.")
+    return result
+
+
+def comparator_sources():
+    server = sm.HERE.parent.parent / "resume-server"
+    return {"rules_adapter": sm.HERE / "rules-baseline.cjs",
+            "rules_controller": server / "controllers" / "atsController.js",
+            "rules_package": server / "package.json",
+            "rules_lock": server / "package-lock.json"}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("manifest", "historical", "model", "holdout"):
         parser.add_argument("--"+key, required=True)
+    parser.add_argument("--compare-rules", action="store_true", help="Synthetic TXT fixtures only")
     args = parser.parse_args()
     try:
         manifest, _ = load(args.manifest)
@@ -158,10 +194,16 @@ def main():
         holdout, holdout_sha = load(args.holdout)
         _, code_sha = load_source(sm.__file__)
         _, evaluator_sha = load_source(__file__)
-        result = report(manifest, historical, model, holdout, {
+        digests = {
             "historical": past_sha, "model": model_sha, "holdout": holdout_sha,
-            "skill_model": code_sha, "evaluator": evaluator_sha})
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError):
+            "skill_model": code_sha, "evaluator": evaluator_sha}
+        if args.compare_rules:
+            if manifest["kind"] != "synthetic":
+                raise ValueError("Rules adapter supports fictional fixtures only")
+            digests.update({key: load_source(path)[1] for key, path in comparator_sources().items()})
+        result = report(manifest, historical, model, holdout, digests,
+                        baseline=sm.run_baseline if args.compare_rules else None)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError, subprocess.SubprocessError):
         # Never echo record text, IDs, paths, traceback, or parse contents.
         print("Holdout validation failed; check local artifact integrity and manifest schema.", file=sys.stderr)
         return 2

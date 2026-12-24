@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 import skill_model as sm
+import frozen_holdout as fh
 
 HERE = Path(__file__).resolve().parent
 
@@ -45,17 +46,19 @@ class FrozenHoldoutTest(unittest.TestCase):
     def put(self, key, obj):
         (self.root/(key+".json")).write_text(json.dumps(obj), encoding="utf-8")
 
-    def seal(self):
+    def seal(self, compare=False):
         self.put("holdout",self.rows)
         artifacts = {k:self.root/(k+".json") for k in ("historical","model","holdout")}
         artifacts.update(skill_model=HERE/"skill_model.py", evaluator=HERE/"frozen_holdout.py")
+        if compare:
+            artifacts.update(fh.comparator_sources())
         self.manifest["sha256"] = {k:hashlib.sha256(p.read_bytes()).hexdigest() for k,p in artifacts.items()}
         self.put("manifest",self.manifest)
 
-    def cli(self):
+    def cli(self, compare=False):
         return subprocess.run([sys.executable,str(HERE/"frozen_holdout.py")] + [
-            v for k in ("manifest","historical","model","holdout") for v in ("--"+k,str(self.root/(k+".json")))],
-            capture_output=True,text=True,timeout=10)
+            v for k in ("manifest","historical","model","holdout") for v in ("--"+k,str(self.root/(k+".json")))] + (["--compare-rules"] if compare else []),
+            capture_output=True,text=True,timeout=30)
 
     def rejected(self):
         self.seal()
@@ -76,6 +79,43 @@ class FrozenHoldoutTest(unittest.TestCase):
         self.assertFalse(result["production_release_authorized"])
         self.assertNotIn("Python",proc.stdout)
         self.assertNotIn("author-fresh",proc.stdout)
+
+    def test_comparator_real_controller_and_privacy(self):
+        self.rows[0]["text"] += ". Fictional participant worked on a small illustrative task."
+        self.seal(compare=True)
+        proc = self.cli(compare=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        result = json.loads(proc.stdout)
+        self.assertEqual(result["learned_normalized_names"],
+                         dict(tp=1,fp=1,fn=1,precision=.5,recall=.5,f1=.5))
+        self.assertEqual(result["current_rules_normalized_names"],
+                         dict(tp=2,fp=1,fn=0,precision=.6667,recall=1.0,f1=.8))
+        self.assertNotIn("current_rules_exact_spans", result)
+        self.assertFalse(result["production_release_authorized"])
+        for private in ("Python", "Rust", "Fictional participant", "author-fresh"):
+            self.assertNotIn(private, proc.stdout + proc.stderr)
+
+    def test_comparator_refuses_short_documents(self):
+        self.seal(compare=True)
+        proc = self.cli(compare=True)
+        self.assertEqual((proc.returncode, proc.stdout), (2, ""))
+
+    def test_comparator_refuses_private_declarations(self):
+        self.rows[0]["text"] += ". Fictional participant worked on a small illustrative task."
+        self.manifest["kind"] = "reviewed_private"
+        self.manifest["sources"]["fixture"].update(rights_basis="documented_consent",
+                                                    redaction_reviewed=True)
+        self.seal(compare=True)
+        proc = self.cli(compare=True)
+        self.assertEqual((proc.returncode, proc.stdout), (2, ""))
+
+    def test_comparator_requires_all_fingerprints(self):
+        self.rows[0]["text"] += ". Fictional participant worked on a small illustrative task."
+        self.seal(compare=True)
+        self.manifest["sha256"]["rules_controller"] = "0" * 64
+        self.put("manifest", self.manifest)
+        proc = self.cli(compare=True)
+        self.assertEqual((proc.returncode, proc.stdout), (2, ""))
 
     def test_digest_mismatch(self):
         self.seal()

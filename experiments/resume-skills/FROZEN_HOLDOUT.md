@@ -1,6 +1,6 @@
 # Frozen text-only holdout evaluator
 
-This offline helper validates a declared holdout seal and computes learned skill extraction metrics from the frozen perceptron, without training, changing the rules baseline, or sending text to any service. Passing a fixture is not independent evidence or release authorization.
+This offline helper validates a declared holdout seal and computes learned skill extraction metrics from the frozen perceptron, without training, changing the rules baseline, or sending text to any service. The optional rules comparison is restricted to fictional fixtures. Passing a fixture is not independent evidence or release authorization.
 
 ## Prepare in a private local workspace
 
@@ -21,4 +21,17 @@ python experiments/resume-skills/frozen_holdout.py --manifest /private/manifest.
 python -m unittest discover -s experiments/resume-skills -p test_frozen_holdout.py -v
 ```
 
-Exit 2 means invalid artifacts or declarations; exit 0 means a report was computed, **not that the quality floors passed**. Inspect `declared_sample_and_metric_floors_met`. Even if true, `production_release_authorized` is always false. Output contains aggregate micro metrics, document/template counts and pre-adjudication span agreement F1, not record IDs/text/predicted spans. Treat reports as private until privacy-reviewed, especially small samples. Do not ship based on this helper: actual external rights/provenance, group independence, near-duplicates, confidence intervals, rules comparison, PDF/OCR, operational budgets and separate integration safeguards are still required.
+## Optional frozen rules comparison (synthetic only)
+
+Install the exact locked standalone ATS dependencies locally with `npm ci --prefix resume-server --ignore-scripts` in a controlled environment before evaluation. Record Node, Python and npm versions separately; the source seal does not attest installed dependency bytes. Extend the manifest's `sha256` map with byte digests of these four files from the same reviewed checkout:
+
+- `rules_adapter`: experiments/resume-skills/rules-baseline.cjs
+- `rules_controller`: resume-server/controllers/atsController.js
+- `rules_package`: resume-server/package.json
+- `rules_lock`: resume-server/package-lock.json
+
+Pass `--compare-rules` to the same CLI command above. The manifest must declare synthetic fictional fixtures only; the adapter uses temporary TXT files and must **not** receive real résumé text. There must be at most 500 held-out documents with at least 50 characters after whitespace normalization, up to the existing 25,000-character limit. Invalid or rejected fixtures cause a generic error, not a partially scored report.
+
+Both name metrics compare per-document sets of surface names normalized by the same NFKC/casefold/whitespace rule. The actual existing standalone ATS controller reads each TXT and returns at most 20 skills, so it preserves the standalone controller's behavior **at this frozen checkout**, including truncation and keyword limitations. It does not return offsets; no fabricated rules span metric or alias harmonization is reported. Learned exact spans remain a separate metric. Declared floors apply only to learned outputs; comparator performance does not itself authorize release. The old learned-only invocation/manifest still works after resealing the modified evaluator. A reviewed private comparison requires a separate privacy-reviewed adapter and consent/provenance validation.
+
+Exit 2 means invalid artifacts or declarations; exit 0 means a report was computed, **not that the quality floors passed**. Inspect `declared_sample_and_metric_floors_met`. Even if true, `production_release_authorized` is always false. Output contains aggregate micro metrics, document/template counts and pre-adjudication span agreement F1, not record IDs/text/predicted spans. Treat reports as private until privacy-reviewed, especially small samples. Do not ship based on this helper: actual external rights/provenance, group independence, near-duplicates, confidence intervals, rules comparison on reviewed independent data, PDF/OCR, operational budgets and separate integration safeguards are still required.
