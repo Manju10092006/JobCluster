@@ -8,7 +8,16 @@
 const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
+// Download must never use the legacy middleware's implicit fallback.
+function downloadBoundary(req, res, next) {
+    res.set('Cache-Control', 'no-store');
+    if (!process.env.JWT_SECRET?.trim()) {
+        return res.status(503).json({ success: false, error: 'Resume download unavailable' });
+    }
+    next();
+}
 const {
+    downloadResume,
     getResumeHistory,
     getResumeHistoryItem,
     deleteResumeHistory
@@ -25,6 +34,7 @@ router.get('/history', auth, getResumeHistory);
  * Get a specific resume history item with full details
  */
 router.get('/history/:id', auth, getResumeHistoryItem);
+router.get('/download/:id', downloadBoundary, auth, downloadResume);
 
 /**
  * DELETE /api/resume/history/:id

@@ -719,31 +719,33 @@ async function downloadResume(historyId) {
     }
 
     try {
-        // Get the resume history item to get file path
-        const response = await fetch(`${RESUME_HISTORY_API_BASE}/history/${historyId}`, {
-            headers: {
-                'Authorization': `Bearer ${token}`
-            }
+        const response = await fetch(`${RESUME_HISTORY_API_BASE}/download/${encodeURIComponent(historyId)}`, {
+            headers: { 'Authorization': `Bearer ${token}` },
+            cache: 'no-store'
         });
-
-        const data = await response.json();
-
-        if (data.success && data.item) {
-            const item = data.item;
-
-            // Check if we have a file path
-            if (item.storedFilepath) {
-                // Try to download from server
-                const downloadUrl = `${RESUME_HISTORY_API_BASE}/download/${historyId}`;
-                window.open(downloadUrl, '_blank');
-            } else {
-                alert('Resume file not available for download. The file may have been removed.');
-            }
-        } else {
-            alert('Failed to load resume details for download.');
+        if (response.status === 404) {
+            alert('Resume file not available for download. The file may have been removed.');
+            return;
         }
-    } catch (err) {
-        console.error('Error downloading resume:', err);
+        if (!response.ok) {
+            alert('Error downloading resume. Please try again.');
+            return;
+        }
+
+        const disposition = response.headers.get('Content-Disposition') || '';
+        const filename = disposition.match(/filename="(resume\.(?:pdf|doc|docx|txt|jpg|jpeg|png))"/i)?.[1] || 'resume';
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        try {
+            link.click();
+        } finally {
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+    } catch {
         alert('Error downloading resume. Please try again.');
     }
 }
