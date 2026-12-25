@@ -931,8 +931,8 @@
 
             function showAutoSearchNotification(keywords, location, category) {
                 const message = category
-                    ? `Searching jobs in <strong>${category}</strong>`
-                    : `Searching jobs matching your resume skills: <strong>${keywords.split(',').slice(0, 3).join(', ')}</strong>`;
+                    ? `Searching jobs in <strong>${escapeHtml(category)}</strong>`
+                    : `Searching jobs matching your resume skills: <strong>${escapeHtml(keywords.split(',').slice(0, 3).join(', '))}</strong>`;
 
                 const bgColor = category
                     ? 'linear-gradient(135deg, #3b82f6, #2563eb)'
