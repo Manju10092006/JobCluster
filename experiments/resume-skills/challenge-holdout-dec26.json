@@ -1,0 +1,437 @@
+[
+  {
+    "id": "challenge-dec26-01",
+    "group": "challenge-dec26-build-notes",
+    "text": "Release diary: shipped a tiny audit tool; marshalled payloads with Apache Arrow and derived checks in DuckDB.",
+    "spans": [
+      [
+        67,
+        79
+      ],
+      [
+        102,
+        108
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-02",
+    "group": "challenge-dec26-build-notes",
+    "text": "Maintenance log: after swapping the cache to Redis, added contract checks via Pact; uptime was only an internal target.",
+    "spans": [
+      [
+        45,
+        50
+      ],
+      [
+        78,
+        82
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-03",
+    "group": "challenge-dec26-build-notes",
+    "text": "What changed — wired device events through NATS; traced retries in OpenTelemetry and recorded a short runbook.",
+    "spans": [
+      [
+        43,
+        47
+      ],
+      [
+        67,
+        80
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-04",
+    "group": "challenge-dec26-negation",
+    "text": "Tools actually used: Kotlin and Gradle. No Java experience, and Maven was considered but never installed.",
+    "spans": [
+      [
+        21,
+        27
+      ],
+      [
+        32,
+        38
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-05",
+    "group": "challenge-dec26-negation",
+    "text": "I queried events in SQL, not MATLAB; this portfolio deliberately avoided Tableau and did not use Power BI.",
+    "spans": [
+      [
+        20,
+        23
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-06",
+    "group": "challenge-dec26-negation",
+    "text": "I have not written Rust or Go. For a solo exercise I used Elixir to route messages and ExUnit to verify them.",
+    "spans": [
+      [
+        58,
+        64
+      ],
+      [
+        87,
+        93
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-07",
+    "group": "challenge-dec26-third-party-context",
+    "text": "Vacancy wanted Kubernetes and Helm; my own deliverable used Podman and a hand-written Bash deployment script.",
+    "spans": [
+      [
+        60,
+        66
+      ],
+      [
+        86,
+        90
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-08",
+    "group": "challenge-dec26-third-party-context",
+    "text": "The partner team supplied Grafana screenshots. I owned the small Prometheus exporter and implemented it in Go.",
+    "spans": [
+      [
+        65,
+        75
+      ],
+      [
+        107,
+        109
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-09",
+    "group": "challenge-dec26-third-party-context",
+    "text": "A data vendor mentioned Snowflake in its brochure. I cleaned a local export with Polars and Python; no vendor access.",
+    "spans": [
+      [
+        81,
+        87
+      ],
+      [
+        92,
+        98
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-10",
+    "group": "challenge-dec26-ambiguous-alias",
+    "text": "Go live checklist: rust on the cabinet, swift pickup, excellent C grade. I used R to summarize the measurements.",
+    "spans": [
+      [
+        80,
+        81
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-11",
+    "group": "challenge-dec26-ambiguous-alias",
+    "text": "Pandas exhibit volunteer: sorted tickets and helped guests. To automate the roster I wrote JavaScript and used SQLite.",
+    "spans": [
+      [
+        91,
+        101
+      ],
+      [
+        111,
+        117
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-12",
+    "group": "challenge-dec26-ambiguous-alias",
+    "text": "Spark appeared in the campaign slogan, and Redis was an unrelated product name. In a lab I ran Apache Spark and saved output with Parquet.",
+    "spans": [
+      [
+        95,
+        107
+      ],
+      [
+        130,
+        137
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-13",
+    "group": "challenge-dec26-multiword-tools",
+    "text": "Built a review queue on Azure Functions with a test database in SQL Server; no cloud certification claimed.",
+    "spans": [
+      [
+        24,
+        39
+      ],
+      [
+        64,
+        74
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-14",
+    "group": "challenge-dec26-multiword-tools",
+    "text": "Reporting handoff: published a small dashboard in Power BI; refresh jobs read an object bucket in Google Cloud Storage.",
+    "spans": [
+      [
+        50,
+        58
+      ],
+      [
+        98,
+        118
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-15",
+    "group": "challenge-dec26-multiword-tools",
+    "text": "Checks list: GitHub Actions, Docker Compose, Spring Boot. The project issue tracker recorded work in plain language.",
+    "spans": [
+      [
+        13,
+        27
+      ],
+      [
+        29,
+        43
+      ],
+      [
+        45,
+        56
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-16",
+    "group": "challenge-dec26-punctuation",
+    "text": "Embedded practice: C++, C#, .NET utilities. A few inputs were missing, so the write-up documented boundaries.",
+    "spans": [
+      [
+        19,
+        22
+      ],
+      [
+        24,
+        26
+      ],
+      [
+        28,
+        32
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-17",
+    "group": "challenge-dec26-punctuation",
+    "text": "A demo site used Node.js for requests and Vue.js for a small panel; no payment or personal records were stored.",
+    "spans": [
+      [
+        17,
+        24
+      ],
+      [
+        42,
+        48
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-18",
+    "group": "challenge-dec26-punctuation",
+    "text": "Wrote a text lab with scikit-learn; test fixtures were generated in Python. Output was a local report, not a public service.",
+    "spans": [
+      [
+        22,
+        34
+      ],
+      [
+        68,
+        74
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-19",
+    "group": "challenge-dec26-history-and-coursework",
+    "text": "Earlier semester: built a parser using ANTLR and Java. The course syllabus also mentioned Prolog, which I did not use.",
+    "spans": [
+      [
+        39,
+        44
+      ],
+      [
+        49,
+        53
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-20",
+    "group": "challenge-dec26-history-and-coursework",
+    "text": "Training workshop title was Introduction to AWS, but I only attended a talk; later implemented a timer using JavaScript.",
+    "spans": [
+      [
+        109,
+        119
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-21",
+    "group": "challenge-dec26-history-and-coursework",
+    "text": "Last year's practice included Jest tests. I read about Cypress but never ran it; the archived results need no current service.",
+    "spans": [
+      [
+        30,
+        34
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-22",
+    "group": "challenge-dec26-non-skills",
+    "text": "Organized weekly meeting notes, tracked attendance and sorted incoming paper forms. No software development tools used.",
+    "spans": []
+  },
+  {
+    "id": "challenge-dec26-23",
+    "group": "challenge-dec26-non-skills",
+    "text": "Requirements copied from a vacancy (not my capabilities): AWS, Python, React, SQL, Tableau. I have no hands-on experience with these.",
+    "spans": []
+  },
+  {
+    "id": "challenge-dec26-24",
+    "group": "challenge-dec26-non-skills",
+    "text": "C was a course grade; Go was the event slogan; Rust described worn railings. My contribution was volunteer scheduling on paper.",
+    "spans": []
+  },
+  {
+    "id": "challenge-dec26-25",
+    "group": "challenge-dec26-multilingual",
+    "text": "Projet pratique — j'ai utilisé TypeScript pour une interface et Vite pour sa construction; démonstration locale uniquement.",
+    "spans": [
+      [
+        31,
+        41
+      ],
+      [
+        64,
+        68
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-26",
+    "group": "challenge-dec26-multilingual",
+    "text": "Práctica: usé PostgreSQL y DBeaver para revisar datos ficticios; no utilicé Oracle Database ni SQL Server.",
+    "spans": [
+      [
+        14,
+        24
+      ],
+      [
+        27,
+        34
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-27",
+    "group": "challenge-dec26-multilingual",
+    "text": "Laborbericht: mit Jupyter Notebook und NumPy eine kleine Auswertung erstellt; Docker wurde nur erwähnt, nicht benutzt.",
+    "spans": [
+      [
+        18,
+        34
+      ],
+      [
+        39,
+        44
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-28",
+    "group": "challenge-dec26-repeated-and-adjacent",
+    "text": "Used Git, then Git again for the rebase; the tests were in pytest / mypy checks were added before archiving.",
+    "spans": [
+      [
+        5,
+        8
+      ],
+      [
+        15,
+        18
+      ],
+      [
+        59,
+        65
+      ],
+      [
+        68,
+        72
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-29",
+    "group": "challenge-dec26-repeated-and-adjacent",
+    "text": "Toolbox (hands-on): Bash | GNU Make | GCC. Later wrote a short Bash script to rebuild the artifact.",
+    "spans": [
+      [
+        20,
+        24
+      ],
+      [
+        27,
+        35
+      ],
+      [
+        38,
+        41
+      ],
+      [
+        63,
+        67
+      ]
+    ]
+  },
+  {
+    "id": "challenge-dec26-30",
+    "group": "challenge-dec26-repeated-and-adjacent",
+    "text": "Owned integration checks in Postman and Newman; a Postman collection was also exported for the offline demo.",
+    "spans": [
+      [
+        28,
+        35
+      ],
+      [
+        40,
+        46
+      ],
+      [
+        50,
+        57
+      ]
+    ]
+  }
+]
