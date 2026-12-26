@@ -1,0 +1,293 @@
+[
+  {
+    "id": "onet-c-01",
+    "group": "onet_candidate_orchestration",
+    "text": "I maintained Apache Airflow pipelines for nightly inventory reconciliation.",
+    "spans": [
+      [
+        13,
+        27
+      ]
+    ]
+  },
+  {
+    "id": "onet-c-02",
+    "group": "onet_candidate_orchestration",
+    "text": "Vacancy excerpt: Apache Airflow is required for this role.",
+    "spans": []
+  },
+  {
+    "id": "onet-c-03",
+    "group": "onet_candidate_orchestration",
+    "text": "I hope to learn Apache Airflow during the upcoming internship.",
+    "spans": []
+  },
+  {
+    "id": "onet-c-04",
+    "group": "onet_candidate_event_stream",
+    "text": "Implemented Apache Kafka consumers and RabbitMQ retry queues on a prototype.",
+    "spans": [
+      [
+        12,
+        24
+      ],
+      [
+        39,
+        47
+      ]
+    ]
+  },
+  {
+    "id": "onet-c-05",
+    "group": "onet_candidate_event_stream",
+    "text": "Our architect used Apache Kafka; I wrote only presentation notes.",
+    "spans": []
+  },
+  {
+    "id": "onet-c-06",
+    "group": "onet_candidate_event_stream",
+    "text": "I have never worked with RabbitMQ in any project.",
+    "spans": []
+  },
+  {
+    "id": "onet-c-07",
+    "group": "onet_candidate_operating_system",
+    "text": "Technical toolkit:\nKali Linux, Red Hat Enterprise Linux",
+    "spans": [
+      [
+        19,
+        29
+      ],
+      [
+        31,
+        55
+      ]
+    ]
+  },
+  {
+    "id": "onet-c-08",
+    "group": "onet_candidate_operating_system",
+    "text": "Kali Linux was demonstrated by a visiting speaker, not used by me.",
+    "spans": []
+  },
+  {
+    "id": "onet-c-09",
+    "group": "onet_candidate_operating_system",
+    "text": "I administered Red Hat Enterprise Linux in an earlier lab.",
+    "spans": [
+      [
+        15,
+        39
+      ]
+    ]
+  },
+  {
+    "id": "onet-c-10",
+    "group": "onet_candidate_automation",
+    "text": "Configured Ansible software for repeatable lab environments.",
+    "spans": [
+      [
+        11,
+        27
+      ]
+    ]
+  },
+  {
+    "id": "onet-c-11",
+    "group": "onet_candidate_automation",
+    "text": "Ansible is on next semester's reading list.",
+    "spans": []
+  },
+  {
+    "id": "onet-c-12",
+    "group": "onet_candidate_automation",
+    "text": "I used Jenkins CI to run tests, while a partner maintained Ansible.",
+    "spans": [
+      [
+        7,
+        17
+      ]
+    ]
+  },
+  {
+    "id": "onet-c-13",
+    "group": "onet_candidate_storage",
+    "text": "Migrated records into SQLite and PostgreSQL for the capstone.",
+    "spans": [
+      [
+        22,
+        28
+      ],
+      [
+        33,
+        43
+      ]
+    ]
+  },
+  {
+    "id": "onet-c-14",
+    "group": "onet_candidate_storage",
+    "text": "SQLite does not appear in my experience; only course theory.",
+    "spans": []
+  },
+  {
+    "id": "onet-c-15",
+    "group": "onet_candidate_storage",
+    "text": "Built a search index with Elasticsearch and added Redis caching.",
+    "spans": [
+      [
+        26,
+        39
+      ],
+      [
+        50,
+        55
+      ]
+    ]
+  },
+  {
+    "id": "onet-c-16",
+    "group": "onet_candidate_ml_library",
+    "text": "I trained a classifier with Scikit-learn and compared PyTorch outputs.",
+    "spans": [
+      [
+        28,
+        40
+      ],
+      [
+        54,
+        61
+      ]
+    ]
+  },
+  {
+    "id": "onet-c-17",
+    "group": "onet_candidate_ml_library",
+    "text": "In the copied position description, TensorFlow experience is preferred.",
+    "spans": []
+  },
+  {
+    "id": "onet-c-18",
+    "group": "onet_candidate_ml_library",
+    "text": "A professor mentioned PyTorch in lecture but I did not code with it.",
+    "spans": []
+  },
+  {
+    "id": "onet-c-19",
+    "group": "onet_candidate_language_web",
+    "text": "Developed a service using Node.js with TypeScript validators.",
+    "spans": [
+      [
+        26,
+        33
+      ],
+      [
+        39,
+        49
+      ]
+    ]
+  },
+  {
+    "id": "onet-c-20",
+    "group": "onet_candidate_language_web",
+    "text": "I repaired the Node.js API before switching to another team.",
+    "spans": [
+      [
+        15,
+        22
+      ]
+    ]
+  },
+  {
+    "id": "onet-c-21",
+    "group": "onet_candidate_language_web",
+    "text": "My teammate knows TypeScript; I did not use it.",
+    "spans": []
+  },
+  {
+    "id": "onet-c-22",
+    "group": "onet_candidate_version_control",
+    "text": "Projects:\nDeployed a demo from GitLab with Docker.",
+    "spans": [
+      [
+        31,
+        37
+      ],
+      [
+        43,
+        49
+      ]
+    ]
+  },
+  {
+    "id": "onet-c-23",
+    "group": "onet_candidate_version_control",
+    "text": "GitHub was listed by a recruiter during the briefing.",
+    "spans": []
+  },
+  {
+    "id": "onet-c-24",
+    "group": "onet_candidate_version_control",
+    "text": "GitHub repository access was requested; no contribution yet.",
+    "spans": []
+  },
+  {
+    "id": "onet-c-25",
+    "group": "onet_candidate_outside_lexicon",
+    "text": "I profiled rendering with WebGPU and compiled shaders in Rust.",
+    "spans": [
+      [
+        26,
+        32
+      ],
+      [
+        57,
+        61
+      ]
+    ]
+  },
+  {
+    "id": "onet-c-26",
+    "group": "onet_candidate_outside_lexicon",
+    "text": "I built a disposable demo using Kubernetes and Zig.",
+    "spans": [
+      [
+        32,
+        42
+      ],
+      [
+        47,
+        50
+      ]
+    ]
+  },
+  {
+    "id": "onet-c-27",
+    "group": "onet_candidate_outside_lexicon",
+    "text": "I want to learn WebGPU next year.",
+    "spans": []
+  },
+  {
+    "id": "onet-c-28",
+    "group": "onet_candidate_ambiguous_scope",
+    "text": "I packed a docker's lunch on a school museum trip.",
+    "spans": []
+  },
+  {
+    "id": "onet-c-29",
+    "group": "onet_candidate_ambiguous_scope",
+    "text": "Read a brochure called Redis; it was not a computing tool.",
+    "spans": []
+  },
+  {
+    "id": "onet-c-30",
+    "group": "onet_candidate_ambiguous_scope",
+    "text": "I used MongoDB in 2022, but I have never used MySQL.",
+    "spans": [
+      [
+        7,
+        14
+      ]
+    ]
+  }
+]
