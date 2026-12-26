@@ -123,10 +123,11 @@ approval, strict acceptance, bounded retry/terminal rejection, stable
 idempotency key, abort and late settlement including rejection, busy slot,
 near expiry/late scheduling and lease fencing, uncertain claim/ack/fail.
 Sixteen tests passed in the review run. There was no real transport, email,
-provider, network request, or Mongo transaction proof. The independent
-PR21 replica-set smoke is still unverified in the cloud (disposable Mongo
-daemon startup denied by OS permission). Follow durable-email-identity.md
-for a real disposable replica-set verification and recovery checklist.
+provider or network request. The earlier cloud replica-set startup failed.
+A subsequent authorized isolated Windows run on MongoDB 8.2.1 passed 16/16
+contract tests and 1/1 actual disposable single-member replica-set smoke in
+this stack. This verifies the store's local transactions, not real delivery
+or hosted readiness. See durable-email-identity.md for exact scope and limits.
 
 Before adding a real provider or auth route: verify the approved durable
 Mongo service and backup/restore/failure behavior, choose a credentialed and

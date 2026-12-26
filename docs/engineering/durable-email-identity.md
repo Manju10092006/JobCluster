@@ -186,10 +186,15 @@ loopback direct-connection URI with replica-set parameter, creates a random
 fixture database and drops only that database in cleanup. It checks real
 atomic consume/identity persistence, encrypted outbox, stale lease fencing
 and TTL index configuration, using invented `example.test` data with no send.
-Without this explicitly configured test server it is skipped; no real Mongo
-transaction, failover, backup/restore, provider delivery or hosted auth has
-been verified by this dependency. Require those checks and approved service
+Without this explicitly configured test server it is skipped. A later Windows
+run verified the disposable single-member transaction smoke (see below).
+Multi-node failover, backup/restore, provider delivery and hosted auth remain
+unverified. Require those checks and approved service
 identity/configuration/cost/rollback before any route or user-facing email
 sign-in is enabled.
 
-Independent review (2026-12-26): eight deterministic tests passed. MongoDB Community 7.0.50 was obtained from the [official release archive](https://www.mongodb.com/try/download/community-edition/releases), checksum verified, and the executable version confirmed. The isolated cloud environment refused a loopback-only disposable server's startup with an operating-system permission error, before replica-set initialization. The real transaction smoke therefore remains unverified; repeat it on an authorized host with disposable local storage and no external traffic. No production database or account was accessed.
+Independent review (2026-12-26): eight deterministic tests passed. MongoDB Community 7.0.50 was obtained from the [official release archive](https://www.mongodb.com/try/download/community-edition/releases), checksum verified, and the executable version confirmed. The isolated cloud environment refused a loopback-only disposable server's startup with an operating-system permission error, before replica-set initialization. That cloud attempt could not verify real transactions. No production database or account was accessed.
+
+### Subsequent Windows verification (2026-12-26)
+
+The exact four pinned implementation and test blobs in stacked PR22 were checked in an isolated Windows test directory. Node 22.14.0, Mongoose 7.8.7, MongoDB driver 5.9.2 and MongoDB Community 8.2.1 (maxWireVersion 27) were used. Contract tests passed **16/16**; the optional real Mongo test passed **1/1** on a freshly initialized single-member replica set bound to loopback on a random port. The actual database assertions verified concurrent exactly-one consumption, stable identity across store instances, raw email/code absent from persisted fixture documents, stale lease fencing and TTL indexes. The disposable database, process and temporary files were cleaned up. The earlier cloud startup failure is superseded only for this local transaction smoke. No real user data, email provider, hosted sessions, backup/restore, multi-node failover or production service was tested.
