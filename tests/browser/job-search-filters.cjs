@@ -16,6 +16,11 @@ const initial=[
  ...Array.from({length:2},(_,i)=>job('Internship '+(i+1),'Internship')),
 ];
 const changed=[job('Next internship 1','Internship'),job('Next remote','Remote'),job('Next internship 2','Internship')];
+const categoryResults=[
+ job('Category remote backend','Remote','backend'),
+ job('Unrelated remote nurse','Remote','nursing'),
+ job('Category hybrid backend','Hybrid','backend'),
+];
 const hostile='<img src=x onerror="window.__filterInjected=1">';
 const invalidType='Remote"][';
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -34,7 +39,7 @@ try{
    const payload=route.request().postDataJSON();
    const query=payload.query ?? payload.keywords;
    requests.push(query);
-   const jobs=query==='different search'?changed:query===hostile.toLowerCase()||query==='constructor'?[job('Category match','Full-time',query)]:initial;
+   const jobs=query==='different search'?changed:query==='javascript react node backend'?(payload.location==='Pune'?[job('Category remote backend Pune','Remote','backend'),...categoryResults.slice(1)]:categoryResults):query===hostile.toLowerCase()||query==='constructor'?[job('Category match','Full-time',query)]:initial;
    return route.fulfill({json:{success:true,jobs}});
   }
   if(target.startsWith(origin+'/'))return route.continue();
@@ -98,6 +103,27 @@ try{
  await option('Remote').check();
  await expectCount('1 job found');
  assert.deepEqual(await titles(),['Next remote']);
+ // Category entry and a location-only retry retain category/Remote filtering.
+ // A genuinely different keyword search clears only the old category metadata.
+ await page.goto(url+'?'+new URLSearchParams({category:'Software Engineering',jobType:'Remote'}));
+ await expectCount('1 job found');
+ assert.deepEqual(await titles(),['Category remote backend']);
+ assert.ok((await page.locator('#active-filters').textContent()).includes('Software Engineering'));
+ const beforeLocation=requests.length;
+ await page.locator('#location-input').fill('Pune');
+ await page.locator('#location-input').press('Enter');
+ await page.waitForFunction(()=>document.querySelector('#jobs-container h3')?.textContent==='Category remote backend Pune');
+ assert.deepEqual(await titles(),['Category remote backend Pune']);
+ assert.equal(requests.length,beforeLocation+1);
+ assert.ok((await page.locator('#active-filters').textContent()).includes('Software Engineering'));
+ assert.equal(await option('Remote').isChecked(),true);
+ await page.locator('#search-input').fill('different search');
+ await page.locator('#search-input').press('Enter');
+ await page.waitForFunction(()=>document.querySelector('#jobs-container h3')?.textContent==='Next remote');
+ assert.deepEqual(await titles(),['Next remote']);
+ assert.equal(await results.textContent(),'1 job found');
+ assert.equal(await option('Remote').isChecked(),true);
+ assert.deepEqual(await page.locator('#active-filters button').evaluateAll(buttons=>buttons.map(b=>b.getAttribute('aria-label'))),['Remove Remote']);
  // Existing legacy URL semantics: On-site means non-remote, not an invented checkbox.
  await page.goto(url+'?search=developer&jobType=On-site');
  await expectCount('7 jobs found');

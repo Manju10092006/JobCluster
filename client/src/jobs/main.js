@@ -1029,6 +1029,14 @@ async function searchJobsOnce(query, location) {
     const generation = ++searchGeneration;
     // A fresh search also supersedes any legacy load-more request.
     isLoading = false;
+    // Category metadata is seeded by the initial category search. A different
+    // keyword query must not keep applying that old category to fresh results.
+    // Same-keyword and location-only searches retain the selected category.
+    if (query !== activeFilters.search) {
+        delete activeFilters.category;
+        delete activeFilters.relatedSkills;
+        delete activeFilters.categorySkills;
+    }
     activeFilters.search = query;
     activeFilters.location = location;
     const promise = searchJobs(query, location, generation);
