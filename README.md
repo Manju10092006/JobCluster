@@ -1,268 +1,53 @@
 # JobCluster
-<div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0B3C5D,100:1F6AE1&height=180&section=header&text=JobCluster&fontSize=56&fontAlignY=35&animation=fadeIn&fontColor=ffffff"/>
+Job discovery and résumé intelligence for early-career applicants. Search and filter provider listings, keep track of opportunities, and obtain explainable résumé feedback. The existing frontend is preserved.
 
-### AI-Powered Job Discovery & Resume Intelligence Platform
+**Release status (26 December 2026):** the frontend job-result reliability change in [PR #9](https://github.com/Manju10092006/JobCluster/pull/9) was reported live. Full production Google sign-in, résumé upload/history, provider search and backend ownership are not verified. This repository is an actively improved portfolio project, not a certified production-ready service. Do not submit real résumés or credentials to an unverified environment.
 
-<p align="center">
-  <img src="https://readme-typing-svg.herokuapp.com?font=Fira+Code&size=22&duration=2800&pause=1000&color=1F6AE1&center=true&vCenter=true&width=680&lines=AI-Powered+Job+Discovery+Platform;ATS+Resume+Analysis+Engine;Service-Oriented+Backend;Docker-Ready+and+Scalable" />
-</p>
+## Architecture
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=node.js&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white"/>
-  <img src="https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white"/>
-  <img src="https://img.shields.io/badge/RabbitMQ-FF6600?style=for-the-badge&logo=rabbitmq&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white"/>
-  <img src="https://img.shields.io/badge/OAuth-4285F4?style=for-the-badge&logo=google&logoColor=white"/>
-</p>
+| Component | Responsibility |
+|---|---|
+| `client/` | Static HTML, CSS and JavaScript; Vercel configuration in `client/vercel.json`. |
+| `auth-server/` | Express, Passport Google OAuth and JWT issuance; email authentication is not yet a working production feature. |
+| `server/` | Express main jobs API, Jooble integration, saved jobs, profile, dashboard and a separate ATS/history implementation; MongoDB with Redis caching. |
+| `resume-server/` | Standalone Express ATS parser and scoring, with PDF, DOCX, TXT and image/OCR code paths. Also contains separate jobs and Redis saved-job routes. |
+| `experiments/resume-skills/` | Offline learned skill-span extraction and evaluation; not the pipeline currently serving the dashboard. |
+| `server/python-worker/` | Experimental Python worker/queue code. RabbitMQ/Celery and Docker files exist, but an end-to-end worker deployment is not verified. |
 
-</div>
+See the [operator runbook](docs/OPERATIONS.md) for exact endpoints, data handling, environment variable names, deployment checks, security blockers, incident response and backup/restore procedure.
 
----
+## Reproduce offline checks first
 
-## 💔 Why JobCluster?
+Use a clean checkout. Install locked dependencies only in an isolated development workspace; do not copy production environment files or use an applicant's documents.
 
-- Resumes disappear into **ATS black holes**
-- Job hunting feels like **searching in the dark**
-- Candidates apply blindly without feedback
-- Recruiters filter resumes without transparency  
-
-**You deserve clarity, insight, and control.**
-
----
-
-## 🌟 What is JobCluster?
-
-**JobCluster** is a production-ready, AI-assisted job discovery and resume analysis platform designed to help candidates understand **how hiring systems see them**.
-
-It combines **real-time job aggregation** with **ATS-based resume scoring**, giving users actionable insights to improve their chances before applying.
-
-Built with a **modular, service-oriented backend**, JobCluster focuses on:
-- Maintainability
-- Scalability
-- Security
-- Real-world hiring workflows
-
-
----
-
-## ✨ Key Features
-
-- 📄 **ATS Resume Analysis** – Structured resume scoring with improvement insights  
-- 🌍 **Real-Time Job Aggregation** – Live jobs via Jooble API  
-- ⚙️ **Background Processing** – Celery-powered async resume parsing  
-- 🔐 **Secure Authentication** – Google OAuth + JWT  
-- 🧱 **Scalable Architecture** – Redis caching & message queues  
-
----
-
-## 🏗️ System Architecture
-
-JobCluster follows a **modular, service-oriented architecture**:
-
-- **Auth Server** – Google OAuth & JWT issuance  
-- **Main API Server** – Jobs, dashboard, saved jobs  
-- **Resume Server** – ATS analysis & history  
-- **Redis** – Caching & sessions  
-- **RabbitMQ** – Message broker  
-- **Celery Workers** – Python resume processing  
-
-Each service scales independently.
-
----
-
-## 🧰 Tech Stack
-
-| Category | Technologies |
-|---------|--------------|
-| Frontend | HTML, CSS, JavaScript |
-| Backend | Node.js, Express |
-| Resume Engine | Python |
-| Database | MongoDB |
-| Cache | Redis |
-| Messaging | RabbitMQ |
-| Background Jobs | Celery |
-| Auth | Google OAuth, JWT |
-| DevOps | Docker, Docker Compose |
-| APIs | Jooble Job Search API |
-
----
-
-## 🔐 Security Practices
-
-- Secrets stored in `.env` files
-- `.env` ignored via `.gitignore`
-- OAuth 2.0 authentication
-- JWT authorization
-- No secrets committed  
-✅ Safe for public GitHub repositories
-
----
-
-## ⚙️ Installation & Usage Guide
-
-Set up **JobCluster** locally in minutes.  
-Choose **Docker (recommended)** or **Manual installation**.
-
----
-
-### 🧩 Step 1: Clone the Repository
-
-
-Git clone https://github.com/Manju10092006/JobCluster.git
+```bash
+git clone https://github.com/Manju10092006/JobCluster.git
 cd JobCluster
-
-
-## 🧩 Step 2: Install Dependencies
-
-Choose one of the following options based on your setup:
-
-### 🐳 Option A: Docker (Recommended)
-
-Build the Docker image:
-
-```bash
-docker build -t jobcluster .
-````
-
----
-
-### 📦 Option B: npm (Node Services)
-
-Install dependencies for all Node.js services:
-
-```bash
-npm install
-npm install --prefix server
-npm install --prefix auth-server
-npm install --prefix resume-server
+npm ci --ignore-scripts --prefix resume-server
+python -m unittest discover -s experiments/resume-skills
 ```
 
----
+The [NLP experiment guide](experiments/resume-skills/README.md) describes reproducible synthetic training/evaluation and performance commands. Its scores are not evidence of real-applicant accuracy or commercial ATS compatibility.
 
-### 🐍 Option C: pip (Python Worker)
+For the frontend, use a loopback static server with synthetic intercepted requests as described in the runbook. The current frontend contains hard-coded hosted API origins; **do not open it with real credentials or files from a local test server** unless outbound traffic is explicitly blocked and fixture routes are installed. Do not use the root Docker configuration as a verified installation method: it still references an unresolved Python build/worker layout.
 
-Install Python dependencies for resume processing:
+## Engineering milestones
 
-```bash
-pip install -r server/python-worker/python-worker/requirements.txt
-```
+| Change | Evidence and scope |
+|---|---|
+| [PR #9: frontend search resilience](https://github.com/Manju10092006/JobCluster/pull/9) | Merged; 390px and 1440px synthetic Chromium checks for stale requests, deduplication and failure/empty states. Frontend rollout reported verified separately; no backend release implied. |
+| [PR #8: bounded provider/ranking](https://github.com/Manju10092006/JobCluster/pull/8) | Draft; synthetic provider/Redis route tests, frontend contract checks and mobile/desktop browser regression. Lexical ranking within provider pages, not independent semantic relevance or production-scale evidence. |
+| [PR #10: local ATS evidence experiment](https://github.com/Manju10092006/JobCluster/pull/10) | Draft; 26 rubric/worker tests and 20 native-document tests, no live integration. Separates extracted-text readability from job-skill mention coverage. |
+| [PR #11: OAuth handoff](https://github.com/Manju10092006/JobCluster/pull/11) | Draft, production-disabled; 11 Node tests including loopback and synthetic browser flow. |
+| [PR #12: frozen synthetic challenge](https://github.com/Manju10092006/JobCluster/pull/12) | Draft; 30 fictional snippets, learned exact span F1 57.93%; four file-backed tests. |
+| [PR #13: training comparison](https://github.com/Manju10092006/JobCluster/pull/13) | Draft; eight tests, deterministic artifacts, synthetic development comparison. |
+| [PR #14: second blind synthetic holdout](https://github.com/Manju10092006/JobCluster/pull/14) | Draft; 36 fictional snippets, two AI reviewers + third AI adjudication, eight tests. Retrained token candidate F1 63.69% vs original 56.62%; misses and false positives remain. Not human-reviewed real résumés. |
 
----
+These branches are not production features until merged, deployed and independently verified. The immediate release priorities are real authentication, private uploads and history, safe parser integration, dependency/security remediation, and recovery/load verification, not adding distributed infrastructure without measured need.
 
-## ▶️ Step 3: Run the Project
+## Contributors
 
-### 🚀 Using Docker Compose (Best & Easiest)
+Built by [Manjunath](https://github.com/Manju10092006) and [Snehith](https://github.com/Snehith-0607).
 
-```bash
-docker-compose up -d
-```
-
-This will start:
-
-* Auth Server (OAuth)
-* Main API Server
-* Resume Server
-* Redis
-* RabbitMQ
-* Celery Workers
-
----
-
-### ▶️ Using npm (Manual)
-
-Start all services:
-
-```bash
-npm start
-```
-
-Or run them individually:
-
-```bash
-npm start --prefix auth-server
-npm start --prefix server
-npm start --prefix resume-server
-```
-
----
-
-### ▶️ Python Worker Only
-
-```bash
-python server/python-worker/python-worker/app.py
-```
-
----
-
-## 🧪 Testing
-
-Run tests using:
-
-```bash
-npm test
-pytest
-```
-
----
-
-## 📂 Project Structure
-
-```
-JobCluster/
-├── server/
-├── auth-server/
-├── resume-server/
-├── client/
-├── docker-compose.yml
-├── Dockerfile
-└── README.md
-```
-
----
-
-## 🚀 Future Enhancements
-
-* 🤖 ML-based job recommendations
-* ☁️ Cloud deployment guides
-* 🔔 Real-time notifications
-
----
-
-
-<div align="center">
-
-## 👨‍💻 Creators
-
-**Built by [Manjunath](https://github.com/yourusername) & [Snehith](https://github.com/snehithusername)**
-
-<p>
-  <a href="https://www.linkedin.com/in/s-manjunath-reddy-51784638a/">
-    <img src="https://img.shields.io/badge/Manjunath-LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white"/>
-  </a>
-  <a href="https://www.linkedin.com/in/snehithb2/">
-    <img src="https://img.shields.io/badge/Snehith-LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white"/>
-  </a>
-</p>
-
-<p>
-  <a href="https://github.com/Manju10092006">
-    <img src="https://img.shields.io/badge/Manjunath-GitHub-181717?style=for-the-badge&logo=github&logoColor=white"/>
-  </a>
-  <a href="https://github.com/Snehith-0607">
-    <img src="https://img.shields.io/badge/Snehith-GitHub-181717?style=for-the-badge&logo=github&logoColor=white"/>
-  </a>
-</p>
-
-*Open to opportunities* 💼
-
----
-
-⭐ **Star this repo if it helps you land your dream job!**  
-Made with ❤️ for job seekers worldwide
-
-</div>
+[Manjunath on LinkedIn](https://www.linkedin.com/in/s-manjunath-reddy-51784638a/) · [Snehith on LinkedIn](https://www.linkedin.com/in/snehithb2/)
