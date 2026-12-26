@@ -10,6 +10,12 @@ const router = express.Router();
 const auth = require('../middleware/auth');
 const savedJobsController = require('../controllers/savedJobsController');
 
+// Saved jobs are private to the authenticated owner, including error responses.
+router.use((_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+});
+
 /**
  * GET /api/saved-jobs
  * Get all saved jobs for authenticated user
