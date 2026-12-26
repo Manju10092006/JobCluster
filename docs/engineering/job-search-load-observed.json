@@ -1,0 +1,231 @@
+{
+  "version": "jobcluster-synthetic-search-fanout-v1",
+  "scope": "mounted Express jobRoutes + exact controller; loopback clients, fake Redis/provider only; not full app or production",
+  "node": "v24.24.0",
+  "express": "4.21.2",
+  "axios": "1.13.2",
+  "scenario": {
+    "independent_wave_clients": 100,
+    "admission": 16,
+    "repeated_waiters_per_key": 4,
+    "distinct_overflow_misses": 16,
+    "pre_cached_clients": 20,
+    "provider_fixture_delay_ms": 20,
+    "redis_fixture_get_delay_ms": 2,
+    "redis_fixture_set_delay_ms": 5,
+    "extra_artificial_hold_ms": 25,
+    "configured_provider_timeout_ms": 15000,
+    "fixture_gate_deadline_ms": 30000,
+    "fixture_client_timeout_ms": 45000
+  },
+  "phases": {
+    "warm": {
+      "requests": 2,
+      "http_status": {
+        "200": 2
+      },
+      "outcomes": {
+        "explicit_empty": {
+          "count": 1,
+          "p50_ms": 89.81,
+          "p95_ms": 89.81,
+          "max_ms": 89.81
+        },
+        "positive_provider_path": {
+          "count": 1,
+          "p50_ms": 97.27,
+          "p95_ms": 97.27,
+          "max_ms": 97.27
+        }
+      },
+      "p50_ms": 89.81,
+      "p95_ms": 97.27,
+      "max_ms": 97.27,
+      "provider_calls": 2
+    },
+    "concurrent_wave": {
+      "requests": 100,
+      "http_status": {
+        "200": 84,
+        "503": 16
+      },
+      "outcomes": {
+        "explicit_empty": {
+          "count": 14,
+          "p50_ms": 161.19,
+          "p95_ms": 248.13,
+          "max_ms": 248.13
+        },
+        "overload": {
+          "count": 16,
+          "p50_ms": 129.46,
+          "p95_ms": 137.72,
+          "max_ms": 137.72
+        },
+        "positive_cache_hit": {
+          "count": 10,
+          "p50_ms": 140.55,
+          "p95_ms": 154.87,
+          "max_ms": 154.87
+        },
+        "positive_provider_path": {
+          "count": 52,
+          "p50_ms": 247.82,
+          "p95_ms": 250.52,
+          "max_ms": 250.58
+        },
+        "provider_failure": {
+          "count": 8,
+          "p50_ms": 232.1,
+          "p95_ms": 235.38,
+          "max_ms": 235.38
+        }
+      },
+      "p50_ms": 241.41,
+      "p95_ms": 250.51,
+      "max_ms": 250.58,
+      "provider_calls": 16,
+      "distinct_positive": 13,
+      "distinct_explicit_empty": 1,
+      "distinct_provider_failures": 2,
+      "coalesced_waiters": 48,
+      "intentional_overload": 16
+    },
+    "recovery": {
+      "requests": 18,
+      "http_status": {
+        "200": 18
+      },
+      "outcomes": {
+        "positive_provider_path": {
+          "count": 18,
+          "p50_ms": 49.63,
+          "p95_ms": 50.45,
+          "max_ms": 50.45
+        }
+      },
+      "p50_ms": 49.63,
+      "p95_ms": 50.45,
+      "max_ms": 50.45,
+      "provider_calls": 18,
+      "retry_batches": [
+        16,
+        2
+      ]
+    },
+    "cache_replay": {
+      "requests": 34,
+      "http_status": {
+        "200": 34
+      },
+      "outcomes": {
+        "explicit_empty": {
+          "count": 2,
+          "p50_ms": 33.4,
+          "p95_ms": 44.37,
+          "max_ms": 44.37
+        },
+        "positive_cache_hit": {
+          "count": 32,
+          "p50_ms": 48.02,
+          "p95_ms": 59.56,
+          "max_ms": 59.57
+        }
+      },
+      "p50_ms": 46.83,
+      "p95_ms": 59.56,
+      "max_ms": 59.57,
+      "provider_calls": 0
+    },
+    "logical_ttl_advance": {
+      "requests": 2,
+      "http_status": {
+        "200": 2
+      },
+      "outcomes": {
+        "explicit_empty": {
+          "count": 1,
+          "p50_ms": 31.43,
+          "p95_ms": 31.43,
+          "max_ms": 31.43
+        },
+        "positive_cache_hit": {
+          "count": 1,
+          "p50_ms": 6.56,
+          "p95_ms": 6.56,
+          "max_ms": 6.56
+        }
+      },
+      "p50_ms": 6.56,
+      "p95_ms": 31.43,
+      "max_ms": 31.43,
+      "provider_calls": 1,
+      "logical_seconds": 61
+    },
+    "redis_unavailable": {
+      "requests": 12,
+      "http_status": {
+        "200": 12
+      },
+      "outcomes": {
+        "positive_provider_path": {
+          "count": 12,
+          "p50_ms": 84.62,
+          "p95_ms": 84.78,
+          "max_ms": 84.78
+        }
+      },
+      "p50_ms": 84.62,
+      "p95_ms": 84.78,
+      "max_ms": 84.78,
+      "provider_calls": 1
+    },
+    "redis_recovered": {
+      "requests": 2,
+      "http_status": {
+        "200": 2
+      },
+      "outcomes": {
+        "positive_cache_hit": {
+          "count": 1,
+          "p50_ms": 5.77,
+          "p95_ms": 5.77,
+          "max_ms": 5.77
+        },
+        "positive_provider_path": {
+          "count": 1,
+          "p50_ms": 33.55,
+          "p95_ms": 33.55,
+          "max_ms": 33.55
+        }
+      },
+      "p50_ms": 5.77,
+      "p95_ms": 33.55,
+      "max_ms": 33.55,
+      "provider_calls": 1
+    }
+  },
+  "observed_bounds": {
+    "peak_independent_client_requests": 100,
+    "peak_provider_inflight": 16,
+    "provider_calls_total": 39,
+    "redis_get_calls": 170,
+    "redis_set_successes": 36,
+    "simulated_unavailable_gets": 12,
+    "ttl_positive_writes": 33,
+    "ttl_empty_writes": 3,
+    "client_transport_errors": 0,
+    "fixed_provider_failure_logs": 8,
+    "raw_fixture_detail_logged": false
+  },
+  "process_memory_mib": {
+    "sample_interval_ms": 5,
+    "baseline_rss": 48.55,
+    "sampled_peak_rss": 64.18,
+    "final_rss": 64.18,
+    "baseline_heap_used": 11.99,
+    "sampled_peak_heap_used": 19.67,
+    "final_heap_used": 14.55,
+    "scope": "whole Node test process including clients, Express, mocks; sampled, not server-only RSS"
+  }
+}
