@@ -15,6 +15,12 @@ const initial=[
  ...Array.from({length:3},(_,i)=>job('Full-time '+(i+1),'Full-time')),
  ...Array.from({length:2},(_,i)=>job('Internship '+(i+1),'Internship')),
 ];
+const typedFixture=[
+ job('Missing type',undefined), job('Blank type',''), job('Whitespace type','  '),
+ job('Null type',null), job('Non-string type',42), job('Provider label',' Contract - provider label '),
+ job('Known full-time',' Full-time '), job('Known remote',' remote '),
+ job('Known hybrid','Hybrid'), job('Known internship','Internship'), job('Known on-site','On-site'),
+];
 const changed=[job('Next internship 1','Internship'),job('Next remote','Remote'),job('Next internship 2','Internship')];
 const categoryResults=[
  job('Category remote backend','Remote','backend'),
@@ -33,13 +39,23 @@ try{
  page.on('pageerror',err=>errors.push(err.message));
  await page.addInitScript(()=>{window.lucide={createIcons(){}};window.Lenis=class{on(){}raf(){}start(){}stop(){}};window.tailwind={};});
  const requests=[];
+ const savedRequests=[];
  await page.route('**/*',async route=>{
   const target=route.request().url();
+  if(target.includes('/api/saved-jobs')){
+   const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, OPTIONS'};
+   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+   if(route.request().method()==='POST'){
+    savedRequests.push(route.request().postDataJSON());
+    return route.fulfill({headers,json:{success:true,saved:true}});
+   }
+   return route.fulfill({headers,json:{success:true,jobs:[]}});
+  }
   if(target.includes('/api/jobs/search')){
    const payload=route.request().postDataJSON();
    const query=payload.query ?? payload.keywords;
    requests.push(query);
-   const jobs=query==='different search'?changed:query==='javascript react node backend'?(payload.location==='Pune'?[job('Category remote backend Pune','Remote','backend'),...categoryResults.slice(1)]:categoryResults):query===hostile.toLowerCase()||query==='constructor'?[job('Category match','Full-time',query)]:initial;
+   const jobs=query==='type evidence'?typedFixture:query==='different search'?changed:query==='javascript react node backend'?(payload.location==='Pune'?[job('Category remote backend Pune','Remote','backend'),...categoryResults.slice(1)]:categoryResults):query===hostile.toLowerCase()||query==='constructor'?[job('Category match','Full-time',query)]:initial;
    return route.fulfill({json:{success:true,jobs}});
   }
   if(target.startsWith(origin+'/'))return route.continue();
@@ -155,6 +171,33 @@ try{
   await page.waitForFunction(n=>document.querySelectorAll('#active-filters button').length===n-1,beforeChips);
   assert.equal(await chips.locator('img,script,[onerror],button[onclick]').count(),0);
  }
+ // PR8's provider envelope preserves blank, whitespace and non-string types.
+ // The UI must not invent Full-time or classify unfamiliar labels as On-site.
+ await page.goto(url+'?search=type%20evidence');
+ await expectCount('11 jobs found');
+ assert.deepEqual(await titles(),['Missing type','Blank type','Whitespace type','Null type','Non-string type','Provider label']);
+ const cards=page.locator('#jobs-container .job-card');
+ const labels=await cards.evaluateAll(entries=>entries.map(card=>card.querySelector('.ri-briefcase-line').parentElement.textContent.trim()));
+ assert.deepEqual(labels,['Not specified','Not specified','Not specified','Not specified','Not specified','Contract - provider label']);
+ const savedTypes=await cards.evaluateAll(entries=>entries.map(card=>JSON.parse(card.querySelector('.save-btn').dataset.job).jobType));
+ assert.deepEqual(savedTypes,['','','','','','Contract - provider label']);
+ // Disposable fake token and intercepted local fixture: no real login or save.
+ await page.evaluate(()=>localStorage.setItem('jc_token','synthetic-test-token'));
+ await cards.first().locator('.save-btn').click();
+ await page.waitForFunction(()=>document.querySelector('#jobs-container .save-btn')?.classList.contains('saved'));
+ assert.equal(savedRequests.length,1);
+ assert.equal(savedRequests[0].job.jobType,'');
+ await page.evaluate(()=>localStorage.removeItem('jc_token'));
+ await option('Full-time').check();
+ await expectCount('1 job found');
+ assert.deepEqual(await titles(),['Known full-time']);
+ await option('Full-time').uncheck();
+ await option('Remote').check();
+ await expectCount('1 job found');
+ assert.deepEqual(await titles(),['Known remote']);
+ await page.goto(url+'?search=type%20evidence&jobType=On-site');
+ await expectCount('4 jobs found');
+ assert.deepEqual(await titles(),['Known full-time','Known hybrid','Known internship','Known on-site']);
  // The page has numbered local pagination, not a visible load-more control.
  assert.equal(await page.locator('#load-more-btn').count(),0);
  assert.deepEqual(errors,[],'no uncaught errors for synthetic filter scenarios');

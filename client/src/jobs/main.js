@@ -42,6 +42,33 @@ let activeFilters = {
     industry: []
 };
 
+// Jooble may omit employment/work-arrangement type. Preserve missingness;
+// only canonicalize spelling case for the labels that this page supports.
+const KNOWN_JOB_TYPE_LABELS = new Map([
+    ['remote', 'Remote'],
+    ['hybrid', 'Hybrid'],
+    ['full-time', 'Full-time'],
+    ['internship', 'Internship'],
+    ['on-site', 'On-site']
+]);
+const LEGACY_NON_REMOTE_JOB_TYPES = new Set(['Hybrid', 'Full-time', 'Internship', 'On-site']);
+
+function normalizeProviderJobType(value) {
+    if (typeof value !== 'string') return '';
+    const trimmed = value.trim();
+    return KNOWN_JOB_TYPE_LABELS.get(trimmed.toLowerCase()) ?? trimmed;
+}
+
+function matchesJobTypeFilter(job, selectedType) {
+    const type = normalizeProviderJobType(job.jobType);
+    const isRemote = type === 'Remote' || (Array.isArray(job.badges) && job.badges.includes('Remote'));
+    if (selectedType === 'Remote') return isRemote;
+    // Keep the existing legacy On-site URL grouping for known non-remote
+    // labels only; blank or unfamiliar provider labels prove nothing.
+    if (selectedType === 'On-site') return !isRemote && LEGACY_NON_REMOTE_JOB_TYPES.has(type);
+    return type === selectedType;
+}
+
 // Category to skills mapping for filtering
 // If category doesn't match directly, use these related skills for search
 // Defined early so it's available in DOMContentLoaded
@@ -142,12 +169,12 @@ async function fetchJobsFromJooble(query = 'developer', location = '', page = 1,
             location: job.location || 'N/A',
             salary: job.salary || 'Not specified',
             experience: '',
-            jobType: job.type || 'Full-time',
+            jobType: normalizeProviderJobType(job.type),
             companyType: '',
             industry: '',
             postedDays: 0,
             description: job.snippet || '',
-            badges: job.type === 'Remote' ? ['Remote'] : [],
+            badges: normalizeProviderJobType(job.type) === 'Remote' ? ['Remote'] : [],
             skills: [],
             applyLink: job.url || '#'
         }));
@@ -550,15 +577,7 @@ function applyLocalFilters() {
         
         // Job Type filter (Remote/On-site/Full-time/etc)
         if (activeFilters.jobType.length > 0) {
-            const jobTypeMatch = activeFilters.jobType.some(type => {
-                // Check if job has Remote badge or jobType is Remote
-                if (type === 'Remote' && (job.jobType === 'Remote' || (job.badges && job.badges.includes('Remote')))) return true;
-                // Preserve the existing On-site filter for non-remote types.
-                if (type === 'On-site' && job.jobType !== 'Remote' && !(job.badges && job.badges.includes('Remote'))) return true;
-                // Direct match
-                if (job.jobType === type) return true;
-                return false;
-            });
+            const jobTypeMatch = activeFilters.jobType.some(type => matchesJobTypeFilter(job, type));
             if (!jobTypeMatch) return false;
         }
         
@@ -596,12 +615,12 @@ function renderJobs(jobs) {
             location: job.location || 'N/A',
             salary: job.salary || 'Not specified',
             experience: '',
-            jobType: job.type || 'Full-time',
+            jobType: normalizeProviderJobType(job.type),
             companyType: '',
             industry: '',
             postedDays: 0,
             description: job.snippet || '',
-            badges: job.type === 'Remote' ? ['Remote'] : [],
+            badges: normalizeProviderJobType(job.type) === 'Remote' ? ['Remote'] : [],
             skills: [],
             applyLink: job.url || '#'
         }));
@@ -696,7 +715,7 @@ function renderJobs(jobs) {
 
         card.querySelector('h3').textContent = job.title || 'N/A';
         card.querySelector('p').textContent = job.company || 'N/A';
-        const jobType = job.type || job.jobType || 'Full-time';
+        const jobType = normalizeProviderJobType(job.jobType ?? job.type);
         const badges = Array.isArray(job.badges) ? job.badges : [];
         const badge = jobType === 'Remote' || badges.includes('Remote') ? 'Remote' : badges[0];
         const badgeSlot = card.querySelector('span[hidden]');
@@ -710,7 +729,7 @@ function renderJobs(jobs) {
         for (const [icon, label] of [
             ['map-pin', job.location || 'N/A'],
             ['money-rupee-circle', job.salary || 'Not specified'],
-            ['briefcase', job.jobType || 'Full-time']
+            ['briefcase', jobType || 'Not specified']
         ]) {
             card.querySelector('.ri-' + icon + '-line').after(document.createTextNode(label));
         }
@@ -729,7 +748,7 @@ function renderJobs(jobs) {
             company: job.company || 'N/A',
             location: job.location || 'N/A',
             salary: job.salary || '',
-            jobType: job.jobType || 'Full-time',
+            jobType,
             url: applyUrl || '#',
             logo: logoUrl,
             description: job.description || job.snippet || ''
