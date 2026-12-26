@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "kind": "AI-only adjudicated fictional challenge holdout; not human-adjudicated or real-data validation",
+  "frozenBeforeModelScoring": true,
+  "documents": 36,
+  "groups": 12,
+  "positiveSpans": 100,
+  "negativeDocuments": 2,
+  "sources": [
+    {
+      "role": "fictional text source",
+      "path": "/agent_notes/jobcluster-blind-holdout-b-text-dec26.json",
+      "sha256": "3b75a49671422e23838bac2211c1a7e0ae1bec7ba171639a43c1a22e26316136"
+    },
+    {
+      "role": "first AI annotation",
+      "path": "/agent_notes/jobcluster-blind-holdout-b-first-labels-dec26.json",
+      "sha256": "99f563f9326f34b3302ea5b88dcfe37fc2b0125304689a167da58bac63c9211f"
+    },
+    {
+      "role": "second AI annotation",
+      "path": "/agent_notes/jobcluster-blind-holdout-b-reviewer2-dec26.json",
+      "sha256": "a2d5622430d6ce6e53c4eec05f7562b8e36afc6f35d4ca17ba80b87ebe4ac6a9"
+    }
+  ],
+  "gold": {
+    "path": "/agent_notes/jobcluster-blind-holdout-b-adjudicated-dec26.json",
+    "sha256": "44c3f06dd6b3ba9ea0a0678d5d848b2a913dde3d5df99d695159df9c3119ec51",
+    "gitBlob": "86909d1118caa50cb8ed8a862c13fbbeca333288"
+  },
+  "report": {
+    "path": "/agent_notes/jobcluster-blind-holdout-b-adjudication-report-dec26.json",
+    "sha256": "d62d56fd13c58dac7c4abe16748b02df1bff01625d5afe88c647cd95c39796d6",
+    "gitBlob": "17b3f720e1c840bf7f690f33fc24986891b8ca42"
+  },
+  "agreement": {
+    "intersection": 92,
+    "reviewer2Only": 8,
+    "reviewer1Only": 2,
+    "directionalPrecision": 0.92,
+    "directionalRecall": 0.9787234042553191,
+    "exactF1": 0.9484536082474226,
+    "identicalDocuments": 30
+  },
+  "adjudication": "Third AI task resolved six disagreements without model predictions or PR13 training access. 30 identical documents untouched. Exact offset validation passed. No model scoring, model changes or remote writes.",
+  "releaseAuthorization": false
+}

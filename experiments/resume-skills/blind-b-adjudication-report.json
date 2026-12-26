@@ -1,0 +1,727 @@
+{
+  "version": 1,
+  "kind": "fictional synthetic, jointly AI-reviewed, separate AI adjudication",
+  "adjudicationFrozenBeforeModelScoring": true,
+  "source": "One synthetic text-authoring task; two annotation passes by AI roles and a third separate AI adjudication task. No human reviewer, human independence, real applicant records, external corpus, or population-validation claim.",
+  "policy": "Exact token-aligned Unicode technical skill spans explicitly used or listed. Include specific conventional named technical methods directly performed; exclude task artifacts/ordinary lookalikes, inferred proficiency, negated/aspirational/third-party use, role names, and generic nouns. Named tool/standard/architecture uses canonical name when a trailing generic operation noun adds no named technique; recognize established specialized practice phrases that materially define the methodology. Preserve agreed spans absent clear schema/policy issue. This is a project annotation convention, not universal ATS truth.",
+  "sourceHashes": {
+    "text": "3b75a49671422e23838bac2211c1a7e0ae1bec7ba171639a43c1a22e26316136",
+    "reviewer1": "99f563f9326f34b3302ea5b88dcfe37fc2b0125304689a167da58bac63c9211f",
+    "reviewer2": "a2d5622430d6ce6e53c4eec05f7562b8e36afc6f35d4ca17ba80b87ebe4ac6a9"
+  },
+  "adjudicatedGold": {
+    "sha256": "44c3f06dd6b3ba9ea0a0678d5d848b2a913dde3d5df99d695159df9c3119ec51",
+    "gitBlob": "86909d1118caa50cb8ed8a862c13fbbeca333288"
+  },
+  "preAdjudicationAgreement": {
+    "reference": "reviewer1",
+    "candidate": "reviewer2",
+    "interpretation": "Exact document-level span set agreement, directional precision/recall are descriptive not reviewer accuracy.",
+    "documents": 36,
+    "identicalDocuments": 30,
+    "reviewer1Spans": 94,
+    "reviewer2Spans": 100,
+    "overall": {
+      "tp": 92,
+      "fp": 8,
+      "fn": 2,
+      "precision": 0.92,
+      "recall": 0.9787234042553191,
+      "f1": 0.9484536082474226
+    },
+    "perGroup": {
+      "holdout-20261226-b-edge-systems": {
+        "documents": 3,
+        "identical": 1,
+        "tp": 6,
+        "fp": 3,
+        "fn": 2,
+        "precision": 0.6666666666666666,
+        "recall": 0.75,
+        "f1": 0.7058823529411765
+      },
+      "holdout-20261226-b-storage-observability": {
+        "documents": 3,
+        "identical": 3,
+        "tp": 9,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "holdout-20261226-b-clinical-imaging": {
+        "documents": 3,
+        "identical": 3,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "holdout-20261226-b-data-mesh": {
+        "documents": 3,
+        "identical": 3,
+        "tp": 11,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "holdout-20261226-b-web-accessibility": {
+        "documents": 3,
+        "identical": 2,
+        "tp": 7,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.875,
+        "recall": 1,
+        "f1": 0.9333333333333333
+      },
+      "holdout-20261226-b-radio-telemetry": {
+        "documents": 3,
+        "identical": 3,
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "holdout-20261226-b-geospatial": {
+        "documents": 3,
+        "identical": 2,
+        "tp": 7,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.875,
+        "recall": 1,
+        "f1": 0.9333333333333333
+      },
+      "holdout-20261226-b-language-engineering": {
+        "documents": 3,
+        "identical": 2,
+        "tp": 7,
+        "fp": 2,
+        "fn": 0,
+        "precision": 0.7777777777777778,
+        "recall": 1,
+        "f1": 0.875
+      },
+      "holdout-20261226-b-graphics-media": {
+        "documents": 3,
+        "identical": 3,
+        "tp": 9,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "holdout-20261226-b-identity-release": {
+        "documents": 3,
+        "identical": 3,
+        "tp": 9,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "holdout-20261226-b-scientific-computing": {
+        "documents": 3,
+        "identical": 2,
+        "tp": 7,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.875,
+        "recall": 1,
+        "f1": 0.9333333333333333
+      },
+      "holdout-20261226-b-quality-operations": {
+        "documents": 3,
+        "identical": 3,
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      }
+    },
+    "perDocument": [
+      {
+        "id": "holdout-20261226-b-001",
+        "reviewer1Spans": 2,
+        "reviewer2Spans": 3,
+        "identical": false,
+        "intersection": 2,
+        "reviewer2Only": 1,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-002",
+        "reviewer1Spans": 4,
+        "reviewer2Spans": 4,
+        "identical": true,
+        "intersection": 4,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-003",
+        "reviewer1Spans": 2,
+        "reviewer2Spans": 2,
+        "identical": false,
+        "intersection": 0,
+        "reviewer2Only": 2,
+        "reviewer1Only": 2
+      },
+      {
+        "id": "holdout-20261226-b-004",
+        "reviewer1Spans": 4,
+        "reviewer2Spans": 4,
+        "identical": true,
+        "intersection": 4,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-005",
+        "reviewer1Spans": 2,
+        "reviewer2Spans": 2,
+        "identical": true,
+        "intersection": 2,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-006",
+        "reviewer1Spans": 3,
+        "reviewer2Spans": 3,
+        "identical": true,
+        "intersection": 3,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-007",
+        "reviewer1Spans": 3,
+        "reviewer2Spans": 3,
+        "identical": true,
+        "intersection": 3,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-008",
+        "reviewer1Spans": 2,
+        "reviewer2Spans": 2,
+        "identical": true,
+        "intersection": 2,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-009",
+        "reviewer1Spans": 0,
+        "reviewer2Spans": 0,
+        "identical": true,
+        "intersection": 0,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-010",
+        "reviewer1Spans": 3,
+        "reviewer2Spans": 3,
+        "identical": true,
+        "intersection": 3,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-011",
+        "reviewer1Spans": 4,
+        "reviewer2Spans": 4,
+        "identical": true,
+        "intersection": 4,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-012",
+        "reviewer1Spans": 4,
+        "reviewer2Spans": 4,
+        "identical": true,
+        "intersection": 4,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-013",
+        "reviewer1Spans": 3,
+        "reviewer2Spans": 4,
+        "identical": false,
+        "intersection": 3,
+        "reviewer2Only": 1,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-014",
+        "reviewer1Spans": 2,
+        "reviewer2Spans": 2,
+        "identical": true,
+        "intersection": 2,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-015",
+        "reviewer1Spans": 2,
+        "reviewer2Spans": 2,
+        "identical": true,
+        "intersection": 2,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-016",
+        "reviewer1Spans": 3,
+        "reviewer2Spans": 3,
+        "identical": true,
+        "intersection": 3,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-017",
+        "reviewer1Spans": 3,
+        "reviewer2Spans": 3,
+        "identical": true,
+        "intersection": 3,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-018",
+        "reviewer1Spans": 2,
+        "reviewer2Spans": 2,
+        "identical": true,
+        "intersection": 2,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-019",
+        "reviewer1Spans": 3,
+        "reviewer2Spans": 3,
+        "identical": true,
+        "intersection": 3,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-020",
+        "reviewer1Spans": 2,
+        "reviewer2Spans": 2,
+        "identical": true,
+        "intersection": 2,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-021",
+        "reviewer1Spans": 2,
+        "reviewer2Spans": 3,
+        "identical": false,
+        "intersection": 2,
+        "reviewer2Only": 1,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-022",
+        "reviewer1Spans": 3,
+        "reviewer2Spans": 5,
+        "identical": false,
+        "intersection": 3,
+        "reviewer2Only": 2,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-023",
+        "reviewer1Spans": 3,
+        "reviewer2Spans": 3,
+        "identical": true,
+        "intersection": 3,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-024",
+        "reviewer1Spans": 1,
+        "reviewer2Spans": 1,
+        "identical": true,
+        "intersection": 1,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-025",
+        "reviewer1Spans": 3,
+        "reviewer2Spans": 3,
+        "identical": true,
+        "intersection": 3,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-026",
+        "reviewer1Spans": 4,
+        "reviewer2Spans": 4,
+        "identical": true,
+        "intersection": 4,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-027",
+        "reviewer1Spans": 2,
+        "reviewer2Spans": 2,
+        "identical": true,
+        "intersection": 2,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-028",
+        "reviewer1Spans": 4,
+        "reviewer2Spans": 4,
+        "identical": true,
+        "intersection": 4,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-029",
+        "reviewer1Spans": 3,
+        "reviewer2Spans": 3,
+        "identical": true,
+        "intersection": 3,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-030",
+        "reviewer1Spans": 2,
+        "reviewer2Spans": 2,
+        "identical": true,
+        "intersection": 2,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-031",
+        "reviewer1Spans": 3,
+        "reviewer2Spans": 3,
+        "identical": true,
+        "intersection": 3,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-032",
+        "reviewer1Spans": 2,
+        "reviewer2Spans": 2,
+        "identical": true,
+        "intersection": 2,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-033",
+        "reviewer1Spans": 2,
+        "reviewer2Spans": 3,
+        "identical": false,
+        "intersection": 2,
+        "reviewer2Only": 1,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-034",
+        "reviewer1Spans": 3,
+        "reviewer2Spans": 3,
+        "identical": true,
+        "intersection": 3,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-035",
+        "reviewer1Spans": 4,
+        "reviewer2Spans": 4,
+        "identical": true,
+        "intersection": 4,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      },
+      {
+        "id": "holdout-20261226-b-036",
+        "reviewer1Spans": 0,
+        "reviewer2Spans": 0,
+        "identical": true,
+        "intersection": 0,
+        "reviewer2Only": 0,
+        "reviewer1Only": 0
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "id": "holdout-20261226-b-001",
+      "reviewer1": [
+        "Rust [51,55]",
+        "perf [82,86]"
+      ],
+      "reviewer2": [
+        "sensor polling [33,47]",
+        "Rust [51,55]",
+        "perf [82,86]"
+      ],
+      "adjudicated": [
+        {
+          "span": [
+            33,
+            47
+          ],
+          "surface": "sensor polling"
+        },
+        {
+          "span": [
+            51,
+            55
+          ],
+          "surface": "Rust"
+        },
+        {
+          "span": [
+            82,
+            86
+          ],
+          "surface": "perf"
+        }
+      ],
+      "reason": "Accept sensor polling as a conventional embedded implementation method explicitly performed ('implemented'). It is not merely the sensor artifact or inferred capability; preserve agreed Rust and perf."
+    },
+    {
+      "id": "holdout-20261226-b-003",
+      "reviewer1": [
+        "C [38,39]",
+        "JTAG [44,48]"
+      ],
+      "reviewer2": [
+        "bare-metal C [27,39]",
+        "JTAG debugging [44,58]"
+      ],
+      "adjudicated": [
+        {
+          "span": [
+            27,
+            39
+          ],
+          "surface": "bare-metal C"
+        },
+        {
+          "span": [
+            44,
+            48
+          ],
+          "surface": "JTAG"
+        }
+      ],
+      "reason": "Select bare-metal C as the stated specific embedded programming practice: the modifier defines the programming environment rather than a generic task object. Select canonical JTAG only: debugging describes its generic application, analogous to agreed OIDC (not OIDC login) and Zod (not Zod validation). Both boundary variants are technically plausible; use the named tool/standard alone for a generic action suffix, while preserving a recognized specialized technique modifier."
+    },
+    {
+      "id": "holdout-20261226-b-013",
+      "reviewer1": [
+        "SvelteKit [37,46]",
+        "TypeScript [51,61]",
+        "axe-core [89,97]"
+      ],
+      "reviewer2": [
+        "keyboard navigation [12,31]",
+        "SvelteKit [37,46]",
+        "TypeScript [51,61]",
+        "axe-core [89,97]"
+      ],
+      "adjudicated": [
+        {
+          "span": [
+            12,
+            31
+          ],
+          "surface": "keyboard navigation"
+        },
+        {
+          "span": [
+            37,
+            46
+          ],
+          "surface": "SvelteKit"
+        },
+        {
+          "span": [
+            51,
+            61
+          ],
+          "surface": "TypeScript"
+        },
+        {
+          "span": [
+            89,
+            97
+          ],
+          "surface": "axe-core"
+        }
+      ],
+      "reason": "Accept keyboard navigation as a conventional accessibility implementation technique explicitly implemented. Keep named tools and do not independently label focus order, an audited property rather than a claimed technical method here."
+    },
+    {
+      "id": "holdout-20261226-b-021",
+      "reviewer1": [
+        "PROJ [66,70]",
+        "GDAL [75,79]"
+      ],
+      "reviewer2": [
+        "coordinate transformations [33,59]",
+        "PROJ [66,70]",
+        "GDAL [75,79]"
+      ],
+      "adjudicated": [
+        {
+          "span": [
+            33,
+            59
+          ],
+          "surface": "coordinate transformations"
+        },
+        {
+          "span": [
+            66,
+            70
+          ],
+          "surface": "PROJ"
+        },
+        {
+          "span": [
+            75,
+            79
+          ],
+          "surface": "GDAL"
+        }
+      ],
+      "reason": "Accept coordinate transformations as a specific geospatial technique explicitly scripted, not an ordinary object. Keep agreed PROJ and GDAL; sponsor name is not a skill."
+    },
+    {
+      "id": "holdout-20261226-b-022",
+      "reviewer1": [
+        "spaCy [34,39]",
+        "Stanza [66,72]",
+        "pytest [110,116]"
+      ],
+      "reviewer2": [
+        "text normalization [12,30]",
+        "spaCy [34,39]",
+        "sentence segmentation [41,62]",
+        "Stanza [66,72]",
+        "pytest [110,116]"
+      ],
+      "adjudicated": [
+        {
+          "span": [
+            12,
+            30
+          ],
+          "surface": "text normalization"
+        },
+        {
+          "span": [
+            34,
+            39
+          ],
+          "surface": "spaCy"
+        },
+        {
+          "span": [
+            41,
+            62
+          ],
+          "surface": "sentence segmentation"
+        },
+        {
+          "span": [
+            66,
+            72
+          ],
+          "surface": "Stanza"
+        },
+        {
+          "span": [
+            110,
+            116
+          ],
+          "surface": "pytest"
+        }
+      ],
+      "reason": "Accept text normalization and sentence segmentation as conventional NLP operations expressly implemented. Token boundaries are an evaluated object, not separately a claimed method; keep agreed spaCy, Stanza and pytest."
+    },
+    {
+      "id": "holdout-20261226-b-033",
+      "reviewer1": [
+        "PETSc [30,35]",
+        "OpenMP [40,46]"
+      ],
+      "reviewer2": [
+        "sparse solvers [9,23]",
+        "PETSc [30,35]",
+        "OpenMP [40,46]"
+      ],
+      "adjudicated": [
+        {
+          "span": [
+            9,
+            23
+          ],
+          "surface": "sparse solvers"
+        },
+        {
+          "span": [
+            30,
+            35
+          ],
+          "surface": "PETSc"
+        },
+        {
+          "span": [
+            40,
+            46
+          ],
+          "surface": "OpenMP"
+        }
+      ],
+      "reason": "Accept sparse solvers as an explicitly worked-with class of numerical methods in the comparison using PETSc and OpenMP; this is direct technical activity, not a bare buzzword or inferred proficiency. Exclude third-party MPI benchmarks."
+    }
+  ],
+  "finalSummary": {
+    "documents": 36,
+    "groups": 12,
+    "positiveSpans": 100,
+    "negativeDocuments": 2,
+    "agreedDocumentsPreserved": 30,
+    "disputedDocumentsResolved": 6
+  },
+  "validation": "Actual Python token-boundary validation checked every reviewer and adjudicated span, unique IDs, 12 groups, unchanged text/group/ID, ordered nonoverlapping integer offsets and 100 final spans. No model predictions, PR13 training examples or model scoring used. Input notes verified by SHA256; final gold frozen separately.",
+  "limitations": "Boundary decisions may reasonably differ; small fictional challenge with AI-only labels and no human consensus or real-document provenance. Exact agreement reflects reviewer overlap, not accuracy. No model quality, production readiness, or release-gate claim."
+}
