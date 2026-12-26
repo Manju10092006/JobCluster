@@ -521,3 +521,319 @@ test('uncertain rejection recording never retries a storage mutation or emits de
   assert.equal(failures, 1);
   assert.equal(sends, 1);
 });
+
+
+// HTTP composition fixture over the exact durable store and delivery worker.
+// Store transport here is the transaction-contract fixture above, not Mongo.
+const httpFixture = require('node:http');
+const {
+  startEmailHttpStage, STAGE: HTTP_STAGE, COOKIE: HTTP_COOKIE,
+  BODY_LIMIT: HTTP_BODY_LIMIT, MAX_ACTIVE: HTTP_MAX_ACTIVE, SESSION_MS: HTTP_SESSION_MS,
+} = require('../services/emailHttpStage');
+
+function httpRequest(stage, path, input, overrides = {}) {
+  const body = overrides.body ?? Buffer.from(JSON.stringify(input));
+  const headers = { Origin: stage.origin, 'Content-Type': 'application/json',
+    'Content-Length': body.length, ...overrides.headers };
+  return new Promise((resolve, reject) => {
+    const req = httpFixture.request(stage.origin + path, {
+      method: overrides.method || 'POST', headers, agent: false,
+    }, res => {
+      const chunks = [];
+      res.on('data', chunk => chunks.push(chunk));
+      res.on('error', reject);
+      res.on('end', () => {
+        try { resolve({ status: res.statusCode, headers: res.headers,
+          body: JSON.parse(Buffer.concat(chunks).toString()) }); } catch (error) { reject(error); }
+      });
+    });
+    req.on('error', reject);
+    req.end(body);
+  });
+}
+async function httpStage(context, store, issuer, extra = {}) {
+  const stage = await startEmailHttpStage({ environment: HTTP_STAGE, enabled: true, store,
+    sessionIssuer: issuer, approvedSessionIssuer: true, ...extra });
+  context.after(() => stage.close());
+  return stage;
+}
+function fakeIssuer() {
+  const calls = [], handles = [];
+  return { calls, handles, async issue(input) {
+    calls.push(input);
+    const handle = randomBytes(32).toString('base64url');
+    handles.push(handle);
+    return { handle };
+  } };
+}
+const fixtureEmail = (email = 'Learner@example.test', mode = 'signup') => ({ email, mode });
+const startHttp = (stage, input = fixtureEmail(), extra) =>
+  httpRequest(stage, '/auth/email/start', input, extra);
+const finishHttp = (stage, input, extra) =>
+  httpRequest(stage, '/auth/email/finish', input, extra);
+const noCookie = result => {
+  assert.equal(result.headers['set-cookie'], undefined);
+  assert.equal(result.headers['cache-control'], 'no-store');
+  assert.equal(result.headers['referrer-policy'], 'no-referrer');
+  assert.equal(result.headers['access-control-allow-origin'], undefined);
+  assert.equal(result.headers.location, undefined);
+};
+
+test('HTTP stage refuses implicit activation, missing issuer, or production', async () => {
+  assert.equal(await startEmailHttpStage(), null);
+  const { store } = await fixture();
+  const options = { enabled: true, environment: HTTP_STAGE, store,
+    sessionIssuer: fakeIssuer(), approvedSessionIssuer: true };
+  for (const invalid of [{ environment: 'production' }, { sessionIssuer: null },
+    { approvedSessionIssuer: false }, { store: null }, { port: -1 }]) {
+    await assert.rejects(startEmailHttpStage({ ...options, ...invalid }), /email_http_stage_configuration/);
+  }
+  const previous = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = 'production';
+    await assert.rejects(startEmailHttpStage(options), /email_http_stage_configuration/);
+  } finally {
+    if (previous === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previous;
+  }
+});
+
+test('synthetic HTTP signup, independent delivery worker, one-use finish and opaque cookie handoff', async t => {
+  const { client, store, now, advance } = await fixture();
+  const issuer = fakeIssuer(), stage = await httpStage(t, store, issuer);
+  const unknown = await startHttp(stage, fixtureEmail('Learner@example.test', 'signin'));
+  const started = await startHttp(stage);
+  assert.equal(unknown.status, 202); assert.equal(started.status, 202);
+  assert.deepEqual(unknown.body, started.body);
+  assert.deepEqual(started.body, { accepted: true });
+  noCookie(unknown); noCookie(started);
+  assert.equal(issuer.calls.length, 0);
+  assert.equal(client.rows(NAMES.outbox).length, 1);
+  const deliveries = [];
+  const worker = deliveryWorker(store, now, async payload => {
+    deliveries.push(payload); return { status: 'accepted' };
+  });
+  assert.equal(deliveries.length, 0, 'HTTP does not invoke delivery');
+  assert.deepEqual(await worker.runOnce(), { status: 'accepted_by_transport_recorded' });
+  assert.equal(deliveries.length, 1);
+  const code = deliveries[0].code;
+  const wrong = await finishHttp(stage, { ...fixtureEmail(), code: 'not-a-code' });
+  assert.equal(wrong.status, 401); noCookie(wrong);
+  const verified = await Promise.all(Array.from({ length: 2 }, () =>
+    finishHttp(stage, { ...fixtureEmail(), code })));
+  assert.deepEqual(verified.map(x => x.status).sort(), [200, 401]);
+  const success = verified.find(x => x.status === 200);
+  const failed = verified.find(x => x.status === 401);
+  noCookie(failed);
+  assert.deepEqual(success.body, { verified: true });
+  assert.equal(success.headers['cache-control'], 'no-store');
+  assert.equal(success.headers.location, undefined);
+  assert.equal(issuer.calls.length, 1);
+  assert.deepEqual(issuer.calls[0], { accountId: client.rows(NAMES.identities)[0].accountId,
+    authenticationMethod: 'email', lifetimeMs: HTTP_SESSION_MS });
+  assert.deepEqual(success.headers['set-cookie'], [
+    HTTP_COOKIE + '=' + issuer.handles[0] + '; Path=/; Max-Age=900; HttpOnly; Secure; SameSite=Strict',
+  ]);
+  assert.ok(!JSON.stringify(success.body).includes(issuer.handles[0]));
+  assert.ok(!JSON.stringify(success.body).includes(code));
+  const replay = await finishHttp(stage, { ...fixtureEmail(), code });
+  assert.equal(replay.status, 401); noCookie(replay);
+  // Unknown signin and replay-related starts charge the same mailbox quota.
+  advance(WINDOW_MS + 1);
+  const knownSignup = await startHttp(stage);
+  const knownSignin = await startHttp(stage, fixtureEmail('Learner@example.test', 'signin'));
+  assert.deepEqual(knownSignup.body, knownSignin.body);
+  noCookie(knownSignup); noCookie(knownSignin);
+  assert.deepEqual(await worker.runOnce(), { status: 'accepted_by_transport_recorded' });
+  const signin = await finishHttp(stage, { ...fixtureEmail('Learner@example.test', 'signin'),
+    code: deliveries[1].code });
+  assert.equal(signin.status, 200);
+  assert.deepEqual(issuer.calls[1], issuer.calls[0], 'same durable identity');
+  assert.notEqual(issuer.handles[0], issuer.handles[1], 'synthetic issuer generated fresh handles');
+  assert.equal(client.rows(NAMES.challenges).length, 0);
+  assert.equal(client.rows(NAMES.outbox).length, 0);
+});
+
+test('HTTP boundary rejects cross-origin, forged source, wrong host, malformed body and alternate routes', async t => {
+  let begins = 0;
+  const store = { async begin() { begins++; return { accepted: true }; },
+    async finish() { throw Error('unexpected finish'); } };
+  const issuer = fakeIssuer(), stage = await httpStage(t, store, issuer);
+  const cases = [
+    [403, { headers: { Origin: 'https://example.invalid' } }],
+    [403, { headers: { Host: 'example.invalid' } }],
+    [403, { headers: { 'X-Forwarded-For': '127.0.0.1' } }],
+    [403, { headers: { Forwarded: 'for=127.0.0.1' } }],
+    [403, { headers: { 'X-Real-IP': '127.0.0.1' } }],
+    [403, { headers: { 'Sec-Fetch-Site': 'cross-site' } }],
+    [403, { headers: { Cookie: HTTP_COOKIE + '=untrusted' } }],
+    [403, { headers: { Authorization: 'Bearer fixture' } }],
+    [403, { headers: { 'Content-Encoding': 'gzip' } }],
+    [415, { headers: { 'Content-Type': 'text/plain' } }],
+    [413, { body: Buffer.alloc(HTTP_BODY_LIMIT + 1, 'x') }],
+    [400, { body: Buffer.from('{') }],
+    [400, { body: Buffer.from([0xff, 0x41]) }],
+  ];
+  for (const [expected, opts] of cases) {
+    const response = await startHttp(stage, fixtureEmail(), opts);
+    assert.equal(response.status, expected);
+    noCookie(response);
+  }
+  for (const input of [{ ...fixtureEmail(), source: 'forged' }, { email: 'test@real.invalid', mode: 'signup' },
+    { email: ['Learner@example.test'], mode: 'signup' }, { ...fixtureEmail(), mode: 'other' }]) {
+    const response = await startHttp(stage, input);
+    assert.equal(response.status, 400); noCookie(response);
+  }
+  for (const target of ['/auth/email/start?token=fixture', '/auth/google', '/auth/me']) {
+    const response = await httpRequest(stage, target, fixtureEmail());
+    assert.equal(response.status, 404); noCookie(response);
+  }
+  const options = await httpRequest(stage, '/auth/email/start', fixtureEmail(), { method: 'OPTIONS' });
+  assert.equal(options.status, 404); noCookie(options);
+  assert.equal(begins, 0); assert.equal(issuer.calls.length, 0);
+  const actual = await startHttp(stage);
+  assert.equal(actual.status, 202); assert.equal(begins, 1);
+});
+
+test('store commit uncertainty and issuer failure are generic; consumed signup recovers via signin', async t => {
+  const { client, store } = await fixture();
+  let calls = 0;
+  const issuer = { async issue() { calls++; throw Error('synthetic-secret-issuer-error'); } };
+  const stage = await httpStage(t, store, issuer);
+  client.unknownCommits = 3;
+  const unknown = await startHttp(stage);
+  assert.equal(unknown.status, 503);
+  assert.deepEqual(unknown.body, { error: 'Email authentication unavailable' }); noCookie(unknown);
+  assert.equal(client.rows(NAMES.outbox).length, 1, 'ambiguous commit may have succeeded');
+  const claim = await store.claimDelivery({ enabled: true });
+  const consumed = await finishHttp(stage, { ...fixtureEmail(), code: claim.code });
+  assert.equal(consumed.status, 503); noCookie(consumed);
+  assert.deepEqual(consumed.body, unknown.body);
+  assert.equal(calls, 1);
+  assert.equal(client.rows(NAMES.identities).length, 1);
+  const retry = await finishHttp(stage, { ...fixtureEmail(), code: claim.code });
+  assert.equal(retry.status, 401); noCookie(retry);
+  assert.equal(calls, 1, 'no automatic session retry');
+  const healthy = fakeIssuer(), newStage = await httpStage(t, store, healthy);
+  const signinInput = fixtureEmail('Learner@example.test', 'signin');
+  assert.equal((await startHttp(newStage, signinInput)).status, 202);
+  const next = await store.claimDelivery({ enabled: true });
+  assert.equal((await finishHttp(newStage, { ...signinInput, code: next.code })).status, 200);
+  assert.equal(healthy.calls[0].accountId, client.rows(NAMES.identities)[0].accountId);
+});
+
+test('HTTP admission holds four permits until underlying store work settles and recovers', async t => {
+  let entered = 0, resolveAll;
+  const barrier = new Promise(resolve => { resolveAll = resolve; });
+  let allEntered;
+  const ready = new Promise(resolve => { allEntered = resolve; });
+  const store = { async begin(input) {
+    assert.equal(input.source, '127.0.0.1');
+    if (++entered === HTTP_MAX_ACTIVE) allEntered();
+    await barrier; return { accepted: true };
+  }, async finish() { return { verified: false }; } };
+  const stage = await httpStage(t, store, fakeIssuer());
+  const first = Array.from({ length: HTTP_MAX_ACTIVE }, () => startHttp(stage));
+  try {
+    await ready;
+    const refused = await startHttp(stage);
+    assert.equal(refused.status, 503); noCookie(refused);
+    assert.equal(entered, HTTP_MAX_ACTIVE);
+  } finally { resolveAll(); }
+  assert.deepEqual((await Promise.all(first)).map(x => x.status), [202, 202, 202, 202]);
+  assert.equal((await startHttp(stage)).status, 202);
+});
+
+test('disconnected verification cannot trigger a session handoff after durable work settles', async t => {
+  let release, entered;
+  const barrier = new Promise(resolve => { release = resolve; });
+  const ready = new Promise(resolve => { entered = resolve; });
+  const store = { async begin() { return { accepted: true }; },
+    async finish(input) {
+      entered(); await barrier;
+      return { verified: true, accountId: 'email-12345678-1234-1234-1234-123456789abc', email: input.email };
+    } };
+  const issuer = fakeIssuer(), stage = await httpStage(t, store, issuer);
+  const body = JSON.stringify({ ...fixtureEmail(), code: 'a'.repeat(32) });
+  const req = httpFixture.request(stage.origin + '/auth/email/finish', {
+    method: 'POST', agent: false,
+    headers: { Origin: stage.origin, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
+  });
+  req.on('error', () => {});
+  const closed = new Promise(resolve => req.once('close', resolve));
+  req.end(body);
+  try {
+    await ready;
+    req.destroy(); await closed;
+    // Let the loopback peer observe TCP close before the store settles.
+    await new Promise(resolve => setTimeout(resolve, 30));
+  } finally { release(); }
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(issuer.calls.length, 0);
+  assert.equal((await startHttp(stage)).status, 202);
+});
+
+
+test('malformed verified identity and malformed session result fail closed with no token or cookie', async t => {
+  let resultEmail = 'different@example.test', calls = 0;
+  const store = { async begin() { return { accepted: true }; },
+    async finish() { return { verified: true, accountId: 'email-12345678-1234-1234-1234-123456789abc',
+      email: resultEmail }; } };
+  const issuer = { async issue() {
+    calls++; return { handle: 'synthetic-invalid-session', debug: 'private' };
+  } };
+  const stage = await httpStage(t, store, issuer);
+  const input = { ...fixtureEmail(), code: 'a'.repeat(32) };
+  const wrongOwner = await finishHttp(stage, input);
+  assert.equal(wrongOwner.status, 503); noCookie(wrongOwner); assert.equal(calls, 0);
+  resultEmail = input.email;
+  const malformed = await finishHttp(stage, input);
+  assert.equal(malformed.status, 503); noCookie(malformed);
+  assert.equal(calls, 1);
+  assert.deepEqual(malformed.body, wrongOwner.body);
+});
+
+test('partial JSON has finite receive deadline and does not reach store', async t => {
+  let calls = 0;
+  const store = { async begin() { calls++; return { accepted: true }; },
+    async finish() { return { verified: false }; } };
+  const stage = await httpStage(t, store, fakeIssuer());
+  const result = await new Promise((resolve, reject) => {
+    const req = httpFixture.request(stage.origin + '/auth/email/start', {
+      method: 'POST', agent: false,
+      headers: { Origin: stage.origin, 'Content-Type': 'application/json', 'Content-Length': 100 },
+    }, res => {
+      const chunks = [];
+      res.on('data', chunk => chunks.push(chunk));
+      res.on('end', () => { req.destroy(); resolve({ status: res.statusCode, headers: res.headers,
+        body: JSON.parse(Buffer.concat(chunks).toString()) }); });
+    });
+    req.on('error', reject);
+    req.write('{'); // intentionally never finish the declared body
+  });
+  assert.equal(result.status, 408); noCookie(result);
+  assert.equal(calls, 0);
+  assert.equal((await startHttp(stage)).status, 202);
+});
+
+
+test('response deadline does not release permits for unresolved store promises', async t => {
+  let entered = 0, release;
+  const barrier = new Promise(resolve => { release = resolve; });
+  const store = { async begin() {
+    entered++; await barrier; return { accepted: true };
+  }, async finish() { return { verified: false }; } };
+  const stage = await httpStage(t, store, fakeIssuer());
+  const requests = Array.from({ length: HTTP_MAX_ACTIVE }, () => startHttp(stage));
+  try {
+    const outcomes = await Promise.all(requests);
+    assert.deepEqual(outcomes.map(x => x.status), [503, 503, 503, 503]);
+    for (const response of outcomes) noCookie(response);
+    assert.equal(entered, HTTP_MAX_ACTIVE);
+    const refused = await startHttp(stage);
+    assert.equal(refused.status, 503); noCookie(refused);
+    assert.equal(entered, HTTP_MAX_ACTIVE, 'timed-out tasks still own slots');
+  } finally { release(); }
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal((await startHttp(stage)).status, 202);
+});
