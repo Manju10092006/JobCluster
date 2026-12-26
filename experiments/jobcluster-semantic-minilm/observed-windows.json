@@ -1,0 +1,862 @@
+{
+  "fixture_sha256": "e060590cc88d617386a6c3d0261084b5d8d7568a060e8c639073bc14439e4ab2",
+  "model_revision": "46605decb5369335a3847c9f41bb0b896c07dd1a",
+  "model_weight_sha256": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db",
+  "metadata_file_sha256": {
+    "1_Pooling/config.json": "4be450dde3b0273bb9787637cfbd28fe04a7ba6ab9d36ac48e92b11e350ffc23",
+    "README.md": "766a000da416a8a45760fce75dd387cc2ba3a358f7c58b4813a7b222ddb32471",
+    "config.json": "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41",
+    "model.safetensors": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db",
+    "special_tokens_map.json": "303df45a03609e4ead04bc3dc1536d0ab19b5358db685b6f3da123d05ec200e3",
+    "tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+    "tokenizer_config.json": "acb92769e8195aabd29b7b2137a9e6d6e25c476a4f15aa4355c233426c61576b",
+    "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+  },
+  "model_load_info": {
+    "missing_keys": [],
+    "unexpected_keys": [
+      "embeddings.position_ids"
+    ],
+    "mismatched_keys": [],
+    "error_msgs": []
+  },
+  "runtime": {
+    "python": "3.13.2",
+    "torch": "2.13.0+cu126",
+    "transformers": "5.2.0",
+    "tokenizers": "0.22.2",
+    "safetensors": "0.7.0",
+    "numpy": "2.2.5",
+    "device": "cpu",
+    "threads": 2,
+    "max_sequence_tokens": 256,
+    "batch_cap": 16,
+    "load_ms": 397.51780000005965,
+    "48_text_batch_pass_ms": [
+      1134.6590000002834,
+      1103.482399999848,
+      1084.1489000004003
+    ],
+    "median_48_text_pass_ms": 1103.482399999848,
+    "6_text_group_pass_ms": [
+      161.72430000005988,
+      141.55349999964528,
+      123.17849999999453,
+      143.0662000002485,
+      150.6376999996064,
+      124.27959999968152,
+      130.26369999988674,
+      128.80039999981818
+    ],
+    "median_group_pass_ms": 135.908599999766,
+    "rss_before_model_mib": 720.28125,
+    "rss_after_model_mib": 740.42578125,
+    "rss_after_inference_mib": 806.80859375,
+    "process_peak_working_set_mib": 807.44140625
+  },
+  "aggregate": {
+    "provider_order": {
+      "rr": 0.7916666666666666,
+      "ndcg5": 0.7651740961655347,
+      "p1": 0.625,
+      "grade0_top1": 0.25
+    },
+    "pr8_lexical": {
+      "rr": 0.5,
+      "ndcg5": 0.5896219321186005,
+      "p1": 0.125,
+      "grade0_top1": 0.875
+    },
+    "semantic": {
+      "rr": 0.5208333333333334,
+      "ndcg5": 0.6445533246208339,
+      "p1": 0.125,
+      "grade0_top1": 0.875
+    },
+    "fixed_rrf60": {
+      "rr": 0.5416666666666666,
+      "ndcg5": 0.6284621629689935,
+      "p1": 0.125,
+      "grade0_top1": 0.875
+    }
+  },
+  "groups": [
+    {
+      "group": "observability",
+      "query": "site reliability engineer for production incidents",
+      "score": {
+        "o1": 0.687447726726532,
+        "o2": 0.4793625473976135,
+        "o5": 0.3525983393192291,
+        "o4": 0.30654942989349365,
+        "o3": 0.38705289363861084
+      },
+      "orders": {
+        "provider_order": [
+          "o1",
+          "o2",
+          "o5",
+          "o4",
+          "o3"
+        ],
+        "pr8_lexical": [
+          "o1",
+          "o5",
+          "o2",
+          "o4",
+          "o3"
+        ],
+        "semantic": [
+          "o1",
+          "o2",
+          "o3",
+          "o5",
+          "o4"
+        ],
+        "fixed_rrf60": [
+          "o1",
+          "o2",
+          "o5",
+          "o3",
+          "o4"
+        ]
+      },
+      "graded_ranks": {
+        "provider_order": [
+          0,
+          3,
+          1,
+          0,
+          2
+        ],
+        "pr8_lexical": [
+          0,
+          1,
+          3,
+          0,
+          2
+        ],
+        "semantic": [
+          0,
+          3,
+          2,
+          1,
+          0
+        ],
+        "fixed_rrf60": [
+          0,
+          3,
+          1,
+          2,
+          0
+        ]
+      },
+      "metrics": {
+        "provider_order": {
+          "rr": 0.5,
+          "ndcg5": 0.646992765197165,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "pr8_lexical": {
+          "rr": 0.3333333333333333,
+          "ndcg5": 0.563356424635959,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "semantic": {
+          "rr": 0.5,
+          "ndcg5": 0.6757507974357403,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "fixed_rrf60": {
+          "rr": 0.5,
+          "ndcg5": 0.6609898057851442,
+          "p1": 0,
+          "grade0_top1": 1
+        }
+      }
+    },
+    {
+      "group": "entry_data",
+      "query": "junior data analyst SQL internship",
+      "score": {
+        "d3": 0.6383260488510132,
+        "d4": 0.4342859983444214,
+        "d1": 0.7177461981773376,
+        "d2": 0.603359580039978,
+        "d5": 0.5475106835365295
+      },
+      "orders": {
+        "provider_order": [
+          "d3",
+          "d4",
+          "d1",
+          "d2",
+          "d5"
+        ],
+        "pr8_lexical": [
+          "d3",
+          "d1",
+          "d4",
+          "d2",
+          "d5"
+        ],
+        "semantic": [
+          "d1",
+          "d3",
+          "d2",
+          "d5",
+          "d4"
+        ],
+        "fixed_rrf60": [
+          "d3",
+          "d1",
+          "d2",
+          "d4",
+          "d5"
+        ]
+      },
+      "graded_ranks": {
+        "provider_order": [
+          2,
+          1,
+          0,
+          3,
+          1
+        ],
+        "pr8_lexical": [
+          2,
+          0,
+          1,
+          3,
+          1
+        ],
+        "semantic": [
+          0,
+          2,
+          3,
+          1,
+          1
+        ],
+        "fixed_rrf60": [
+          2,
+          0,
+          3,
+          1,
+          1
+        ]
+      },
+      "metrics": {
+        "provider_order": {
+          "rr": 1.0,
+          "ndcg5": 0.7158897477782008,
+          "p1": 1,
+          "grade0_top1": 0
+        },
+        "pr8_lexical": {
+          "rr": 1.0,
+          "ndcg5": 0.7025614829899172,
+          "p1": 1,
+          "grade0_top1": 0
+        },
+        "semantic": {
+          "rr": 0.5,
+          "ndcg5": 0.6321922161264946,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "fixed_rrf60": {
+          "rr": 1.0,
+          "ndcg5": 0.7449030210206332,
+          "p1": 1,
+          "grade0_top1": 0
+        }
+      }
+    },
+    {
+      "group": "accessibility",
+      "query": "frontend accessibility developer",
+      "score": {
+        "a1": 0.7529165744781494,
+        "a5": 0.3163393437862396,
+        "a3": 0.4743503928184509,
+        "a2": 0.579971969127655,
+        "a4": 0.5420737862586975
+      },
+      "orders": {
+        "provider_order": [
+          "a1",
+          "a5",
+          "a3",
+          "a2",
+          "a4"
+        ],
+        "pr8_lexical": [
+          "a1",
+          "a5",
+          "a3",
+          "a2",
+          "a4"
+        ],
+        "semantic": [
+          "a1",
+          "a2",
+          "a4",
+          "a3",
+          "a5"
+        ],
+        "fixed_rrf60": [
+          "a1",
+          "a2",
+          "a5",
+          "a3",
+          "a4"
+        ]
+      },
+      "graded_ranks": {
+        "provider_order": [
+          0,
+          1,
+          2,
+          3,
+          0
+        ],
+        "pr8_lexical": [
+          0,
+          1,
+          2,
+          3,
+          0
+        ],
+        "semantic": [
+          0,
+          3,
+          0,
+          2,
+          1
+        ],
+        "fixed_rrf60": [
+          0,
+          3,
+          1,
+          2,
+          0
+        ]
+      },
+      "metrics": {
+        "provider_order": {
+          "rr": 0.3333333333333333,
+          "ndcg5": 0.547831481922746,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "pr8_lexical": {
+          "rr": 0.3333333333333333,
+          "ndcg5": 0.547831481922746,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "semantic": {
+          "rr": 0.5,
+          "ndcg5": 0.6489436297638531,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "fixed_rrf60": {
+          "rr": 0.5,
+          "ndcg5": 0.6609898057851442,
+          "p1": 0,
+          "grade0_top1": 1
+        }
+      }
+    },
+    {
+      "group": "mlops",
+      "query": "machine learning deployment engineer",
+      "score": {
+        "m3": 0.6590750217437744,
+        "m1": 0.7778724431991577,
+        "m2": 0.5015395879745483,
+        "m4": 0.4390283524990082,
+        "m5": 0.3590192496776581
+      },
+      "orders": {
+        "provider_order": [
+          "m3",
+          "m1",
+          "m2",
+          "m4",
+          "m5"
+        ],
+        "pr8_lexical": [
+          "m1",
+          "m3",
+          "m4",
+          "m2",
+          "m5"
+        ],
+        "semantic": [
+          "m1",
+          "m3",
+          "m2",
+          "m4",
+          "m5"
+        ],
+        "fixed_rrf60": [
+          "m1",
+          "m3",
+          "m2",
+          "m4",
+          "m5"
+        ]
+      },
+      "graded_ranks": {
+        "provider_order": [
+          2,
+          0,
+          3,
+          0,
+          1
+        ],
+        "pr8_lexical": [
+          0,
+          2,
+          0,
+          3,
+          1
+        ],
+        "semantic": [
+          0,
+          2,
+          3,
+          0,
+          1
+        ],
+        "fixed_rrf60": [
+          0,
+          2,
+          3,
+          0,
+          1
+        ]
+      },
+      "metrics": {
+        "provider_order": {
+          "rr": 1.0,
+          "ndcg5": 0.7332063582049065,
+          "p1": 1,
+          "grade0_top1": 0
+        },
+        "pr8_lexical": {
+          "rr": 0.5,
+          "ndcg5": 0.5636640860885236,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "semantic": {
+          "rr": 0.5,
+          "ndcg5": 0.6153275568656099,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "fixed_rrf60": {
+          "rr": 0.5,
+          "ndcg5": 0.6153275568656099,
+          "p1": 0,
+          "grade0_top1": 1
+        }
+      }
+    },
+    {
+      "group": "backend",
+      "query": "entry level backend Java software developer",
+      "score": {
+        "b3": 0.6779543161392212,
+        "b1": 0.8173224925994873,
+        "b4": 0.6809924840927124,
+        "b2": 0.599254846572876,
+        "b5": 0.5485894680023193
+      },
+      "orders": {
+        "provider_order": [
+          "b3",
+          "b1",
+          "b4",
+          "b2",
+          "b5"
+        ],
+        "pr8_lexical": [
+          "b1",
+          "b4",
+          "b3",
+          "b5",
+          "b2"
+        ],
+        "semantic": [
+          "b1",
+          "b4",
+          "b3",
+          "b2",
+          "b5"
+        ],
+        "fixed_rrf60": [
+          "b1",
+          "b4",
+          "b3",
+          "b2",
+          "b5"
+        ]
+      },
+      "graded_ranks": {
+        "provider_order": [
+          3,
+          0,
+          0,
+          3,
+          1
+        ],
+        "pr8_lexical": [
+          0,
+          0,
+          3,
+          1,
+          3
+        ],
+        "semantic": [
+          0,
+          0,
+          3,
+          3,
+          1
+        ],
+        "fixed_rrf60": [
+          0,
+          0,
+          3,
+          3,
+          1
+        ]
+      },
+      "metrics": {
+        "provider_order": {
+          "rr": 1.0,
+          "ndcg5": 0.8728721932388467,
+          "p1": 1,
+          "grade0_top1": 0
+        },
+        "pr8_lexical": {
+          "rr": 0.3333333333333333,
+          "ndcg5": 0.5570965970495305,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "semantic": {
+          "rr": 0.3333333333333333,
+          "ndcg5": 0.5791619956516311,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "fixed_rrf60": {
+          "rr": 0.3333333333333333,
+          "ndcg5": 0.5791619956516311,
+          "p1": 0,
+          "grade0_top1": 1
+        }
+      }
+    },
+    {
+      "group": "qa",
+      "query": "software test automation engineer",
+      "score": {
+        "q5": 0.5295053720474243,
+        "q3": 0.5481988787651062,
+        "q2": 0.5201810002326965,
+        "q4": 0.5900170803070068,
+        "q1": 0.7495611906051636
+      },
+      "orders": {
+        "provider_order": [
+          "q5",
+          "q3",
+          "q2",
+          "q4",
+          "q1"
+        ],
+        "pr8_lexical": [
+          "q1",
+          "q3",
+          "q5",
+          "q2",
+          "q4"
+        ],
+        "semantic": [
+          "q1",
+          "q4",
+          "q3",
+          "q5",
+          "q2"
+        ],
+        "fixed_rrf60": [
+          "q1",
+          "q3",
+          "q4",
+          "q5",
+          "q2"
+        ]
+      },
+      "graded_ranks": {
+        "provider_order": [
+          1,
+          2,
+          3,
+          0,
+          0
+        ],
+        "pr8_lexical": [
+          0,
+          2,
+          1,
+          3,
+          0
+        ],
+        "semantic": [
+          0,
+          0,
+          2,
+          1,
+          3
+        ],
+        "fixed_rrf60": [
+          0,
+          2,
+          0,
+          1,
+          3
+        ]
+      },
+      "metrics": {
+        "provider_order": {
+          "rr": 0.5,
+          "ndcg5": 0.6806060567602009,
+          "p1": 0,
+          "grade0_top1": 0
+        },
+        "pr8_lexical": {
+          "rr": 0.5,
+          "ndcg5": 0.5757102621098147,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "semantic": {
+          "rr": 0.3333333333333333,
+          "ndcg5": 0.4938518346319621,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "fixed_rrf60": {
+          "rr": 0.5,
+          "ndcg5": 0.5356700049125651,
+          "p1": 0,
+          "grade0_top1": 1
+        }
+      }
+    },
+    {
+      "group": "design",
+      "query": "product user experience designer",
+      "score": {
+        "u2": 0.5790420770645142,
+        "u1": 0.5735055208206177,
+        "u5": 0.3179326355457306,
+        "u3": 0.6019200086593628,
+        "u4": 0.358742892742157
+      },
+      "orders": {
+        "provider_order": [
+          "u2",
+          "u1",
+          "u5",
+          "u3",
+          "u4"
+        ],
+        "pr8_lexical": [
+          "u1",
+          "u2",
+          "u3",
+          "u5",
+          "u4"
+        ],
+        "semantic": [
+          "u3",
+          "u2",
+          "u1",
+          "u4",
+          "u5"
+        ],
+        "fixed_rrf60": [
+          "u1",
+          "u3",
+          "u2",
+          "u5",
+          "u4"
+        ]
+      },
+      "graded_ranks": {
+        "provider_order": [
+          3,
+          0,
+          0,
+          2,
+          1
+        ],
+        "pr8_lexical": [
+          0,
+          3,
+          2,
+          0,
+          1
+        ],
+        "semantic": [
+          2,
+          3,
+          0,
+          1,
+          0
+        ],
+        "fixed_rrf60": [
+          0,
+          2,
+          3,
+          0,
+          1
+        ]
+      },
+      "metrics": {
+        "provider_order": {
+          "rr": 1.0,
+          "ndcg5": 0.9239941662222116,
+          "p1": 1,
+          "grade0_top1": 0
+        },
+        "pr8_lexical": {
+          "rr": 0.5,
+          "ndcg5": 0.6710851172397473,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "semantic": {
+          "rr": 1.0,
+          "ndcg5": 0.8354477690556398,
+          "p1": 1,
+          "grade0_top1": 0
+        },
+        "fixed_rrf60": {
+          "rr": 0.5,
+          "ndcg5": 0.6153275568656099,
+          "p1": 0,
+          "grade0_top1": 1
+        }
+      }
+    },
+    {
+      "group": "security",
+      "query": "application security vulnerability assessment engineer",
+      "score": {
+        "s2": 0.6767352819442749,
+        "s3": 0.5284945964813232,
+        "s5": 0.4843600392341614,
+        "s1": 0.7623516321182251,
+        "s4": 0.30854421854019165
+      },
+      "orders": {
+        "provider_order": [
+          "s2",
+          "s3",
+          "s5",
+          "s1",
+          "s4"
+        ],
+        "pr8_lexical": [
+          "s1",
+          "s3",
+          "s4",
+          "s5",
+          "s2"
+        ],
+        "semantic": [
+          "s1",
+          "s2",
+          "s3",
+          "s5",
+          "s4"
+        ],
+        "fixed_rrf60": [
+          "s1",
+          "s3",
+          "s2",
+          "s4",
+          "s5"
+        ]
+      },
+      "graded_ranks": {
+        "provider_order": [
+          3,
+          2,
+          1,
+          0,
+          0
+        ],
+        "pr8_lexical": [
+          0,
+          2,
+          0,
+          1,
+          3
+        ],
+        "semantic": [
+          0,
+          3,
+          2,
+          1,
+          0
+        ],
+        "fixed_rrf60": [
+          0,
+          2,
+          3,
+          0,
+          1
+        ]
+      },
+      "metrics": {
+        "provider_order": {
+          "rr": 1.0,
+          "ndcg5": 1.0,
+          "p1": 1,
+          "grade0_top1": 0
+        },
+        "pr8_lexical": {
+          "rr": 0.5,
+          "ndcg5": 0.5356700049125651,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "semantic": {
+          "rr": 0.5,
+          "ndcg5": 0.6757507974357403,
+          "p1": 0,
+          "grade0_top1": 1
+        },
+        "fixed_rrf60": {
+          "rr": 0.5,
+          "ndcg5": 0.6153275568656099,
+          "p1": 0,
+          "grade0_top1": 1
+        }
+      }
+    }
+  ],
+  "limitations": "8 same-author fictional groups and 40 candidates only. No fit/tuning on frozen fixture. Query-document cosine is not a calibrated probability or eligibility check. No independent relevance or service capacity claim; no live ranking or UI changes."
+}

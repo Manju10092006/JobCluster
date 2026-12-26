@@ -1,0 +1,296 @@
+{
+  "schema": "fictional-job-relevance-v1",
+  "provenance": "Created specifically for this research evaluation; no real job postings, employers, resumes, personal data or external provider results. Same-author synthetic judgments, not independent relevance evidence.",
+  "judgments": "3 clear role+level fit; 2 plausible adjacent role/level; 1 partial/role mismatch; 0 not relevant or explicitly incompatible. MRR considers grades >=2; nDCG uses graded gain 2^grade - 1.",
+  "groups": [
+    {
+      "id": "observability",
+      "query": "site reliability engineer for production incidents",
+      "jobs": [
+        {
+          "id": "o1",
+          "title": "Site reliability engineer",
+          "snippet": "Write marketing materials about incident management products. No engineering duties.",
+          "grade": 0
+        },
+        {
+          "id": "o2",
+          "title": "Platform operations engineer",
+          "snippet": "Own uptime and on-call incident response; automate infrastructure, build observability and improve service resilience.",
+          "grade": 3
+        },
+        {
+          "id": "o5",
+          "title": "Platform security engineer",
+          "snippet": "Investigate security incidents and improve identity controls across systems.",
+          "grade": 1
+        },
+        {
+          "id": "o4",
+          "title": "Emergency operations coordinator",
+          "snippet": "Respond to transport emergencies and dispatch field crews.",
+          "grade": 0
+        },
+        {
+          "id": "o3",
+          "title": "Cloud infrastructure engineer",
+          "snippet": "Build deployment pipelines, monitor distributed services and help resolve outages.",
+          "grade": 2
+        }
+      ]
+    },
+    {
+      "id": "entry_data",
+      "query": "junior data analyst SQL internship",
+      "jobs": [
+        {
+          "id": "d3",
+          "title": "Junior BI analyst",
+          "snippet": "Write SQL queries and produce weekly dashboards. Full-time graduate role.",
+          "grade": 2
+        },
+        {
+          "id": "d4",
+          "title": "Data entry assistant",
+          "snippet": "Transcribe scanned forms into spreadsheets; no analysis or querying.",
+          "grade": 1
+        },
+        {
+          "id": "d1",
+          "title": "Senior data analyst",
+          "snippet": "Lead SQL analytics team; requires eight years of commercial experience. No internships.",
+          "grade": 0
+        },
+        {
+          "id": "d2",
+          "title": "Reporting and insights trainee",
+          "snippet": "Entry-level paid placement creating dashboards and database queries. Mentoring for students.",
+          "grade": 3
+        },
+        {
+          "id": "d5",
+          "title": "Software engineering intern",
+          "snippet": "Build web interfaces and APIs; database exposure but no analytics.",
+          "grade": 1
+        }
+      ]
+    },
+    {
+      "id": "accessibility",
+      "query": "frontend accessibility developer",
+      "jobs": [
+        {
+          "id": "a1",
+          "title": "Frontend accessibility developer recruiter",
+          "snippet": "Source candidates for technology teams; no development work.",
+          "grade": 0
+        },
+        {
+          "id": "a5",
+          "title": "Visual design intern",
+          "snippet": "Make visual mockups and design assets but not production code.",
+          "grade": 1
+        },
+        {
+          "id": "a3",
+          "title": "UI engineer",
+          "snippet": "Build responsive websites with React and test accessible interactions.",
+          "grade": 2
+        },
+        {
+          "id": "a2",
+          "title": "Inclusive web interface engineer",
+          "snippet": "Implement keyboard controls, semantic HTML, contrast and screen-reader compatible interfaces.",
+          "grade": 3
+        },
+        {
+          "id": "a4",
+          "title": "Accessible building designer",
+          "snippet": "Plan wheelchair access to buildings and public spaces.",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "mlops",
+      "query": "machine learning deployment engineer",
+      "jobs": [
+        {
+          "id": "m3",
+          "title": "Applied ML engineer",
+          "snippet": "Train statistical models and deploy inference services; maintain monitoring.",
+          "grade": 2
+        },
+        {
+          "id": "m1",
+          "title": "Machine learning deployment trainer",
+          "snippet": "Deliver lectures about deployment and write training slides only.",
+          "grade": 0
+        },
+        {
+          "id": "m2",
+          "title": "Model serving infrastructure specialist",
+          "snippet": "Package trained predictive models into APIs; monitor drift, rollbacks and inference reliability.",
+          "grade": 3
+        },
+        {
+          "id": "m4",
+          "title": "Warehouse deployment coordinator",
+          "snippet": "Allocate equipment for inventory transfer and shipment.",
+          "grade": 0
+        },
+        {
+          "id": "m5",
+          "title": "Computer vision scientist",
+          "snippet": "Prototype image algorithms and publish experiments, without production operations.",
+          "grade": 1
+        }
+      ]
+    },
+    {
+      "id": "backend",
+      "query": "entry level backend Java software developer",
+      "jobs": [
+        {
+          "id": "b3",
+          "title": "Junior Java engineer",
+          "snippet": "Implement Java services and relational database integrations; first professional role.",
+          "grade": 3
+        },
+        {
+          "id": "b1",
+          "title": "Backend Java software developer",
+          "snippet": "Principal-level position requiring ten years with JVM systems; not open to graduates.",
+          "grade": 0
+        },
+        {
+          "id": "b4",
+          "title": "Senior Java backend architect",
+          "snippet": "Design enterprise distributed systems; twelve years of experience mandatory.",
+          "grade": 0
+        },
+        {
+          "id": "b2",
+          "title": "Graduate server-side application engineer",
+          "snippet": "Build REST services using Spring Boot and JVM ecosystem; mentor recent graduates.",
+          "grade": 3
+        },
+        {
+          "id": "b5",
+          "title": "Junior Android developer",
+          "snippet": "Develop mobile applications in Java; no server-side work.",
+          "grade": 1
+        }
+      ]
+    },
+    {
+      "id": "qa",
+      "query": "software test automation engineer",
+      "jobs": [
+        {
+          "id": "q5",
+          "title": "Software developer",
+          "snippet": "Implement application features with unit tests; testing is secondary.",
+          "grade": 1
+        },
+        {
+          "id": "q3",
+          "title": "Software quality analyst",
+          "snippet": "Write test plans and perform manual regression, with occasional scripting.",
+          "grade": 2
+        },
+        {
+          "id": "q2",
+          "title": "Quality assurance engineer",
+          "snippet": "Build automated regression suites, integration checks and CI quality gates for web apps.",
+          "grade": 3
+        },
+        {
+          "id": "q4",
+          "title": "Industrial automation technician",
+          "snippet": "Maintain automated assembly machinery and electrical controls.",
+          "grade": 0
+        },
+        {
+          "id": "q1",
+          "title": "Software test automation engineer sales representative",
+          "snippet": "Sell testing tools and negotiate enterprise contracts. No testing duties.",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "query": "product user experience designer",
+      "jobs": [
+        {
+          "id": "u2",
+          "title": "Interaction designer",
+          "snippet": "Research user needs, prototype digital product workflows, and run usability studies.",
+          "grade": 3
+        },
+        {
+          "id": "u1",
+          "title": "User experience designer hiring manager",
+          "snippet": "Manage recruiter team focused on design job placements; no design work.",
+          "grade": 0
+        },
+        {
+          "id": "u5",
+          "title": "Warehouse product inventory planner",
+          "snippet": "Manage physical stock and scheduling.",
+          "grade": 0
+        },
+        {
+          "id": "u3",
+          "title": "UI designer",
+          "snippet": "Create product interface layouts and collaborate on usability improvements.",
+          "grade": 2
+        },
+        {
+          "id": "u4",
+          "title": "Graphic print designer",
+          "snippet": "Create posters and printed catalogs for campaigns.",
+          "grade": 1
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "query": "application security vulnerability assessment engineer",
+      "jobs": [
+        {
+          "id": "s2",
+          "title": "Secure software engineering specialist",
+          "snippet": "Review code, identify web security weaknesses and advise remediation for applications.",
+          "grade": 3
+        },
+        {
+          "id": "s3",
+          "title": "Cloud security analyst",
+          "snippet": "Assess cloud configurations and assist application teams with remediation.",
+          "grade": 2
+        },
+        {
+          "id": "s5",
+          "title": "General backend developer",
+          "snippet": "Implements REST endpoints and basic access control, without security assessment duties.",
+          "grade": 1
+        },
+        {
+          "id": "s1",
+          "title": "Application security vulnerability assessment coordinator",
+          "snippet": "Schedule meetings for a consulting company; no technical assessment.",
+          "grade": 0
+        },
+        {
+          "id": "s4",
+          "title": "Physical security guard",
+          "snippet": "Monitor entrances and visitors at buildings.",
+          "grade": 0
+        }
+      ]
+    }
+  ],
+  "providerOrder": "Deterministically shuffled once using fixed seed 20261226, before model inference. Labels assigned before shuffle."
+}
