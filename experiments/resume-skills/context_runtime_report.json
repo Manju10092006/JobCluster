@@ -1,0 +1,275 @@
+{
+  "scope": "single-process synthetic warm development inference observation; not production or independent evaluation",
+  "python": "3.12.16",
+  "method": "historical dev then new dev, one warm pass, 8 sequential rounds, median and empirical p95 of 192 per-document predictions, shared cloud CPU; no parser, HTTP or RSS",
+  "models": {
+    "context_bio_candidate": {
+      "artifact_bytes": 150519,
+      "artifact_sha256": "339908a869c3c70a76a40fea1fa750282fbc8818af40c27a752bbe22e29a11d2",
+      "median_batch_ms": 20.3363,
+      "median_document_ms": 0.7043,
+      "new_development_errors": [
+        {
+          "fn": [],
+          "fp": [
+            "React Native"
+          ],
+          "id": "context_dev_consultancy_notes-2"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "Java",
+            "Spring Boot"
+          ],
+          "id": "context_dev_learning_journal-3"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "TensorFlow"
+          ],
+          "id": "context_dev_learning_journal-5"
+        },
+        {
+          "fn": [
+            "Apache Kafka"
+          ],
+          "fp": [],
+          "id": "context_dev_showcase_exhibit-1"
+        },
+        {
+          "fn": [
+            "natural language processing"
+          ],
+          "fp": [],
+          "id": "context_dev_showcase_exhibit-2"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "Java",
+            "React"
+          ],
+          "id": "context_dev_referral_note-1"
+        },
+        {
+          "fn": [
+            "RabbitMQ"
+          ],
+          "fp": [],
+          "id": "context_dev_referral_note-5"
+        }
+      ],
+      "p95_document_ms": 1.7869,
+      "rounds": 8,
+      "warm_documents": 24
+    },
+    "original_baseline": {
+      "artifact_bytes": 21309,
+      "artifact_sha256": "da0a9aa7976433d9f2ebe3aa620c00b2cee9b6fcfce3c7c1010f945a3c2ecc7d",
+      "median_batch_ms": 5.6319,
+      "median_document_ms": 0.1743,
+      "new_development_errors": [
+        {
+          "fn": [],
+          "fp": [
+            "Terraform",
+            "AWS"
+          ],
+          "id": "context_dev_consultancy_notes-1"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "React Native"
+          ],
+          "id": "context_dev_consultancy_notes-2"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "Redis"
+          ],
+          "id": "context_dev_consultancy_notes-3"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "Kubernetes"
+          ],
+          "id": "context_dev_consultancy_notes-4"
+        },
+        {
+          "fn": [
+            "scikit-learn"
+          ],
+          "fp": [
+            "PyTorch"
+          ],
+          "id": "context_dev_learning_journal-1"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "Kafka"
+          ],
+          "id": "context_dev_learning_journal-2"
+        },
+        {
+          "fn": [
+            "C++"
+          ],
+          "fp": [
+            "Java",
+            "Spring Boot"
+          ],
+          "id": "context_dev_learning_journal-3"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "Rust",
+            "Flutter"
+          ],
+          "id": "context_dev_learning_journal-4"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "TensorFlow",
+            "Keras"
+          ],
+          "id": "context_dev_learning_journal-5"
+        },
+        {
+          "fn": [
+            "Apache Kafka"
+          ],
+          "fp": [
+            "Apache",
+            "Kafka",
+            "The",
+            "Kubernetes"
+          ],
+          "id": "context_dev_showcase_exhibit-1"
+        },
+        {
+          "fn": [
+            "natural language processing",
+            "Jupyter Notebook"
+          ],
+          "fp": [
+            "Jupyter",
+            "Notebook"
+          ],
+          "id": "context_dev_showcase_exhibit-2"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "Redis"
+          ],
+          "id": "context_dev_showcase_exhibit-3"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "'"
+          ],
+          "id": "context_dev_showcase_exhibit-4"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "Java",
+            "React",
+            "MongoDB"
+          ],
+          "id": "context_dev_referral_note-1"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "Elasticsearch"
+          ],
+          "id": "context_dev_referral_note-2"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "Kubernetes",
+            "AWS"
+          ],
+          "id": "context_dev_referral_note-4"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "Apache",
+            "Kafka",
+            "Redis"
+          ],
+          "id": "context_dev_referral_note-5"
+        }
+      ],
+      "p95_document_ms": 0.4038,
+      "rounds": 8,
+      "warm_documents": 24
+    },
+    "retrained_token_baseline": {
+      "artifact_bytes": 52567,
+      "artifact_sha256": "fbc814123bbc3e66e26a1a109f536e5b7e03db368965a35e7162f2552d2a0571",
+      "median_batch_ms": 5.4061,
+      "median_document_ms": 0.1918,
+      "new_development_errors": [
+        {
+          "fn": [],
+          "fp": [
+            "Terraform"
+          ],
+          "id": "context_dev_consultancy_notes-1"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "React Native"
+          ],
+          "id": "context_dev_consultancy_notes-2"
+        },
+        {
+          "fn": [
+            "Apache Kafka"
+          ],
+          "fp": [],
+          "id": "context_dev_showcase_exhibit-1"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "Redis"
+          ],
+          "id": "context_dev_showcase_exhibit-3"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "Kubernetes",
+            "AWS"
+          ],
+          "id": "context_dev_referral_note-4"
+        },
+        {
+          "fn": [],
+          "fp": [
+            "Apache"
+          ],
+          "id": "context_dev_referral_note-5"
+        }
+      ],
+      "p95_document_ms": 0.4763,
+      "rounds": 8,
+      "warm_documents": 24
+    }
+  }
+}

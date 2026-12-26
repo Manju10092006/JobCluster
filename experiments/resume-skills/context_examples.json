@@ -1,0 +1,962 @@
+[
+  {
+    "id": "context_train_contrast-1",
+    "group": "context_train_contrast",
+    "split": "train",
+    "text": "I deployed Docker for the service. I have never worked with Kubernetes.",
+    "spans": [
+      [
+        11,
+        17
+      ]
+    ]
+  },
+  {
+    "id": "context_train_contrast-2",
+    "group": "context_train_contrast",
+    "split": "train",
+    "text": "No prior experience with React; I wrote an API in FastAPI and tests in Python.",
+    "spans": [
+      [
+        50,
+        57
+      ],
+      [
+        71,
+        77
+      ]
+    ]
+  },
+  {
+    "id": "context_train_contrast-3",
+    "group": "context_train_contrast",
+    "split": "train",
+    "text": "I used SQL for imports, but I did not use MongoDB.",
+    "spans": [
+      [
+        7,
+        10
+      ]
+    ]
+  },
+  {
+    "id": "context_train_contrast-4",
+    "group": "context_train_contrast",
+    "split": "train",
+    "text": "Without using Redis, I implemented a queue with RabbitMQ.",
+    "spans": [
+      [
+        48,
+        56
+      ]
+    ]
+  },
+  {
+    "id": "context_train_contrast-5",
+    "group": "context_train_contrast",
+    "split": "train",
+    "text": "I have not configured Jenkins. My own CI pipeline uses GitHub Actions.",
+    "spans": [
+      [
+        55,
+        69
+      ]
+    ]
+  },
+  {
+    "id": "context_train_contrast-6",
+    "group": "context_train_contrast",
+    "split": "train",
+    "text": "I implemented React Native on a practice project rather than Flutter.",
+    "spans": [
+      [
+        14,
+        26
+      ]
+    ]
+  },
+  {
+    "id": "context_train_contrast-7",
+    "group": "context_train_contrast",
+    "split": "train",
+    "text": "Never used Apache Kafka; my task was a local PostgreSQL migration.",
+    "spans": [
+      [
+        45,
+        55
+      ]
+    ]
+  },
+  {
+    "id": "context_train_contrast-8",
+    "group": "context_train_contrast",
+    "split": "train",
+    "text": "My implementation used Java and Spring Boot. No experience deploying Elasticsearch.",
+    "spans": [
+      [
+        23,
+        27
+      ],
+      [
+        32,
+        43
+      ]
+    ]
+  },
+  {
+    "id": "context_train_vacancy-1",
+    "group": "context_train_vacancy",
+    "split": "train",
+    "text": "Copied vacancy requirements:\nPython, Java, Kubernetes required.\nMy recent project:\nI built a small Node.js service.",
+    "spans": [
+      [
+        99,
+        106
+      ]
+    ]
+  },
+  {
+    "id": "context_train_vacancy-2",
+    "group": "context_train_vacancy",
+    "split": "train",
+    "text": "Job listing excerpt:\nMust know React Native and TypeScript.\nMy implementation:\nA Java command-line tool.",
+    "spans": [
+      [
+        81,
+        85
+      ]
+    ]
+  },
+  {
+    "id": "context_train_vacancy-3",
+    "group": "context_train_vacancy",
+    "split": "train",
+    "text": "Requirements from employer:\nExperience with AWS or Docker.\nSkills I used:\nSQL, Git.",
+    "spans": [
+      [
+        74,
+        77
+      ],
+      [
+        79,
+        82
+      ]
+    ]
+  },
+  {
+    "id": "context_train_vacancy-4",
+    "group": "context_train_vacancy",
+    "split": "train",
+    "text": "Example advert (not my skills): MongoDB, Redis and Kafka.\nPersonal project: Flask web app.",
+    "spans": [
+      [
+        76,
+        81
+      ]
+    ]
+  },
+  {
+    "id": "context_train_vacancy-5",
+    "group": "context_train_vacancy",
+    "split": "train",
+    "text": "The recruitment brochure lists Python and TensorFlow as required. I used scikit-learn in my project.",
+    "spans": [
+      [
+        73,
+        85
+      ]
+    ]
+  },
+  {
+    "id": "context_train_vacancy-6",
+    "group": "context_train_vacancy",
+    "split": "train",
+    "text": "Target job description:\nC++, Linux, Git.\nCompleted personal exercise:\nJavaScript front-end tests.",
+    "spans": [
+      [
+        70,
+        80
+      ]
+    ]
+  },
+  {
+    "id": "context_train_attribution-1",
+    "group": "context_train_attribution",
+    "split": "train",
+    "text": "My mentor configured Kubernetes; I maintained the Python test scripts.",
+    "spans": [
+      [
+        50,
+        56
+      ]
+    ]
+  },
+  {
+    "id": "context_train_attribution-2",
+    "group": "context_train_attribution",
+    "split": "train",
+    "text": "The consultant used PostgreSQL. I implemented JavaScript search filtering.",
+    "spans": [
+      [
+        46,
+        56
+      ]
+    ]
+  },
+  {
+    "id": "context_train_attribution-3",
+    "group": "context_train_attribution",
+    "split": "train",
+    "text": "Another developer trained PyTorch models; I created SQL reporting queries.",
+    "spans": [
+      [
+        52,
+        55
+      ]
+    ]
+  },
+  {
+    "id": "context_train_attribution-4",
+    "group": "context_train_attribution",
+    "split": "train",
+    "text": "The instructor demonstrated React Native; my contribution was HTML and CSS.",
+    "spans": [
+      [
+        62,
+        66
+      ],
+      [
+        71,
+        74
+      ]
+    ]
+  },
+  {
+    "id": "context_train_attribution-5",
+    "group": "context_train_attribution",
+    "split": "train",
+    "text": "Team members handled Kafka and MongoDB. I personally built a FastAPI endpoint.",
+    "spans": [
+      [
+        61,
+        68
+      ]
+    ]
+  },
+  {
+    "id": "context_train_attribution-6",
+    "group": "context_train_attribution",
+    "split": "train",
+    "text": "The vendor supplied Redis configuration while I wrote Go monitoring utilities.",
+    "spans": [
+      [
+        54,
+        56
+      ]
+    ]
+  },
+  {
+    "id": "context_train_aspiration-1",
+    "group": "context_train_aspiration",
+    "split": "train",
+    "text": "Currently learning Terraform, not yet using it. Completed Docker packaging.",
+    "spans": [
+      [
+        58,
+        64
+      ]
+    ]
+  },
+  {
+    "id": "context_train_aspiration-2",
+    "group": "context_train_aspiration",
+    "split": "train",
+    "text": "Planning to study Machine Learning; completed a Python file parser.",
+    "spans": [
+      [
+        48,
+        54
+      ]
+    ]
+  },
+  {
+    "id": "context_train_aspiration-3",
+    "group": "context_train_aspiration",
+    "split": "train",
+    "text": "Interested in Rust. I already built a C++ console application.",
+    "spans": [
+      [
+        38,
+        41
+      ]
+    ]
+  },
+  {
+    "id": "context_train_aspiration-4",
+    "group": "context_train_aspiration",
+    "split": "train",
+    "text": "Want to learn React Native and Kubernetes. My portfolio uses React and TypeScript.",
+    "spans": [
+      [
+        61,
+        66
+      ],
+      [
+        71,
+        81
+      ]
+    ]
+  },
+  {
+    "id": "context_train_aspiration-5",
+    "group": "context_train_aspiration",
+    "split": "train",
+    "text": "Future goal: Apache Kafka. Current project: a RabbitMQ queue.",
+    "spans": [
+      [
+        46,
+        54
+      ]
+    ]
+  },
+  {
+    "id": "context_train_aspiration-6",
+    "group": "context_train_aspiration",
+    "split": "train",
+    "text": "Training interests:\nTensorFlow, PyTorch\nCompleted lab:\nscikit-learn classifier.",
+    "spans": [
+      [
+        55,
+        67
+      ]
+    ]
+  },
+  {
+    "id": "context_train_multiword-1",
+    "group": "context_train_multiword",
+    "split": "train",
+    "text": "Technical Skills:\nReact Native, Apache Kafka, Spring Boot\nProjects:\nA simple demo.",
+    "spans": [
+      [
+        18,
+        30
+      ],
+      [
+        32,
+        44
+      ],
+      [
+        46,
+        57
+      ]
+    ]
+  },
+  {
+    "id": "context_train_multiword-2",
+    "group": "context_train_multiword",
+    "split": "train",
+    "text": "I built text classification with natural language processing and machine learning.",
+    "spans": [
+      [
+        33,
+        60
+      ],
+      [
+        65,
+        81
+      ]
+    ]
+  },
+  {
+    "id": "context_train_multiword-3",
+    "group": "context_train_multiword",
+    "split": "train",
+    "text": "I wrote reproducible notebooks in Jupyter Notebook and trained TensorFlow models.",
+    "spans": [
+      [
+        34,
+        50
+      ],
+      [
+        63,
+        73
+      ]
+    ]
+  },
+  {
+    "id": "context_train_multiword-4",
+    "group": "context_train_multiword",
+    "split": "train",
+    "text": "I reviewed documentation on machine learning, but I used PyTorch for my model.",
+    "spans": [
+      [
+        57,
+        64
+      ]
+    ]
+  },
+  {
+    "id": "context_train_multiword-5",
+    "group": "context_train_multiword",
+    "split": "train",
+    "text": "Personal stack: Node.js, PostgreSQL, Redis, GitHub Actions.",
+    "spans": [
+      [
+        16,
+        23
+      ],
+      [
+        25,
+        35
+      ],
+      [
+        37,
+        42
+      ],
+      [
+        44,
+        58
+      ]
+    ]
+  },
+  {
+    "id": "context_train_multiword-6",
+    "group": "context_train_multiword",
+    "split": "train",
+    "text": "Course project: created a pipeline using Apache Kafka and a Spring Boot consumer.",
+    "spans": [
+      [
+        41,
+        53
+      ],
+      [
+        60,
+        71
+      ]
+    ]
+  },
+  {
+    "id": "context_train_ambiguity-1",
+    "group": "context_train_ambiguity",
+    "split": "train",
+    "text": "I react to customer feedback and go to morning standup. I use JavaScript.",
+    "spans": [
+      [
+        62,
+        72
+      ]
+    ]
+  },
+  {
+    "id": "context_train_ambiguity-2",
+    "group": "context_train_ambiguity",
+    "split": "train",
+    "text": "Programming skills: Go, R, C, C++.",
+    "spans": [
+      [
+        20,
+        22
+      ],
+      [
+        24,
+        25
+      ],
+      [
+        27,
+        28
+      ],
+      [
+        30,
+        33
+      ]
+    ]
+  },
+  {
+    "id": "context_train_ambiguity-3",
+    "group": "context_train_ambiguity",
+    "split": "train",
+    "text": "I prepared java coffee and docker containers for a shipping illustration. I coded in Python.",
+    "spans": [
+      [
+        85,
+        91
+      ]
+    ]
+  },
+  {
+    "id": "context_train_ambiguity-4",
+    "group": "context_train_ambiguity",
+    "split": "train",
+    "text": "The team can spring into action and boot a training session. I developed Spring Boot endpoints.",
+    "spans": [
+      [
+        73,
+        84
+      ]
+    ]
+  },
+  {
+    "id": "context_train_ambiguity-5",
+    "group": "context_train_ambiguity",
+    "split": "train",
+    "text": "I use React for components; I react calmly to changes in requirements.",
+    "spans": [
+      [
+        6,
+        11
+      ]
+    ]
+  },
+  {
+    "id": "context_train_ambiguity-6",
+    "group": "context_train_ambiguity",
+    "split": "train",
+    "text": "Java island was mentioned in a geography report; my application uses Java.",
+    "spans": [
+      [
+        69,
+        73
+      ]
+    ]
+  },
+  {
+    "id": "context_train_ambiguity-7",
+    "group": "context_train_ambiguity",
+    "split": "train",
+    "text": "Skills:\nC#, .NET, SQL Server\nInterests:\nreading and cooking.",
+    "spans": [
+      [
+        8,
+        10
+      ],
+      [
+        12,
+        16
+      ],
+      [
+        18,
+        28
+      ]
+    ]
+  },
+  {
+    "id": "context_train_sections-1",
+    "group": "context_train_sections",
+    "split": "train",
+    "text": "Personal skills\nPython, SQL\nExternal training material\nKubernetes, Terraform\nMy projects\nDocker deployment demo.",
+    "spans": [
+      [
+        16,
+        22
+      ],
+      [
+        24,
+        27
+      ],
+      [
+        89,
+        95
+      ]
+    ]
+  },
+  {
+    "id": "context_train_sections-2",
+    "group": "context_train_sections",
+    "split": "train",
+    "text": "Course outline\nJava, React, MongoDB\nMy completed coursework\nCreated a C parser.",
+    "spans": [
+      [
+        70,
+        71
+      ]
+    ]
+  },
+  {
+    "id": "context_train_sections-3",
+    "group": "context_train_sections",
+    "split": "train",
+    "text": "REFERENCE SKILLS (mentor)\nPython, React\nTECHNICAL SKILLS\nJava, Git, Linux.",
+    "spans": [
+      [
+        57,
+        61
+      ],
+      [
+        63,
+        66
+      ],
+      [
+        68,
+        73
+      ]
+    ]
+  },
+  {
+    "id": "context_train_sections-4",
+    "group": "context_train_sections",
+    "split": "train",
+    "text": "Learning objectives\nKafka and Redis\nProject contributions\nImplemented PostgreSQL indexing.",
+    "spans": [
+      [
+        70,
+        80
+      ]
+    ]
+  },
+  {
+    "id": "context_train_sections-5",
+    "group": "context_train_sections",
+    "split": "train",
+    "text": "Personal project details\nBuilt React Native app.\nVacancy copied below\nRequires Flutter and Kotlin.",
+    "spans": [
+      [
+        31,
+        43
+      ]
+    ]
+  },
+  {
+    "id": "context_train_sections-6",
+    "group": "context_train_sections",
+    "split": "train",
+    "text": "Skills:\nJavaScript, Node.js\nThird-party biography:\nThe speaker uses AWS and Spark.",
+    "spans": [
+      [
+        8,
+        18
+      ],
+      [
+        20,
+        27
+      ]
+    ]
+  },
+  {
+    "id": "context_train_mixed_evidence-1",
+    "group": "context_train_mixed_evidence",
+    "split": "train",
+    "text": "I implemented Python and SQL, not MongoDB, for a local report.",
+    "spans": [
+      [
+        14,
+        20
+      ],
+      [
+        25,
+        28
+      ]
+    ]
+  },
+  {
+    "id": "context_train_mixed_evidence-2",
+    "group": "context_train_mixed_evidence",
+    "split": "train",
+    "text": "I did not use Java but completed Kotlin work in a course lab.",
+    "spans": [
+      [
+        33,
+        39
+      ]
+    ]
+  },
+  {
+    "id": "context_train_mixed_evidence-3",
+    "group": "context_train_mixed_evidence",
+    "split": "train",
+    "text": "Copied advertisement: React, MongoDB. I myself used TypeScript and SQLite.",
+    "spans": [
+      [
+        52,
+        62
+      ],
+      [
+        67,
+        73
+      ]
+    ]
+  },
+  {
+    "id": "context_train_mixed_evidence-4",
+    "group": "context_train_mixed_evidence",
+    "split": "train",
+    "text": "My teammate worked with TensorFlow; I built a PyTorch pipeline and did not use Keras.",
+    "spans": [
+      [
+        46,
+        53
+      ]
+    ]
+  },
+  {
+    "id": "context_train_mixed_evidence-5",
+    "group": "context_train_mixed_evidence",
+    "split": "train",
+    "text": "I plan to learn Elasticsearch, but the demo already uses Redis and Docker.",
+    "spans": [
+      [
+        57,
+        62
+      ],
+      [
+        67,
+        73
+      ]
+    ]
+  },
+  {
+    "id": "context_train_mixed_evidence-6",
+    "group": "context_train_mixed_evidence",
+    "split": "train",
+    "text": "I have no Kubernetes experience. In another paragraph I describe an actual Linux test server.",
+    "spans": [
+      [
+        75,
+        80
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_consultancy_notes-1",
+    "group": "context_dev_consultancy_notes",
+    "split": "development",
+    "text": "A peer's consultancy case study uses Terraform and AWS; my contribution was a Python data check.",
+    "spans": [
+      [
+        78,
+        84
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_consultancy_notes-2",
+    "group": "context_dev_consultancy_notes",
+    "split": "development",
+    "text": "Consultant handover: they built React Native screens. I wrote TypeScript utilities.",
+    "spans": [
+      [
+        62,
+        72
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_consultancy_notes-3",
+    "group": "context_dev_consultancy_notes",
+    "split": "development",
+    "text": "We considered Redis but never deployed it. My completed service uses PostgreSQL.",
+    "spans": [
+      [
+        69,
+        79
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_consultancy_notes-4",
+    "group": "context_dev_consultancy_notes",
+    "split": "development",
+    "text": "A sponsor requested Kubernetes experience; I submitted a Docker exercise instead.",
+    "spans": [
+      [
+        57,
+        63
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_learning_journal-1",
+    "group": "context_dev_learning_journal",
+    "split": "development",
+    "text": "Next semester I hope to study PyTorch; this term I trained a small scikit-learn model.",
+    "spans": [
+      [
+        67,
+        79
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_learning_journal-2",
+    "group": "context_dev_learning_journal",
+    "split": "development",
+    "text": "I have yet to try Kafka. My coursework involved SQL and RabbitMQ.",
+    "spans": [
+      [
+        48,
+        51
+      ],
+      [
+        56,
+        64
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_learning_journal-3",
+    "group": "context_dev_learning_journal",
+    "split": "development",
+    "text": "Planned reading\nJava, Spring Boot\nCompleted practical\nA C++ program.",
+    "spans": [
+      [
+        56,
+        59
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_learning_journal-4",
+    "group": "context_dev_learning_journal",
+    "split": "development",
+    "text": "Learning wishlist includes Rust and Flutter. Current work is a React Native prototype.",
+    "spans": [
+      [
+        63,
+        75
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_learning_journal-5",
+    "group": "context_dev_learning_journal",
+    "split": "development",
+    "text": "Attempted tutorial with Python; the course advert also lists TensorFlow and Keras.",
+    "spans": [
+      [
+        24,
+        30
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_showcase_exhibit-1",
+    "group": "context_dev_showcase_exhibit",
+    "split": "development",
+    "text": "Portfolio exhibit:\nApache Kafka consumer demo.\nReference poster:\nThe exhibition speaker teaches Kubernetes.",
+    "spans": [
+      [
+        19,
+        31
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_showcase_exhibit-2",
+    "group": "context_dev_showcase_exhibit",
+    "split": "development",
+    "text": "I created a natural language processing demonstration and used Jupyter Notebook.",
+    "spans": [
+      [
+        12,
+        39
+      ],
+      [
+        63,
+        79
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_showcase_exhibit-3",
+    "group": "context_dev_showcase_exhibit",
+    "split": "development",
+    "text": "Project exhibit includes Spring Boot server and PostgreSQL storage; a brochure mentions Redis.",
+    "spans": [
+      [
+        25,
+        36
+      ],
+      [
+        48,
+        58
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_showcase_exhibit-4",
+    "group": "context_dev_showcase_exhibit",
+    "split": "development",
+    "text": "The museum brochure says 'go outside and react quickly'. My programming samples use Go and React.",
+    "spans": [
+      [
+        84,
+        86
+      ],
+      [
+        91,
+        96
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_referral_note-1",
+    "group": "context_dev_referral_note",
+    "split": "development",
+    "text": "Referral posting (quoted): Java, React, MongoDB needed.\nMy sample: FastAPI endpoint with SQLite.",
+    "spans": [
+      [
+        67,
+        74
+      ],
+      [
+        89,
+        95
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_referral_note-2",
+    "group": "context_dev_referral_note",
+    "split": "development",
+    "text": "Recommendation from a friend: learn Elasticsearch; what I built: Node.js text search.",
+    "spans": [
+      [
+        65,
+        72
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_referral_note-3",
+    "group": "context_dev_referral_note",
+    "split": "development",
+    "text": "An opening requires machine learning. My actual lab uses Python and TensorFlow.",
+    "spans": [
+      [
+        57,
+        63
+      ],
+      [
+        68,
+        78
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_referral_note-4",
+    "group": "context_dev_referral_note",
+    "split": "development",
+    "text": "Not my skills: Kubernetes and AWS.\nTechnical skills\nJavaScript, GitHub Actions.",
+    "spans": [
+      [
+        52,
+        62
+      ],
+      [
+        64,
+        78
+      ]
+    ]
+  },
+  {
+    "id": "context_dev_referral_note-5",
+    "group": "context_dev_referral_note",
+    "split": "development",
+    "text": "Declined a vacancy listing Apache Kafka and Redis; I built a RabbitMQ queue for my own demo.",
+    "spans": [
+      [
+        61,
+        69
+      ]
+    ]
+  }
+]
