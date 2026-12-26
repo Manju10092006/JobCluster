@@ -811,122 +811,48 @@
     <!-- Auto-Search from Resume History or Category -->
     <script>
         (function () {
-            // Wait for DOM and main.js to be ready
-            window.addEventListener('DOMContentLoaded', () => {
-                setTimeout(() => {
-                    autoSearchFromSource();
-                }, 300);
-            });
+            // main.js installs listeners first; this is the only initial search.
+            window.addEventListener('DOMContentLoaded', autoSearchFromSource);
 
             function autoSearchFromSource() {
-                // Check URL parameters first
-                const urlParams = new URLSearchParams(window.location.search);
-                // Check for 'search' parameter first (from home page), then 'q' (legacy)
-                let keywords = urlParams.get('search') || urlParams.get('q') || '';
-                // Use location from URL if provided, otherwise default to India
-                let location = urlParams.get('location') || 'India';
-                const category = urlParams.get('category') || '';
-
-                // If category is in URL, use it for search
-                if (category) {
-                    keywords = category;
-                } else {
-                    // Check for category-based search from localStorage
-                    const categorySearch = localStorage.getItem('autoSearchFromCategory');
-                    if (categorySearch === 'true') {
-                        keywords = localStorage.getItem('categoryJobKeywords') || keywords;
-                        // Use location from URL if provided, otherwise default to India
-                        location = urlParams.get('location') || 'India';
-                    } else {
-                        // Check for resume-based search
-                        const resumeSearch = localStorage.getItem('autoSearchFromResume');
-                        if (resumeSearch === 'true') {
-                            keywords = localStorage.getItem('resumeJobKeywords') || keywords;
-                            // Use location from URL if provided, otherwise default to India
-                            location = urlParams.get('location') || 'India';
-                        }
-                    }
+                const params = new URLSearchParams(window.location.search);
+                const category = params.get('category') || '';
+                const location = params.get('location') || 'India';
+                let keywords = '';
+                let notify = false;
+                const stored = key => {
+                    try { return localStorage.getItem(key); } catch { return null; }
+                };
+                const categorySearch = stored('autoSearchFromCategory') === 'true';
+                const resumeSearch = stored('autoSearchFromResume') === 'true';
+                if (params.has('skills')) {
+                    keywords = (params.get('skills') || '').split(',').map(s => s.trim()).filter(Boolean).join(' ');
+                } else if (category) {
+                    const relatedSkills = categoryToSkills[category] || [category.toLowerCase()];
+                    keywords = relatedSkills.join(' ');
+                    activeFilters.categorySkills = relatedSkills;
+                    notify = true;
+                } else if (params.has('search') || params.has('q') || params.has('role')) {
+                    keywords = params.get('search') || params.get('q') || params.get('role') || '';
+                    notify = params.has('search') || params.has('q');
+                } else if (categorySearch || resumeSearch) {
+                    keywords = stored(categorySearch ? 'categoryJobKeywords' : 'resumeJobKeywords') || '';
+                    notify = Boolean(keywords);
                 }
-
-                // Use location from URL if provided, otherwise default to India
-                // (location is already set from URL parameter at the top of function)
-                if (!urlParams.get('location') && !localStorage.getItem('autoSearchFromResume')) {
-                    location = 'India';
-                }
-
-                // Ensure location input uses the determined location
-                const locationInput = document.getElementById('location-input');
-                if (locationInput) {
-                    locationInput.value = location;
-                }
-
-                // Get input elements
+                keywords = keywords.trim() || 'developer';
                 const searchInput = document.getElementById('search-input');
-                const searchBtn = document.getElementById('searchBtn');
-
-                // If we have keywords from URL/localStorage, auto-fill and search
-                if (keywords && (urlParams.has('search') || urlParams.has('q') || categorySearch === 'true' || localStorage.getItem('autoSearchFromResume') === 'true')) {
-                    const source = category ? `category "${category}"` : 'your resume skills';
-                    console.log(`🔍 Auto-searching from ${source}:`, { keywords, location });
-
-                    // Fill in the inputs
-                    if (searchInput) {
-                        searchInput.value = keywords;
-                        searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+                const locationInput = document.getElementById('location-input');
+                if (searchInput) searchInput.value = keywords;
+                if (locationInput) locationInput.value = location;
+                if (notify) showAutoSearchNotification(keywords, location, category);
+                // These flags are one-shot; no synthetic input events or delayed search.
+                try {
+                    for (const key of ['resumeJobKeywords', 'resumeJobLocation', 'autoSearchFromResume',
+                        'categoryJobKeywords', 'categoryJobLocation', 'autoSearchFromCategory']) {
+                        localStorage.removeItem(key);
                     }
-
-                    if (locationInput) {
-                        locationInput.value = location;
-                        locationInput.dispatchEvent(new Event('input', { bubbles: true }));
-                    }
-
-                    // Show notification
-                    showAutoSearchNotification(keywords, location, category);
-
-                    // Trigger search using searchJobsOnce function
-                    setTimeout(() => {
-                        if (typeof searchJobsOnce === 'function') {
-                            searchJobsOnce(keywords, location);
-                        } else if (searchBtn) {
-                            searchBtn.click();
-                        } else if (typeof applyFilters === 'function') {
-                            applyFilters();
-                        }
-                    }, 200);
-
-                    // Clear localStorage flags after use
-                    localStorage.removeItem('resumeJobKeywords');
-                    localStorage.removeItem('resumeJobLocation');
-                    localStorage.removeItem('autoSearchFromResume');
-                    localStorage.removeItem('categoryJobKeywords');
-                    localStorage.removeItem('categoryJobLocation');
-                    localStorage.removeItem('autoSearchFromCategory');
-                } else {
-                    // No keywords from resume/category, but still auto-search with default
-                    // This ensures page always searches on load
-                    const defaultQuery = 'developer';
-                    // Use location from URL if provided, otherwise default to India
-                    const defaultLocation = urlParams.get('location') || 'India';
-
-                    // Set default values in inputs
-                    if (searchInput) {
-                        searchInput.value = defaultQuery;
-                    }
-                    if (locationInput) {
-                        locationInput.value = defaultLocation;
-                    }
-
-                    console.log('🔍 Auto-searching with defaults:', { query: defaultQuery, location: defaultLocation });
-
-                    // Trigger search with defaults
-                    setTimeout(() => {
-                        if (typeof searchJobsOnce === 'function') {
-                            searchJobsOnce(defaultQuery, defaultLocation);
-                        } else if (searchBtn) {
-                            searchBtn.click();
-                        }
-                    }, 300);
-                }
+                } catch { /* Search works even when storage is unavailable. */ }
+                searchJobsOnce(keywords, location);
             }
 
             function showAutoSearchNotification(keywords, location, category) {
