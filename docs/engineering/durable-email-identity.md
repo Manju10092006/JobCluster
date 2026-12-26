@@ -110,8 +110,10 @@ A separately approved, credential-configured, bounded mail worker may call
 `claimDelivery({enabled:true})` only after its provider, sender/domain and
 transport have been validated; the method otherwise rejects before claiming.
 The returned plaintext is a trusted internal delivery payload, not a log,
-UI or API response. There is no transport adapter or dispatch loop here, no
-SMTP credentials, no test send, and no real mailbox access. Do not enable a
+UI or API response. The separate [bounded injectable delivery worker](email-delivery-worker.md)
+implements one-shot lease/timeout/result orchestration, not a credentialed
+provider adapter or dispatch loop. There are no SMTP credentials, test sends
+or real mailbox access. Do not enable a
 claim worker in hosted production without these independent gates.
 
 One atomic lease (30 seconds, max three attempts) captures a current
@@ -166,7 +168,10 @@ conflicts and injected commit/write failures. It verifies strict configuration,
 index definitions, encryption/no plaintext in fixture storage, concurrent
 single-use consumption, stable ID, expiry during verification, all quotas,
 generation/lease/retry fencing, envelope integrity, rollback and bounded
-ambiguous acknowledgement. It is **not actual Mongo transaction evidence**.
+ambiguous acknowledgement. The stacked delivery worker tests additionally
+exercise explicit approval, acceptance/rejection/unknown outcomes, timeout,
+late settlement and lease fencing using fake transport only. This is **not
+actual Mongo transaction evidence or real mail delivery evidence**.
 
 An optional independently disposable local Mongo replica-set smoke is provided:
 
