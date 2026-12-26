@@ -7,6 +7,23 @@ const { createHmac, randomBytes, randomUUID } = require('node:crypto');
 const STAGE = 'email-loopback';
 const WINDOW_MS = 15 * 60_000;
 const LIFE_MS = 10 * 60_000;
+const SESSION_CONTEXT = 'jobcluster-email-loopback-session-v2';
+
+function validEmail(email) {
+    return typeof email === 'string' && email.length <= 120 &&
+        /^[a-z0-9_+-]+(?:\.[a-z0-9_+-]+)*@example\.(test|invalid)$/.test(email);
+}
+
+function sessionSigningKey(env) {
+    // Identity/challenge lookup must survive a restore; sessions must be
+    // independently rotatable, without orphaning the persisted accounts.
+    const secret = env.JOBCLUSTER_EMAIL_STAGE_SESSION_KEY;
+    if (typeof secret !== 'string' || !/^[a-f0-9]{64}$/.test(secret) ||
+        [env.JOBCLUSTER_EMAIL_STAGE_KEY, env.JWT_SECRET, env.SESSION_SECRET].includes(secret)) {
+        throw new Error('Email stage requires an independent random 32-byte session key');
+    }
+    return createHmac('sha256', Buffer.from(secret, 'hex')).update(SESSION_CONTEXT).digest();
+}
 
 function enabled(env) {
     return env.NODE_ENV === STAGE && env.JOBCLUSTER_EMAIL_STAGE === 'true';
@@ -70,6 +87,7 @@ function mountEmailStage(app, express, { env, servedRoot, now = Date.now }) {
         origin.hostname !== '127.0.0.1' || origin.port !== env.PORT)) {
         throw new Error('Email stage requires matching loopback client and server origins');
     }
+    const signingKey = isEnabled ? sessionSigningKey(env) : null;
     const store = isEnabled ? openStore(env, servedRoot) : null;
     const local = req => Boolean(store && req.socket.remoteAddress === '127.0.0.1' &&
         req.get('host') === origin.host && !req.get('forwarded') && !req.get('x-forwarded-for') &&
@@ -79,16 +97,25 @@ function mountEmailStage(app, express, { env, servedRoot, now = Date.now }) {
     if (!store) return null;
     const { db, dir, hmac, tx, prune, charge } = store;
     const jwt = require('jsonwebtoken');
-    const signingKey = Buffer.from(hmac('stage-session-key-v1'), 'hex');
     const audience = 'jobcluster-email-loopback';
     const stageToken = (account, email) => jwt.sign(
         { id: account.id, email, name: 'Email user' }, signingKey,
-        { algorithm: 'HS256', audience, expiresIn: '15m' });
+        { algorithm: 'HS256', audience, issuer: SESSION_CONTEXT, expiresIn: '15m' });
     const verifyStageToken = (token, req) => {
         if (!local(req)) return null;
         try {
-            const { id, email, name } = jwt.verify(token, signingKey, { algorithms: ['HS256'], audience });
-            return { id, email, name };
+            const claims = jwt.verify(token, signingKey, {
+                algorithms: ['HS256'], audience, issuer: SESSION_CONTEXT,
+            });
+            if (!claims || typeof claims !== 'object' || !validEmail(claims.email) ||
+                typeof claims.id !== 'string' || claims.name !== 'Email user' ||
+                !Number.isSafeInteger(claims.exp)) return null;
+            // Signature alone cannot establish that an account still exists
+            // after restoring an older snapshot. Check the keyed email-to-ID
+            // binding in the current owner store on every stage verification.
+            const account = db.prepare('SELECT id FROM account WHERE mail=?').get(hmac('email', claims.email));
+            if (!account || account.id !== claims.id) return null;
+            return { id: account.id, email: claims.email, name: claims.name };
         } catch { return null; }
     };
 
@@ -104,7 +131,7 @@ function mountEmailStage(app, express, { env, servedRoot, now = Date.now }) {
             const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
             const mode = req.body?.mode;
             // Sink is intentionally restricted to synthetic addresses, not real mailboxes.
-            if (email.length > 120 || !/^[a-z0-9_+-]+(?:\.[a-z0-9_+-]+)*@example\.(test|invalid)$/.test(email) ||
+            if (!validEmail(email) ||
                 (mode !== 'signup' && mode !== 'signin')) return res.status(400).json({ error: 'Invalid email or mode' });
             try { return handler(req, res, email, mode, hmac('email', email), now()); }
             catch { return res.status(503).json({ error: 'Email authentication unavailable' }); }

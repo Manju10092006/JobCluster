@@ -56,7 +56,10 @@ For an interactive local check use Node 24 on POSIX, a fresh mode-0700 directory
 outside this repository, `NODE_ENV=email-loopback`,
 `JOBCLUSTER_EMAIL_STAGE=true`, `JOBCLUSTER_EMAIL_STAGE_DIR` pointing to that
 directory, and `JOBCLUSTER_EMAIL_STAGE_KEY` set to a freshly generated
-32-byte hexadecimal key. Set `PORT` to a free non-default port and
+32-byte hexadecimal identity/challenge lookup key, and
+`JOBCLUSTER_EMAIL_STAGE_SESSION_KEY` to a different independently generated
+32-byte hexadecimal key. The stage refuses absent, malformed or reused session
+keys (including reuse of the app's JWT/session secrets). Set `PORT` to a free non-default port and
 `CLIENT_URL=http://127.0.0.1:<same port>`. Use fresh synthetic values for
 the app's existing JWT and session secrets and non-production placeholders
 for Google settings if you are not testing Google. Visit
@@ -70,7 +73,12 @@ New accounts are created only after verified signup; signin requires an
 existing email account. The database stores keyed email and challenge digests
 rather than the underlying email/code values. Codes expire after 10 minutes,
 are single-use and rate-limited. The stage issues short-lived tokens verified
-only by the stage's `/auth/me`; Google is a separate account namespace.
+only by the stage's `/auth/me`; Google is a separate account namespace. The
+stage checks both the token's session-specific issuer/audience and the current
+stored keyed email-to-account-ID binding. A valid signature cannot recreate
+an account absent from the current store. Stage JWTs issued before independent
+session-key configuration are intentionally no longer accepted; retain the
+stable lookup key to keep existing synthetic accounts accessible.
 No production route or mail delivery is enabled. Before rollout, use a vetted
 transactional mail channel, shared rate-limits and monitored delivery, and
 verify same-site sessions, durable identity backups, and hosted sign-in.
@@ -106,10 +114,23 @@ verify same-site sessions, durable identity backups, and hosted sign-in.
 The existing Node 24 HTTP test also stops the loopback stage, makes a SQLite
 snapshot into a fresh private directory and checks its integrity. It copies no
 outbox files and clears every pending challenge before startup, keeping account
-IDs and quota rows. The restored service rejects consumed, expired, and
-pre-restore pending codes; a newly requested code signs in to the same test
-account. Both temporary stores are removed at the end.
+IDs and quota rows. The test then creates a second synthetic account after the
+snapshot. After restoring the older snapshot with the original session key, that later
+account's signed token is rejected while a retained owner's valid token still
+works. The operator rotates only the separate stage session key and restarts:
+old tokens for both accounts are rejected. The restored service also rejects
+consumed, expired, and pre-restore pending codes; a newly requested code signs
+in to the same retained test account ID. Both temporary stores are removed at
+the end.
 
 This is a synthetic, offline recovery check, not a production backup tool.
-It reuses the test key to preserve email lookup and does not test session
-revocation, older point-in-time snapshots, encryption, or hosted disaster recovery.
+Keep the lookup key recoverable separately from database backups; replacing it
+without a migration would orphan keyed email identities. For a local restore:
+stop the stage, copy the stopped SQLite database into a private directory,
+check its integrity, remove all pending challenges and copy no outbox, keep the
+lookup key and quota rows, generate a fresh independent stage session key, then
+restart and verify a new synthetic sign-in retains the expected account ID.
+Do not restart with an older session key. This only invalidates stage JWTs
+across the explicit key rotation; it does not establish per-session revocation,
+Google logout or hosted cookies, encryption at rest, real delivery, database
+recovery on Render, or production readiness.

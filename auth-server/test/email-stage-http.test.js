@@ -2,7 +2,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync } = require('node:fs');
-const { randomBytes } = require('node:crypto');
+const { createHmac, randomBytes } = require('node:crypto');
+const jwt = require('jsonwebtoken');
+const { mountEmailStage } = require('../routes/email-stage');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const { join } = require('node:path');
@@ -10,7 +12,7 @@ const { tmpdir } = require('node:os');
 const net = require('node:net');
 const { DatabaseSync } = require('node:sqlite');
 
-test('loopback email ownership: private delivery, single-use verification, persistence, offline restore and production gate', async () => {
+test('loopback email ownership: private delivery, single-use verification, persistence, restore/session rotation and production gate', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'jobcluster-email-test-'));
     let restoredDir;
     let child;
@@ -30,6 +32,7 @@ test('loopback email ownership: private delivery, single-use verification, persi
         ...process.env, PORT, CLIENT_URL: origin,
         JOBCLUSTER_EMAIL_STAGE: 'true', JOBCLUSTER_EMAIL_STAGE_DIR: dir,
         JOBCLUSTER_EMAIL_STAGE_KEY: randomBytes(32).toString('hex'),
+        JOBCLUSTER_EMAIL_STAGE_SESSION_KEY: randomBytes(32).toString('hex'),
         JWT_SECRET: randomBytes(32).toString('hex'),
         SESSION_SECRET: randomBytes(32).toString('hex'),
         GOOGLE_CLIENT_ID: 'offline-test', GOOGLE_CLIENT_SECRET: 'offline-test',
@@ -50,8 +53,9 @@ test('loopback email ownership: private delivery, single-use verification, persi
     };
     const post = (op, body) => fetch(origin + '/auth/email/' + op, { method: 'POST',
         headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    const readCode = (mailbox = dir) => {
-        const name = readdirSync(mailbox).find(file => file.startsWith('outbox-'));
+    const readCode = (mailbox = dir, email) => {
+        const name = readdirSync(mailbox).find(file => file.startsWith('outbox-') &&
+            (!email || JSON.parse(readFileSync(join(mailbox, file), 'utf8')).email === email));
         assert.ok(name);
         return JSON.parse(readFileSync(join(mailbox, name), 'utf8')).code;
     };
@@ -77,6 +81,13 @@ test('loopback email ownership: private delivery, single-use verification, persi
         assert.equal(verify.headers.get('cache-control'), 'no-store');
         const { id } = await verify.json();
         assert.match(id, /^email-/);
+        // Even a correctly signed synthetic stage token must identify the
+        // email-to-ID pair that actually exists in this store.
+        const context = 'jobcluster-email-loopback-session-v2';
+        const key = createHmac('sha256', Buffer.from(env.JOBCLUSTER_EMAIL_STAGE_SESSION_KEY, 'hex')).update(context).digest();
+        const mismatch = jwt.sign({ id, email: 'wrong-owner@example.test', name: 'Email user' }, key,
+            { algorithm: 'HS256', audience: 'jobcluster-email-loopback', issuer: context, expiresIn: '15m' });
+        assert.equal((await me(mismatch)).status, 401);
         const proxied = await fetch(origin + '/auth/me', {
             headers: { authorization: 'Bearer ' + token, 'x-forwarded-proto': 'https' },
         });
@@ -85,6 +96,7 @@ test('loopback email ownership: private delivery, single-use verification, persi
         assert.equal((await post('finish', { email, mode: 'signup', code })).status, 401);
         await close();
         await start();
+        assert.equal((await me(token)).status, 200, 'same stage session key and owner survive an ordinary restart');
         await challenge(email, 'signin');
         const signinCode = readCode();
         const signin = await post('finish', { email, mode: 'signin', code: signinCode });
@@ -122,8 +134,30 @@ test('loopback email ownership: private delivery, single-use verification, persi
         } finally {
             restored.close();
         }
+        // Create a second identity after the snapshot, then restore to a
+        // point where that ID does not exist even with the same signing key.
+        await start();
+        const laterEmail = 'later@example.test';
+        await challenge(laterEmail, 'signup');
+        const laterResult = await post('finish', { email: laterEmail, mode: 'signup',
+            code: readCode(dir, laterEmail) });
+        assert.equal(laterResult.status, 200);
+        const laterToken = (await laterResult.json()).token;
+        assert.equal((await me(laterToken)).status, 200);
+        await close();
+
         env.JOBCLUSTER_EMAIL_STAGE_DIR = restoredDir;
         await start();
+        assert.equal((await me(laterToken)).status, 401, 'signed token cannot revive an absent restored account');
+        assert.equal((await me(token)).status, 200, 'restore alone does not revoke valid retained owners');
+        await close();
+
+        // Rotate only the stage session key. Stable keyed account identifiers,
+        // challenge hashing and quota records use the separate unchanged key.
+        env.JOBCLUSTER_EMAIL_STAGE_SESSION_KEY = randomBytes(32).toString('hex');
+        await start();
+        assert.equal((await me(token)).status, 401);
+        assert.equal((await me(laterToken)).status, 401);
         assert.ok(!readdirSync(restoredDir).some(name => name.startsWith('outbox-')));
         for (const [address, staleCode] of [
             [email, code], ['expiry@example.test', expired], ['quota@example.test', JSON.parse(before).code]
@@ -133,15 +167,34 @@ test('loopback email ownership: private delivery, single-use verification, persi
         await challenge(email, 'signin');
         const recovered = await post('finish', { email, mode: 'signin', code: readCode(restoredDir) });
         assert.equal(recovered.status, 200);
-        assert.equal((await (await me((await recovered.json()).token)).json()).id, id);
+        const recoveredToken = (await recovered.json()).token;
+        assert.equal((await (await me(recoveredToken)).json()).id, id);
         await close();
         await start('production');
         assert.deepEqual(await (await fetch(origin + '/auth/email/status')).json(), { enabled: false });
         assert.equal((await post('start', { email, mode: 'signin' })).status, 404);
         assert.equal((await me(token)).status, 401);
+        assert.equal((await me(recoveredToken)).status, 401);
     } finally {
         await close();
         rmSync(dir, { recursive: true, force: true });
         if (restoredDir) rmSync(restoredDir, { recursive: true, force: true });
+    }
+});
+
+test('email stage refuses missing or shared session key before opening any store', () => {
+    const stable = randomBytes(32).toString('hex');
+    const googleJwt = randomBytes(32).toString('hex');
+    const googleSession = randomBytes(32).toString('hex');
+    const env = {
+        NODE_ENV: 'email-loopback', PORT: '8765', CLIENT_URL: 'http://127.0.0.1:8765',
+        JOBCLUSTER_EMAIL_STAGE: 'true', JOBCLUSTER_EMAIL_STAGE_KEY: stable,
+        JWT_SECRET: googleJwt, SESSION_SECRET: googleSession,
+    };
+    for (const secret of [undefined, '', 'invalid', stable, googleJwt, googleSession]) {
+        assert.throws(() => mountEmailStage({}, {}, {
+            env: { ...env, JOBCLUSTER_EMAIL_STAGE_SESSION_KEY: secret },
+            servedRoot: '/nonexistent-fixture-do-not-open',
+        }), /independent random 32-byte session key/);
     }
 });
