@@ -1,0 +1,73 @@
+"""Bounded overload transport cleanup, synthetic loopback only."""
+import io
+import socket
+import time
+import types
+import unittest
+
+import ats_http_stage as stage
+from test_ats_http_stage import (
+    TransportFixture, running, raw_socket, response_from_socket, wait_for, request, TOKEN,
+)
+
+
+class IngressCleanupTests(unittest.TestCase):
+    def test_socket_discard_never_waits_or_exceeds_cap(self):
+        left, right = socket.socketpair()
+        try:
+            payload = b"x" * (stage.MAX_BUSY_DISCARD_BYTES + 8)
+            right.sendall(payload)
+            self.assertEqual(stage.discard_available(left), stage.MAX_BUSY_DISCARD_BYTES)
+            self.assertEqual(left.recv(8), b"x" * 8)
+            start = time.monotonic()
+            self.assertEqual(stage.discard_available(left), 0)
+            self.assertLess(time.monotonic() - start, 0.25)
+        finally:
+            left.close()
+            right.close()
+
+    def test_small_discard_obeys_body_cap_and_original_deadline(self):
+        handler = object.__new__(stage.Handler)
+        original = time.monotonic() + 2
+        handler._input = types.SimpleNamespace(deadline=original)
+        handler.rfile = io.BufferedReader(io.BytesIO(b"x" * (stage.MAX_BUSY_DISCARD_BYTES + 8)))
+        self.assertEqual(handler.discard_small_busy_body(stage.MAX_BUSY_DISCARD_BYTES),
+                         stage.MAX_BUSY_DISCARD_BYTES)
+        self.assertEqual(handler.rfile.read(8), b"x" * 8)
+        self.assertEqual(handler._input.deadline, original)
+        handler.rfile = io.BufferedReader(io.BytesIO(b"x" * 100))
+        self.assertEqual(handler.discard_small_busy_body(stage.MAX_BUSY_DISCARD_BYTES + 1), 0)
+        self.assertEqual(handler.rfile.read(1), b"x")
+        expired = time.monotonic() - 1
+        handler._input.deadline = expired
+        self.assertEqual(handler.discard_small_busy_body(8), 0)
+        self.assertEqual(handler._input.deadline, expired)
+        self.assertEqual(handler.rfile.read(1), b"x")
+
+    def test_busy_small_complete_trickle_and_large_body_never_enter_adapter(self):
+        fixture = TransportFixture()
+        with running(stage._StageServer(fixture, TOKEN)) as server:
+            with raw_socket(server, b"\r\n", length=8) as held:
+                wait_for(server.admission.locked)
+                status, body, _ = request(server, b"x" * stage.MAX_BUSY_DISCARD_BYTES)
+                self.assertEqual((status, body), (503, {"error": "stage_busy"}))
+                # Partial body must not wait the normal five-second deadline.
+                with raw_socket(server, b"\r\nabc", length=8) as slow:
+                    start = time.monotonic()
+                    self.assertEqual(response_from_socket(slow), (503, {"error": "stage_busy"}))
+                    self.assertLess(time.monotonic() - start, 1.5)
+                # A large declared body is never drained, even if incomplete.
+                with raw_socket(server, b"\r\n", length=stage.MAX_BUSY_DISCARD_BYTES + 1) as large:
+                    start = time.monotonic()
+                    self.assertEqual(response_from_socket(large), (503, {"error": "stage_busy"}))
+                    self.assertLess(time.monotonic() - start, 1.5)
+                self.assertEqual(fixture.calls, [])
+                held.sendall(b"fixture!")
+                self.assertEqual(response_from_socket(held)[0], 200)
+            wait_for(lambda: not server.admission.locked())
+            self.assertEqual(request(server)[0], 200)
+            self.assertEqual(len(fixture.calls), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
