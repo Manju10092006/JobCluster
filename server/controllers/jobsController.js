@@ -2,6 +2,8 @@ const axios = require('axios');
 const { createHash } = require('node:crypto');
 const { rankJobSearch } = require('../utils/rankJobSearch');
 const { redisGet, redisSet } = require('../middleware/redisSafe');
+const { createSearchCache } = require('../utils/searchCache');
+const searchCache = createSearchCache({ redisGet, redisSet });
 
 // API call counter for Jooble API usage tracking
 let apiCallCount = 0;
@@ -9,6 +11,9 @@ let apiCallCount = 0;
 // Per-process admission control: coalesce identical misses and cap distinct
 // provider requests. Never retain a failed request in this map.
 const pendingJobSearches = new Map();
+// Each watcher lives only for its bounded cache lookup. A flight starting while
+// that lookup waits is retained even if the provider settles before the GET.
+const cacheReadWatchers = new Map();
 const MAX_PENDING_SEARCHES = 16;
 const SEARCH_TIMEOUT_MS = 15000;
 const EMPTY_CACHE_TTL_SECONDS = 60;
@@ -226,26 +231,29 @@ const searchJobs = async (req, res) => {
     const digest = createHash('sha256').update(JSON.stringify([queryStr, locationStr, pageNum])).digest('hex');
     const cacheKey = `jobs:rank-v3:${digest}`;
 
-    // Try to get from cache first
-    const cachedData = await redisGet(cacheKey);
-    if (cachedData) {
-      try {
-        const parsed = JSON.parse(cachedData);
-        if (!Array.isArray(parsed?.jobs)) throw new Error('Invalid cached job list');
-        console.log('Job search cache hit');
-        if (parsed.jobs.length === 0) return res.json({ success: false, jobs: [] });
-        return res.json({
-          success: true,
-          jobs: parsed.jobs,
-          fromCache: true
-        });
-      } catch {
-        console.warn('Job search cache entry ignored');
-        // Continue to fetch from API if cache parse fails
+    // Cache is an optimization, not an availability dependency. Track a
+    // provider flight that overlaps this read, even if it completes first.
+    let watchers;
+    const watcher = { provider: pendingJobSearches.get(cacheKey) };
+    let cachedJobs;
+    try {
+      cachedJobs = await searchCache.read(cacheKey, () => {
+        watchers = cacheReadWatchers.get(cacheKey);
+        if (!watchers) cacheReadWatchers.set(cacheKey, watchers = new Set());
+        watchers.add(watcher);
+      });
+    } finally {
+      if (watchers) {
+        watchers.delete(watcher);
+        if (!watchers.size) cacheReadWatchers.delete(cacheKey);
       }
-    } else {
-      console.log('Job search cache miss');
     }
+    if (!watcher.provider && cachedJobs !== null) {
+      console.log('Job search cache hit');
+      if (!cachedJobs.length) return res.json({ success: false, jobs: [] });
+      return res.json({ success: true, jobs: cachedJobs, fromCache: true });
+    }
+    console.log('Job search cache miss');
 
     // Get API key from environment
     const apiKey = process.env.JOOBLE_API_KEY?.trim();
@@ -268,7 +276,7 @@ const searchJobs = async (req, res) => {
       page: pageNum
     };
 
-    let pending = pendingJobSearches.get(cacheKey);
+    let pending = watcher.provider || pendingJobSearches.get(cacheKey);
     if (!pending) {
       if (pendingJobSearches.size >= MAX_PENDING_SEARCHES) {
         return res.status(503).json({ success: false, error: 'Job search is busy. Please try again.', jobs: [] });
@@ -300,11 +308,14 @@ const searchJobs = async (req, res) => {
         const rankedJobs = rankJobSearch(searchQuery, formattedJobs);
         // Cache only successful provider responses. An explicitly empty list
         // is negative-cached briefly, never mistaken for an upstream failure.
-        await redisSet(cacheKey, JSON.stringify({ jobs: rankedJobs, timestamp: Date.now() }),
+        await searchCache.write(cacheKey, rankedJobs,
           rankedJobs.length ? RESULTS_CACHE_TTL_SECONDS : EMPTY_CACHE_TTL_SECONDS);
         return rankedJobs;
       })().finally(() => pendingJobSearches.delete(cacheKey));
       pendingJobSearches.set(cacheKey, pending);
+      for (const waiting of cacheReadWatchers.get(cacheKey) || []) {
+        waiting.provider ||= pending;
+      }
     }
 
     let rankedJobs;

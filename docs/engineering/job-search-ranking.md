@@ -74,8 +74,69 @@ Before changing the hosted provider:
 
 The main `/api/jobs/search` route keeps existing result and explicit-empty envelopes for the current browser's compatibility. An actual upstream `jobs: []` is cached for 60 seconds; successful nonempty results retain the 600-second cache. Provider exceptions and malformed envelopes/rows are not cached. Process-local coalescing shares only identical normalized query/location/page misses; 16 distinct pending searches are admitted at once, while a new miss above that limit returns HTTP 503 with a fixed error. Requests use a 15-second axios timeout and abort signal, no redirects and a 2 MiB response cap. Query/location lengths are bounded to 256/128 characters. This candidate changes no frontend; distinct error presentation and startup ordering remain separate review work.
 
-This is a bounded per-process admission limit, not a distributed provider quota, Redis command deadline, or production capacity claim. No provider retries or stale result substitution is attempted. The legacy trending GET route is unchanged. Test the mounted Express route with local provider and Redis stubs using `node --test server/test/job-rank-route.test.js`; the fixture checks ordinary results, true empty-cache expiry configuration, malformed/failed responses and retry, simultaneous identical requests, cap and recovery. It does not call Jooble or prove provider timeouts or live throughput.
+This is a bounded per-process admission limit, not a distributed provider quota or production capacity claim. Search-specific cache deadlines are described below; the shared Redis client is unchanged. No provider retries or stale result substitution is attempted. The legacy trending GET route is unchanged. Test the mounted Express route with local provider and Redis stubs using `node --test server/test/job-rank-route.test.js`; the fixture checks ordinary results, true empty-cache expiry configuration, malformed/failed responses and retry, simultaneous identical requests, cap and recovery. It does not call Jooble or prove provider timeouts or live throughput.
 
+
+## Search-only cache failure isolation
+
+The ranked search path now waits at most **500 ms** per cache GET or SET
+(subject to JavaScript scheduling) before treating it as a miss or a failed best-effort cache write. This is
+a process-local caller deadline, not cancellation of a Redis command already
+issued on its socket. Actual unsettled GETs and SETs have separate caps of
+128 and 16 respectively; slots stay occupied until their underlying promises
+settle, including after a timeout. Requests above either cap bypass that cache
+operation rather than accumulating Redis work. A stuck client will therefore
+degrade to bounded provider admission (16 distinct flights; HTTP 503 on
+overflow); it does not silently reset its Redis slots. No deadline or slot is
+retained after command settlement; late rejection handlers remain attached.
+
+Cache lookups that are admitted register a temporary key watcher. At most 128
+admitted reads are watched. A provider request starting during an overlapping
+slow GET is remembered even if it settles before that GET; the delayed waiter
+then uses the same provider outcome rather than a stale cache result or an
+unnecessary duplicate request. Watchers are removed when each bounded caller
+wait ends. Ordinary cache hit and empty-response fields and the existing
+normalized key namespace are unchanged.
+
+A timed-out SET cannot be recalled. For that key, no additional writes are
+issued while the earlier command remains outstanding. A timed-out write
+quarantines cache reads of that key until a confirmed timely replacement
+write succeeds or the original timestamp TTL expires. A bounded quarantine
+(128 keys) avoids silently evicting uncertain results; if exhausted, all
+search cache reads are temporarily bypassed for the maximum original TTL
+(600 seconds from overflow). This is a conservative degraded-cache policy,
+not a distributed fencing protocol; other server processes may still see
+a late written value. Cache reads reject entries larger than 2 MiB before JSON
+parsing, malformed formatted rows, missing/future timestamps, and original
+timestamp ages of 60 seconds (empty) or 600 seconds (nonempty). Writes also
+skip malformed rows and payloads exceeding 2 MiB. Thus even a late SET cannot
+extend eligibility beyond that original timestamp within this process.
+These bounds begin after a raw value reaches the driver; they are not a Redis
+server-side value-size or memory limit. Clock skew can cause valid values to
+be ignored, which is intentional fail-open behavior for this disposable cache.
+
+Only the ranked search endpoint uses this helper. The Redis client,
+middleware, trending jobs, saved jobs, history and other persistence paths
+are unchanged. No new queue or retry is created. Operational follow-up:
+monitor timeout/bypass and provider error rates, verify production Redis
+connection/command settings and distributed cache invalidation before rollout,
+and consider per-instance/region capacity using measured live load. Do not
+restart or replace a shared Redis client from this path.
+
+```sh
+node --unhandled-rejections=strict --test server/test/job-search-cache.test.js server/test/job-rank-route.test.js
+node server/test/job-search-load.cjs
+```
+
+The cache tests exercise never-settling promises, actual unresolved slot
+limits and recovery, rejection after timeout, late successful SET quarantine and
+replacement, invalid/oversized/expired rows, quarantine overflow, immediate cache errors, and an
+actual mounted Express route with a stale GET arriving after its overlapping
+provider completed. The previous 100-client fixture also remains compatible:
+170 requests total, 39 provider invocations, 170 cache reads, 36 successful
+cache writes, peak 16 provider requests, 16 deliberate overload responses, and
+zero transport errors in the local stub workload. These are loopback
+synthetic results, not evidence of full-app or real Redis/provider capacity.
 
 ## Reproducible 100-client synthetic fan-out
 
@@ -158,9 +219,12 @@ full-browser/auth/upload/history, or production deployment capacity. A real
 provider request must not be made from this harness.
 
 Before hosted promotion, separately verify the exact Render service/revision,
-regional Jooble configuration and approved quotas, enforce explicit Redis
-timeouts/key/response limits and global/distributed admission as needed,
+regional Jooble configuration and approved quotas, verify actual Redis connection/command limits and global/distributed admission as needed,
 exercise long-duration mixed workloads and cancellation, and confirm actual
 user flows, monitoring, failure recovery and rollback. Introduce Redis queues,
 Kafka/RabbitMQ, or additional replicas only when real measurements justify the
 complexity.
+
+### Cache-resilience follow-up observation (December 26, 2026)
+
+With the bounded search-cache wrapper applied, all nine mounted/contract/ranking tests passed under strict unhandled-rejection handling. The unchanged actual Express 4.21.2 / Axios 1.13.2 synthetic load harness passed again: 100 concurrent requests, identical expected classification and provider/cache counts, peak 16 provider requests, 48 coalesced waiters, 16 intended overload responses, 18 recovered retries, zero transport errors across 170 requests. The exact run snapshot is [job-search-load-cache-resilience-observed.json](job-search-load-cache-resilience-observed.json). Wave p95 475.95 ms and sampled whole-fixture peak RSS 63.76 MiB were observed on a shared host; this is not an improvement attribution, latency guarantee, or live capacity claim. The earlier observation is preserved separately. Tests specifically exercise delayed/never-settled/rejected cache operations and process-local quarantine; they do not prove driver cancellation, real Redis storage or distributed behavior.
