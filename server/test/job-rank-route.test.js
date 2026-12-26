@@ -49,6 +49,9 @@ test('mounted jobs router preserves response, location and page across provider/
     ] : body.page === 2 ? [
       { title: 'Recruiter', snippet: 'We hire SRE talent', type: '  ' },
       { title: 'SRE Internship', type: ' Internship ' },
+      { title: 'Missing type fixture' },
+      { title: 'Non-string type fixture', type: 42 },
+      { title: 'Provider label fixture', type: ' Contract - provider label ' },
       { title: 'Site Reliability Engineer', company: 'Fixture Org', type: 'Full-time', link: 'https://example.invalid/jobs/1' }
     ] : [];
     return { data: { jobs } };
@@ -88,6 +91,9 @@ test('mounted jobs router preserves response, location and page across provider/
     assert.ok(routedOrder.indexOf('Site Reliability Engineer') < routedOrder.indexOf('Recruiter'));
     assert.equal(first.jobs.find(job => job.title === 'Recruiter').type, '');
     assert.equal(first.jobs.find(job => job.title === 'SRE Internship').type, 'Internship');
+    assert.equal(first.jobs.find(job => job.title === 'Missing type fixture').type, '');
+    assert.equal(first.jobs.find(job => job.title === 'Non-string type fixture').type, '');
+    assert.equal(first.jobs.find(job => job.title === 'Provider label fixture').type, 'Contract - provider label');
     assert.deepEqual(await post({ keywords:'SRE', location:'Pune', page:'2' }), { ...first, fromCache:true });
     assert.deepEqual(await post({ query:'SRE', location:'Pune', page:3 }), { success:false, jobs:[] });
     assert.deepEqual(await post({ query:'SRE', location:'Pune', page:3 }), { success:false, jobs:[] });
