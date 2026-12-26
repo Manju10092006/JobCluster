@@ -45,7 +45,7 @@ let activeFilters = {
 // Category to skills mapping for filtering
 // If category doesn't match directly, use these related skills for search
 // Defined early so it's available in DOMContentLoaded
-const categoryToSkills = {
+const categoryToSkills = Object.assign(Object.create(null), {
     'Software Engineering': ['javascript', 'react', 'node', 'backend'],
     'Data Science': ['python', 'data science', 'machine learning'],
     'Product Management': ['product manager', 'roadmap', 'stakeholder'],
@@ -55,7 +55,7 @@ const categoryToSkills = {
     'Sales': ['sales executive', 'business development'],
     'Finance & Accounting': ['finance', 'accountant', 'accounts'],
     'AI/ML': ['ai engineer', 'machine learning', 'deep learning']
-};
+});
 
 // Scroll Reveal Observer - Performance optimized
 let scrollRevealObserver = null;
@@ -420,44 +420,30 @@ function parseURLParams() {
         }
     }
     
-    // Experience
-    if (urlParams.has('experience')) {
-        const exp = urlParams.get('experience');
-        activeFilters.experience = [exp];
-        // Check the corresponding checkbox
-        const checkbox = document.querySelector(`input[data-filter="experience"][value="${exp}"]`);
-        if (checkbox) checkbox.checked = true;
+    // Accept exact values represented by the existing filter controls, not
+    // arbitrary URL strings or CSS selector fragments. On-site is a legacy
+    // job-type URL option even though the current UI has no On-site checkbox.
+    for (const key of ['experience', 'jobType', 'companyType', 'industry']) {
+        const value = urlParams.get(key);
+        if (value === null) continue;
+        const checkbox = findFilterInput(key, value);
+        if (checkbox || (key === 'jobType' && value === 'On-site')) {
+            activeFilters[key] = [value];
+            if (checkbox) checkbox.checked = true;
+        }
     }
-    
-    // Job Type
-    if (urlParams.has('jobType')) {
-        const type = urlParams.get('jobType');
-        activeFilters.jobType = [type];
-        const checkbox = document.querySelector(`input[data-filter="jobType"][value="${type}"]`);
-        if (checkbox) checkbox.checked = true;
-    }
-    
-    // Company Type
-    if (urlParams.has('companyType')) {
-        const type = urlParams.get('companyType');
-        activeFilters.companyType = [type];
-        const checkbox = document.querySelector(`input[data-filter="companyType"][value="${type}"]`);
-        if (checkbox) checkbox.checked = true;
-    }
-    
-    // Industry
-    if (urlParams.has('industry')) {
-        const ind = urlParams.get('industry');
-        activeFilters.industry = [ind];
-        const checkbox = document.querySelector(`input[data-filter="industry"][value="${ind}"]`);
-        if (checkbox) checkbox.checked = true;
-    }
-    
+
     // Company (search by company name)
     if (urlParams.has('company')) {
         activeFilters.search = urlParams.get('company');
         document.getElementById('search-input').value = activeFilters.search;
     }
+}
+
+// Compare exact DOM data values, never interpolate URL or tag data into selectors.
+function findFilterInput(key, value) {
+    return Array.from(document.querySelectorAll('.filter-checkbox, .filter-radio'))
+        .find(input => input.dataset.filter === key && input.value === String(value));
 }
 
 // Set up filter checkboxes and radio buttons
@@ -599,8 +585,8 @@ function renderJobs(jobs) {
     
     if (!container) return;
     
-    // If jobs array is provided, use it directly; otherwise use filteredJobs
-    // Store jobs for filtering if jobs array was provided
+    // A fresh response replaces the local result set, then runs the same
+    // filtering/pagination path as an existing checkbox or radio change.
     if (jobs !== undefined) {
         allJobs = jobs.map((job, idx) => ({
             id: job.id || `jooble-${Date.now()}-${idx}`,
@@ -619,14 +605,13 @@ function renderJobs(jobs) {
             skills: [],
             applyLink: job.url || '#'
         }));
-        filteredJobs = allJobs;
         jooblePage = 1;
         hasMoreJobs = jobs.length > 0;
+        applyLocalFilters();
+        return;
     }
-    
-    const jobsToRender = jobs !== undefined ? jobs : filteredJobs;
 
-    if (!jobsToRender || jobsToRender.length === 0) {
+    if (filteredJobs.length === 0) {
         showEmptyState(searchFailed ? SEARCH_UNAVAILABLE : 'No jobs found');
         renderPagination();
         return;
@@ -877,43 +862,36 @@ function goToPage(page) {
 // Render active filters tags
 function renderActiveFilters() {
     const container = document.getElementById('active-filters');
-    let html = '';
-    
-    // Add filter tags
-    Object.entries(activeFilters).forEach(([key, value]) => {
-        if (Array.isArray(value) && value.length > 0) {
-            value.forEach(v => {
-                html += `
-                    <span class="inline-flex items-center gap-1 px-3 py-1 bg-primary/10 text-primary text-sm font-medium rounded-full">
-                        ${formatFilterLabel(key, v)}
-                        <button onclick="removeFilter('${key}', '${v}')" class="hover:text-primary-hover">
-                            <i class="ri-close-line"></i>
-                        </button>
-                    </span>
-                `;
-            });
+    if (!container) return;
+
+    const tags = [];
+    const addTag = (key, value, label) => {
+        const tag = document.createElement('span');
+        tag.className = 'inline-flex items-center gap-1 px-3 py-1 bg-primary/10 text-primary text-sm font-medium rounded-full';
+        tag.textContent = String(label);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'hover:text-primary-hover';
+        button.setAttribute('aria-label', 'Remove ' + String(label));
+        button.addEventListener('click', () => removeFilter(key, value));
+        const icon = document.createElement('i');
+        icon.className = 'ri-close-line';
+        button.append(icon);
+        tag.append(button);
+        tags.push(tag);
+    };
+
+    for (const [key, value] of Object.entries(activeFilters)) {
+        if (Array.isArray(value)) {
+            value.forEach(v => addTag(key, v, formatFilterLabel(key, v)));
         } else if (value && typeof value === 'string' && key !== 'search' && key !== 'location') {
-            html += `
-                <span class="inline-flex items-center gap-1 px-3 py-1 bg-primary/10 text-primary text-sm font-medium rounded-full">
-                    ${formatFilterLabel(key, value)}
-                    <button onclick="removeFilter('${key}', '${value}')" class="hover:text-primary-hover">
-                        <i class="ri-close-line"></i>
-                    </button>
-                </span>
-            `;
+            addTag(key, value, formatFilterLabel(key, value));
         } else if (typeof value === 'number' && key === 'postedDate') {
-            html += `
-                <span class="inline-flex items-center gap-1 px-3 py-1 bg-primary/10 text-primary text-sm font-medium rounded-full">
-                    Last ${value} days
-                    <button onclick="removeFilter('${key}', ${value})" class="hover:text-primary-hover">
-                        <i class="ri-close-line"></i>
-                    </button>
-                </span>
-            `;
+            addTag(key, value, 'Last ' + value + ' days');
         }
-    });
-    
-    container.innerHTML = html;
+    }
+
+    container.replaceChildren(...tags);
 }
 
 // Format filter label
@@ -923,7 +901,7 @@ function formatFilterLabel(key, value) {
         salary: { '0-5': '0-5 LPA', '5-10': '5-10 LPA', '10-20': '10-20 LPA', '20-35': '20-35 LPA', '35+': '35+ LPA' }
     };
     
-    if (labels[key] && labels[key][value]) {
+    if (Object.hasOwn(labels, key) && Object.hasOwn(labels[key], value)) {
         return labels[key][value];
     }
     return value;
@@ -934,12 +912,14 @@ function removeFilter(key, value) {
     if (Array.isArray(activeFilters[key])) {
         activeFilters[key] = activeFilters[key].filter(v => v !== value);
         // Uncheck the checkbox
-        const checkbox = document.querySelector(`input[data-filter="${key}"][value="${value}"]`);
+        const checkbox = findFilterInput(key, value);
         if (checkbox) checkbox.checked = false;
     } else if (key === 'postedDate') {
         activeFilters[key] = null;
         // Uncheck radio
-        document.querySelectorAll(`input[data-filter="${key}"]`).forEach(r => r.checked = false);
+        document.querySelectorAll('.filter-radio').forEach(radio => {
+            if (radio.dataset.filter === 'postedDate') radio.checked = false;
+        });
     } else {
         activeFilters[key] = '';
         // Update input field

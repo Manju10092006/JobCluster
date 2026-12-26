@@ -15,7 +15,7 @@ await page.addInitScript(()=>{window.lucide={createIcons(){}}; window.Lenis=clas
 const requests=[];
 const gates=new Map();
 let startupChecks=false;
-const job=(title,type='Full-time')=>({title,company:'Synthetic Co',location:'India',type,snippet:'Synthetic listing',url:'https://example.test/job'});
+const job=(title,type='Full-time')=>({title,company:'Synthetic Co',location:'India',type,snippet:'Synthetic listing backend',url:'https://example.test/job'});
 await page.route('**/*', async route=>{
  const target=route.request().url();
  if(target.includes('/api/jobs/search')){
