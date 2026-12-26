@@ -1,0 +1,868 @@
+{
+  "artifact_sha256": "339908a869c3c70a76a40fea1fa750282fbc8818af40c27a752bbe22e29a11d2",
+  "baseline_artifact_sha256": {
+    "original_baseline": "da0a9aa7976433d9f2ebe3aa620c00b2cee9b6fcfce3c7c1010f945a3c2ecc7d",
+    "retrained_token_baseline": "fbc814123bbc3e66e26a1a109f536e5b7e03db368965a35e7162f2552d2a0571"
+  },
+  "data_scope": "historical_synthetic_train_dev_and_new_author_synthetic_train_dev",
+  "experiment": "jobcluster-context-bio-v1",
+  "legacy_test_scope": "known_regression_only_not_independent",
+  "method": "averaged_structured_perceptron_legal_bio",
+  "partition_hashes": {
+    "historical_development": "d302e18801ff36e121a39b78bbab0431ae90602ffc94d969d05a0113e3b9579e",
+    "historical_test_regression": "92d23dedd749178adf1bf01f820186559744e2b8f8944193bd5a8623e43ee263",
+    "historical_train": "1216a0fcab61ce49205c67c16e68791708d0d7748e07a87103c3019c50eda308",
+    "new_development": "b5591ab8b4d9997c3a5b9f759beb160a4783d97eb5fd7a823b235262c8356a3a",
+    "new_train": "906b76da0f7dd7704575e2bd8fc91b2113dea09abc338922a956778658e56b9a"
+  },
+  "partitions": {
+    "historical_development": {
+      "documents": 6,
+      "groups": [
+        "demo_retrospective",
+        "service_checklist"
+      ]
+    },
+    "historical_test_regression": {
+      "documents": 16,
+      "groups": [
+        "bullet_case_study",
+        "narrative_ambiguity",
+        "unseen_vocabulary",
+        "unstructured_profile"
+      ]
+    },
+    "historical_train": {
+      "documents": 80,
+      "groups": [
+        "handoff",
+        "internal_demo",
+        "inventory",
+        "project_work",
+        "skills_header",
+        "test_bench",
+        "word_ambiguity"
+      ]
+    },
+    "new_development": {
+      "documents": 18,
+      "groups": [
+        "context_dev_consultancy_notes",
+        "context_dev_learning_journal",
+        "context_dev_referral_note",
+        "context_dev_showcase_exhibit"
+      ]
+    },
+    "new_train": {
+      "documents": 51,
+      "groups": [
+        "context_train_ambiguity",
+        "context_train_aspiration",
+        "context_train_attribution",
+        "context_train_contrast",
+        "context_train_mixed_evidence",
+        "context_train_multiword",
+        "context_train_sections",
+        "context_train_vacancy"
+      ]
+    }
+  },
+  "results": {
+    "context_bio_candidate": {
+      "historical_development": {
+        "documents": 6,
+        "exact": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 6
+        },
+        "groups": {
+          "demo_retrospective": {
+            "documents": 3,
+            "exact": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 3
+            },
+            "names": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 3
+            }
+          },
+          "service_checklist": {
+            "documents": 3,
+            "exact": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 3
+            },
+            "names": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 3
+            }
+          }
+        },
+        "names": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 6
+        }
+      },
+      "historical_test_regression": {
+        "documents": 16,
+        "exact": {
+          "f1": 0.8,
+          "fn": 6,
+          "fp": 4,
+          "precision": 0.8333,
+          "recall": 0.7692,
+          "tp": 20
+        },
+        "groups": {
+          "bullet_case_study": {
+            "documents": 3,
+            "exact": {
+              "f1": 0.7059,
+              "fn": 1,
+              "fp": 4,
+              "precision": 0.6,
+              "recall": 0.8571,
+              "tp": 6
+            },
+            "names": {
+              "f1": 0.7059,
+              "fn": 1,
+              "fp": 4,
+              "precision": 0.6,
+              "recall": 0.8571,
+              "tp": 6
+            }
+          },
+          "narrative_ambiguity": {
+            "documents": 5,
+            "exact": {
+              "f1": 0.9231,
+              "fn": 1,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 0.8571,
+              "tp": 6
+            },
+            "names": {
+              "f1": 0.9231,
+              "fn": 1,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 0.8571,
+              "tp": 6
+            }
+          },
+          "unseen_vocabulary": {
+            "documents": 4,
+            "exact": {
+              "f1": 0.7273,
+              "fn": 3,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 0.5714,
+              "tp": 4
+            },
+            "names": {
+              "f1": 0.7273,
+              "fn": 3,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 0.5714,
+              "tp": 4
+            }
+          },
+          "unstructured_profile": {
+            "documents": 4,
+            "exact": {
+              "f1": 0.8889,
+              "fn": 1,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 0.8,
+              "tp": 4
+            },
+            "names": {
+              "f1": 0.8889,
+              "fn": 1,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 0.8,
+              "tp": 4
+            }
+          }
+        },
+        "names": {
+          "f1": 0.8,
+          "fn": 6,
+          "fp": 4,
+          "precision": 0.8333,
+          "recall": 0.7692,
+          "tp": 20
+        }
+      },
+      "new_development": {
+        "documents": 18,
+        "exact": {
+          "f1": 0.8302,
+          "fn": 3,
+          "fp": 6,
+          "precision": 0.7857,
+          "recall": 0.88,
+          "tp": 22
+        },
+        "groups": {
+          "context_dev_consultancy_notes": {
+            "documents": 4,
+            "exact": {
+              "f1": 0.8889,
+              "fn": 0,
+              "fp": 1,
+              "precision": 0.8,
+              "recall": 1.0,
+              "tp": 4
+            },
+            "names": {
+              "f1": 0.8889,
+              "fn": 0,
+              "fp": 1,
+              "precision": 0.8,
+              "recall": 1.0,
+              "tp": 4
+            }
+          },
+          "context_dev_learning_journal": {
+            "documents": 5,
+            "exact": {
+              "f1": 0.8,
+              "fn": 0,
+              "fp": 3,
+              "precision": 0.6667,
+              "recall": 1.0,
+              "tp": 6
+            },
+            "names": {
+              "f1": 0.8,
+              "fn": 0,
+              "fp": 3,
+              "precision": 0.6667,
+              "recall": 1.0,
+              "tp": 6
+            }
+          },
+          "context_dev_referral_note": {
+            "documents": 5,
+            "exact": {
+              "f1": 0.8235,
+              "fn": 1,
+              "fp": 2,
+              "precision": 0.7778,
+              "recall": 0.875,
+              "tp": 7
+            },
+            "names": {
+              "f1": 0.8235,
+              "fn": 1,
+              "fp": 2,
+              "precision": 0.7778,
+              "recall": 0.875,
+              "tp": 7
+            }
+          },
+          "context_dev_showcase_exhibit": {
+            "documents": 4,
+            "exact": {
+              "f1": 0.8333,
+              "fn": 2,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 0.7143,
+              "tp": 5
+            },
+            "names": {
+              "f1": 0.8333,
+              "fn": 2,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 0.7143,
+              "tp": 5
+            }
+          }
+        },
+        "names": {
+          "f1": 0.8302,
+          "fn": 3,
+          "fp": 6,
+          "precision": 0.7857,
+          "recall": 0.88,
+          "tp": 22
+        }
+      }
+    },
+    "original_baseline": {
+      "historical_development": {
+        "documents": 6,
+        "exact": {
+          "f1": 0.9231,
+          "fn": 0,
+          "fp": 1,
+          "precision": 0.8571,
+          "recall": 1.0,
+          "tp": 6
+        },
+        "groups": {
+          "demo_retrospective": {
+            "documents": 3,
+            "exact": {
+              "f1": 0.8571,
+              "fn": 0,
+              "fp": 1,
+              "precision": 0.75,
+              "recall": 1.0,
+              "tp": 3
+            },
+            "names": {
+              "f1": 0.8571,
+              "fn": 0,
+              "fp": 1,
+              "precision": 0.75,
+              "recall": 1.0,
+              "tp": 3
+            }
+          },
+          "service_checklist": {
+            "documents": 3,
+            "exact": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 3
+            },
+            "names": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 3
+            }
+          }
+        },
+        "names": {
+          "f1": 0.9231,
+          "fn": 0,
+          "fp": 1,
+          "precision": 0.8571,
+          "recall": 1.0,
+          "tp": 6
+        }
+      },
+      "historical_test_regression": {
+        "documents": 16,
+        "exact": {
+          "f1": 0.8333,
+          "fn": 1,
+          "fp": 9,
+          "precision": 0.7353,
+          "recall": 0.9615,
+          "tp": 25
+        },
+        "groups": {
+          "bullet_case_study": {
+            "documents": 3,
+            "exact": {
+              "f1": 0.6316,
+              "fn": 1,
+              "fp": 6,
+              "precision": 0.5,
+              "recall": 0.8571,
+              "tp": 6
+            },
+            "names": {
+              "f1": 0.6316,
+              "fn": 1,
+              "fp": 6,
+              "precision": 0.5,
+              "recall": 0.8571,
+              "tp": 6
+            }
+          },
+          "narrative_ambiguity": {
+            "documents": 5,
+            "exact": {
+              "f1": 0.875,
+              "fn": 0,
+              "fp": 2,
+              "precision": 0.7778,
+              "recall": 1.0,
+              "tp": 7
+            },
+            "names": {
+              "f1": 0.875,
+              "fn": 0,
+              "fp": 2,
+              "precision": 0.7778,
+              "recall": 1.0,
+              "tp": 7
+            }
+          },
+          "unseen_vocabulary": {
+            "documents": 4,
+            "exact": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 7
+            },
+            "names": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 7
+            }
+          },
+          "unstructured_profile": {
+            "documents": 4,
+            "exact": {
+              "f1": 0.9091,
+              "fn": 0,
+              "fp": 1,
+              "precision": 0.8333,
+              "recall": 1.0,
+              "tp": 5
+            },
+            "names": {
+              "f1": 0.9091,
+              "fn": 0,
+              "fp": 1,
+              "precision": 0.8333,
+              "recall": 1.0,
+              "tp": 5
+            }
+          }
+        },
+        "names": {
+          "f1": 0.8333,
+          "fn": 1,
+          "fp": 9,
+          "precision": 0.7353,
+          "recall": 0.9615,
+          "tp": 25
+        }
+      },
+      "new_development": {
+        "documents": 18,
+        "exact": {
+          "f1": 0.5333,
+          "fn": 5,
+          "fp": 30,
+          "precision": 0.4,
+          "recall": 0.8,
+          "tp": 20
+        },
+        "groups": {
+          "context_dev_consultancy_notes": {
+            "documents": 4,
+            "exact": {
+              "f1": 0.6154,
+              "fn": 0,
+              "fp": 5,
+              "precision": 0.4444,
+              "recall": 1.0,
+              "tp": 4
+            },
+            "names": {
+              "f1": 0.6154,
+              "fn": 0,
+              "fp": 5,
+              "precision": 0.4444,
+              "recall": 1.0,
+              "tp": 4
+            }
+          },
+          "context_dev_learning_journal": {
+            "documents": 5,
+            "exact": {
+              "f1": 0.4444,
+              "fn": 2,
+              "fp": 8,
+              "precision": 0.3333,
+              "recall": 0.6667,
+              "tp": 4
+            },
+            "names": {
+              "f1": 0.4444,
+              "fn": 2,
+              "fp": 8,
+              "precision": 0.3333,
+              "recall": 0.6667,
+              "tp": 4
+            }
+          },
+          "context_dev_referral_note": {
+            "documents": 5,
+            "exact": {
+              "f1": 0.64,
+              "fn": 0,
+              "fp": 9,
+              "precision": 0.4706,
+              "recall": 1.0,
+              "tp": 8
+            },
+            "names": {
+              "f1": 0.64,
+              "fn": 0,
+              "fp": 9,
+              "precision": 0.4706,
+              "recall": 1.0,
+              "tp": 8
+            }
+          },
+          "context_dev_showcase_exhibit": {
+            "documents": 4,
+            "exact": {
+              "f1": 0.4211,
+              "fn": 3,
+              "fp": 8,
+              "precision": 0.3333,
+              "recall": 0.5714,
+              "tp": 4
+            },
+            "names": {
+              "f1": 0.4211,
+              "fn": 3,
+              "fp": 8,
+              "precision": 0.3333,
+              "recall": 0.5714,
+              "tp": 4
+            }
+          }
+        },
+        "names": {
+          "f1": 0.5333,
+          "fn": 5,
+          "fp": 30,
+          "precision": 0.4,
+          "recall": 0.8,
+          "tp": 20
+        }
+      }
+    },
+    "retrained_token_baseline": {
+      "historical_development": {
+        "documents": 6,
+        "exact": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 6
+        },
+        "groups": {
+          "demo_retrospective": {
+            "documents": 3,
+            "exact": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 3
+            },
+            "names": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 3
+            }
+          },
+          "service_checklist": {
+            "documents": 3,
+            "exact": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 3
+            },
+            "names": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 3
+            }
+          }
+        },
+        "names": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 6
+        }
+      },
+      "historical_test_regression": {
+        "documents": 16,
+        "exact": {
+          "f1": 0.9455,
+          "fn": 0,
+          "fp": 3,
+          "precision": 0.8966,
+          "recall": 1.0,
+          "tp": 26
+        },
+        "groups": {
+          "bullet_case_study": {
+            "documents": 3,
+            "exact": {
+              "f1": 0.8235,
+              "fn": 0,
+              "fp": 3,
+              "precision": 0.7,
+              "recall": 1.0,
+              "tp": 7
+            },
+            "names": {
+              "f1": 0.8235,
+              "fn": 0,
+              "fp": 3,
+              "precision": 0.7,
+              "recall": 1.0,
+              "tp": 7
+            }
+          },
+          "narrative_ambiguity": {
+            "documents": 5,
+            "exact": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 7
+            },
+            "names": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 7
+            }
+          },
+          "unseen_vocabulary": {
+            "documents": 4,
+            "exact": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 7
+            },
+            "names": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 7
+            }
+          },
+          "unstructured_profile": {
+            "documents": 4,
+            "exact": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 5
+            },
+            "names": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 5
+            }
+          }
+        },
+        "names": {
+          "f1": 0.9455,
+          "fn": 0,
+          "fp": 3,
+          "precision": 0.8966,
+          "recall": 1.0,
+          "tp": 26
+        }
+      },
+      "new_development": {
+        "documents": 18,
+        "exact": {
+          "f1": 0.8727,
+          "fn": 1,
+          "fp": 6,
+          "precision": 0.8,
+          "recall": 0.96,
+          "tp": 24
+        },
+        "groups": {
+          "context_dev_consultancy_notes": {
+            "documents": 4,
+            "exact": {
+              "f1": 0.8,
+              "fn": 0,
+              "fp": 2,
+              "precision": 0.6667,
+              "recall": 1.0,
+              "tp": 4
+            },
+            "names": {
+              "f1": 0.8,
+              "fn": 0,
+              "fp": 2,
+              "precision": 0.6667,
+              "recall": 1.0,
+              "tp": 4
+            }
+          },
+          "context_dev_learning_journal": {
+            "documents": 5,
+            "exact": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 6
+            },
+            "names": {
+              "f1": 1.0,
+              "fn": 0,
+              "fp": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 6
+            }
+          },
+          "context_dev_referral_note": {
+            "documents": 5,
+            "exact": {
+              "f1": 0.8421,
+              "fn": 0,
+              "fp": 3,
+              "precision": 0.7273,
+              "recall": 1.0,
+              "tp": 8
+            },
+            "names": {
+              "f1": 0.8421,
+              "fn": 0,
+              "fp": 3,
+              "precision": 0.7273,
+              "recall": 1.0,
+              "tp": 8
+            }
+          },
+          "context_dev_showcase_exhibit": {
+            "documents": 4,
+            "exact": {
+              "f1": 0.8571,
+              "fn": 1,
+              "fp": 1,
+              "precision": 0.8571,
+              "recall": 0.8571,
+              "tp": 6
+            },
+            "names": {
+              "f1": 0.8571,
+              "fn": 1,
+              "fp": 1,
+              "precision": 0.8571,
+              "recall": 0.8571,
+              "tp": 6
+            }
+          }
+        },
+        "names": {
+          "f1": 0.8727,
+          "fn": 1,
+          "fp": 6,
+          "precision": 0.8,
+          "recall": 0.96,
+          "tp": 24
+        }
+      }
+    }
+  },
+  "selection": {
+    "epochs": 12,
+    "objective": "equal_mean_of_two_dev_exact_f1",
+    "seed": 17,
+    "trials": [
+      {
+        "epochs": 4,
+        "equal_dev_mean": 0.81455,
+        "historical_dev_exact_f1": 0.9091,
+        "new_dev_exact_f1": 0.72
+      },
+      {
+        "epochs": 8,
+        "equal_dev_mean": 0.8846,
+        "historical_dev_exact_f1": 1.0,
+        "new_dev_exact_f1": 0.7692
+      },
+      {
+        "epochs": 12,
+        "equal_dev_mean": 0.9151,
+        "historical_dev_exact_f1": 1.0,
+        "new_dev_exact_f1": 0.8302
+      },
+      {
+        "epochs": 16,
+        "equal_dev_mean": 0.90385,
+        "historical_dev_exact_f1": 1.0,
+        "new_dev_exact_f1": 0.8077
+      }
+    ]
+  }
+}
