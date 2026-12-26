@@ -1,0 +1,4 @@
+model-mean/
+hf-offline/
+result.json
+__pycache__/
