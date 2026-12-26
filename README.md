@@ -37,7 +37,7 @@
 
 ## 🌟 What is JobCluster?
 
-**JobCluster** is a production-ready, AI-assisted job discovery and resume analysis platform designed to help candidates understand **how hiring systems see them**.
+**JobCluster** is a development-stage job discovery and resume review project. Its rule-based review flags skills and resume content; it does not predict hiring decisions or emulate a specific employer ATS.
 
 It combines **real-time job aggregation** with **ATS-based resume scoring**, giving users actionable insights to improve their chances before applying.
 
@@ -238,7 +238,7 @@ JobCluster/
 
 ## 👨‍💻 Creators
 
-**Built by [Manjunath](https://github.com/yourusername) & [Snehith](https://github.com/snehithusername)**
+**Built by [Manjunath](https://github.com/Manju10092006) & [Snehith](https://github.com/Snehith-0607)**
 
 <p>
   <a href="https://www.linkedin.com/in/s-manjunath-reddy-51784638a/">

@@ -22,7 +22,7 @@ async function redisGet(key) {
     const value = await client.get(key);
     return value;
   } catch (error) {
-    console.error(`⚠️  Redis GET failed for key "${key}":`, error.message);
+    console.error('Redis GET failed');
     return null; // Fallback gracefully
   }
 }
@@ -49,7 +49,7 @@ async function redisSet(key, value, ttlSeconds = 3600) {
     await client.setEx(key, ttlSeconds, stringValue);
     return true;
   } catch (error) {
-    console.error(`⚠️  Redis SET failed for key "${key}":`, error.message);
+    console.error('Redis SET failed');
     return false; // Fallback gracefully
   }
 }
@@ -71,7 +71,7 @@ async function redisDel(key) {
     await client.del(key);
     return true;
   } catch (error) {
-    console.error(`⚠️  Redis DEL failed for key "${key}":`, error.message);
+    console.error('Redis DEL failed');
     return false; // Fallback gracefully
   }
 }
@@ -93,7 +93,7 @@ async function redisExists(key) {
     const exists = await client.exists(key);
     return exists === 1;
   } catch (error) {
-    console.error(`⚠️  Redis EXISTS failed for key "${key}":`, error.message);
+    console.error('Redis EXISTS failed');
     return false; // Fallback gracefully
   }
 }

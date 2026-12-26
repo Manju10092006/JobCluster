@@ -8,7 +8,13 @@
 const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
+
+function preventCaching(req, res, next) {
+    res.set('Cache-Control', 'no-store');
+    next();
+}
 const {
+    downloadResume,
     getResumeHistory,
     getResumeHistoryItem,
     deleteResumeHistory
@@ -18,13 +24,14 @@ const {
  * GET /api/resume/history
  * Get all resume history for authenticated user
  */
-router.get('/history', auth, getResumeHistory);
+router.get('/history', preventCaching, auth, getResumeHistory);
 
 /**
  * GET /api/resume/history/:id
  * Get a specific resume history item with full details
  */
-router.get('/history/:id', auth, getResumeHistoryItem);
+router.get('/history/:id', preventCaching, auth, getResumeHistoryItem);
+router.get('/download/:id', preventCaching, auth, downloadResume);
 
 /**
  * DELETE /api/resume/history/:id

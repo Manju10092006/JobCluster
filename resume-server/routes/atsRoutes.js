@@ -9,58 +9,50 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const path = require('path');
-const fs = require('fs');
+const fs = require('node:fs');
+const os = require('node:os');
+const { randomUUID } = require('node:crypto');
 
+const { createAtsObserver } = require('../utils/atsObserver');
 const { analyzeResume } = require('../controllers/atsController');
 
 // ============================================================
-// ENSURE UPLOADS DIRECTORY EXISTS
+// STAGE UPLOADS OUTSIDE THE REPOSITORY AND WEB ROOT
 // ============================================================
-const uploadsDir = path.join(__dirname, '../uploads');
-if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
-    console.log('📁 Created uploads directory');
-}
-
-// ============================================================
-// MULTER STORAGE CONFIGURATION
-// ============================================================
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        cb(null, uploadsDir);
-    },
-    filename: function (req, file, cb) {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        const ext = path.extname(file.originalname).toLowerCase();
-        cb(null, 'resume-' + uniqueSuffix + ext);
+const uploadsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jobcluster-ats-'));
+process.once('exit', () => {
+    try {
+        fs.rmSync(uploadsDir, { recursive: true, force: true });
+    } catch {
+        console.error('Unable to remove temporary resume staging directory');
     }
 });
 
-// ============================================================
-// FILE FILTER - Allowed Types
-// ============================================================
-const ALLOWED_EXTENSIONS = ['.pdf', '.doc', '.docx', '.txt', '.jpg', '.jpeg', '.png'];
-const ALLOWED_MIMETYPES = [
-    'application/pdf',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'application/msword',
-    'text/plain',
-    'image/jpeg',
-    'image/jpg',
-    'image/png'
-];
-
-const fileFilter = (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const mimeOk = ALLOWED_MIMETYPES.includes(file.mimetype);
-    const extOk = ALLOWED_EXTENSIONS.includes(ext);
-    
-    if (mimeOk || extOk) {
-        cb(null, true);
-    } else {
-        cb(new Error(`Invalid file type: ${ext}. Allowed: PDF, DOC, DOCX, TXT, JPG, PNG`), false);
+const storage = multer.diskStorage({
+    destination: uploadsDir,
+    filename(req, file, cb) {
+        cb(null, randomUUID() + path.extname(file.originalname).toLowerCase());
     }
-};
+});
+
+const FORMAT_TYPES = new Map([
+    ['.pdf', new Set(['application/pdf'])],
+    ['.doc', new Set(['application/msword'])],
+    ['.docx', new Set(['application/vnd.openxmlformats-officedocument.wordprocessingml.document'])],
+    ['.txt', new Set(['text/plain'])],
+    ['.jpg', new Set(['image/jpeg', 'image/jpg'])],
+    ['.jpeg', new Set(['image/jpeg', 'image/jpg'])],
+    ['.png', new Set(['image/png'])]
+]);
+const ALLOWED_EXTENSIONS = [...FORMAT_TYPES.keys()];
+
+function fileFilter(req, file, cb) {
+    const allowed = FORMAT_TYPES.get(path.extname(file.originalname).toLowerCase());
+    if (!allowed?.has(file.mimetype)) {
+        return cb(new Error('Upload a supported file with a matching format: PDF, DOC, DOCX, TXT, JPG or PNG.'));
+    }
+    return cb(null, true);
+}
 
 // ============================================================
 // MULTER UPLOAD INSTANCE
@@ -69,7 +61,9 @@ const upload = multer({
     storage: storage,
     fileFilter: fileFilter,
     limits: {
-        fileSize: 5 * 1024 * 1024 // 5MB limit
+        fileSize: 5 * 1024 * 1024,
+        files: 1,
+        fields: 0
     }
 });
 
@@ -105,7 +99,7 @@ const handleMulterError = (err, req, res, next) => {
  * POST /api/resume/ats
  * Upload and analyze resume locally (no AI APIs)
  */
-router.post('/ats', upload.single('resume'), handleMulterError, analyzeResume);
+router.post('/ats', createAtsObserver(), upload.single('resume'), handleMulterError, analyzeResume);
 
 /**
  * GET /api/resume/ats/health

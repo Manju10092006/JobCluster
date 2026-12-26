@@ -11,6 +11,7 @@ require('dotenv').config({ path: __dirname + '/.env' });
 // Now require modules that depend on environment variables
 const { generateToken } = require('./utils/tokens');
 
+const { enabled: emailStageEnabled, mountEmailStage } = require('./routes/email-stage');
 const app = express();
 const PORT = process.env.PORT;
 
@@ -29,14 +30,11 @@ const corsOptions = {
         const allowed = (process.env.CLIENT_URL || '').trim().replace(/\/$/, '').toLowerCase();
         const requestOrigin = (origin || '').trim().replace(/\/$/, '').toLowerCase();
         
-        // Log for debugging
-        console.log('🔍 CORS check - Origin:', origin, '| Allowed:', allowed, '| Match:', requestOrigin === allowed);
-        
         // Allow if no origin (same-origin requests) or if origins match
         if (!origin || requestOrigin === allowed) {
             callback(null, true);
         } else {
-            console.error('❌ CORS blocked origin:', origin, '| Expected:', process.env.CLIENT_URL);
+            console.warn('auth.cors_rejected');
             callback(new Error('Not allowed by CORS'));
         }
     },
@@ -44,8 +42,14 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-// Serve static files from the project root (one level up)
-app.use(express.static(path.join(__dirname, '..')));
+const emailStage = emailStageEnabled(process.env);
+const projectRoot = path.join(__dirname, '..');
+const publicClientRoot = path.join(projectRoot, 'client');
+// Keep the email fixture's store outside the entire checkout, not only client/.
+const emailAuth = mountEmailStage(app, express, { env: process.env, servedRoot: projectRoot });
+// Retain the existing URL prefix in each mode without serving sibling folders.
+app.use(emailStage ? '/' : '/client', express.static(publicClientRoot));
+if (emailStage) app.get('/dashboard', (_req, res) => res.sendFile(path.join(publicClientRoot, 'src/pages/dashboard/index.html')));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -67,6 +71,7 @@ app.use(session({
     cookie: {
         secure: false, // Set to true in production with HTTPS
         httpOnly: true,
+        sameSite: 'lax', // Keep the session on Google's top-level GET return.
         maxAge: 24 * 60 * 60 * 1000 // 24 hours
     }
 }));
@@ -103,7 +108,9 @@ if (!process.env.GOOGLE_CALLBACK_URL) {
 passport.use(new GoogleStrategy({
     clientID: process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    callbackURL: process.env.GOOGLE_CALLBACK_URL
+    callbackURL: process.env.GOOGLE_CALLBACK_URL,
+    // Passport checks and consumes the state stored in the initiating session.
+    state: true
 }, (accessToken, refreshToken, profile, done) => {
     // Store user info
     const user = {
@@ -130,7 +137,6 @@ app.get('/auth/google', (req, res, next) => {
     const referer = req.get('Referer');
     if (referer) {
         req.session.oauthReturnUrl = referer;
-        console.log(`📌 Stored OAuth Return URL: ${referer}`);
         }
     }
 
@@ -162,12 +168,12 @@ app.get('/auth/google/callback',
       }
 
       const redirectUrl = `${process.env.CLIENT_URL.replace(/\/$/, '')}/dashboard?token=${token}`;
-      console.log('🔄 Redirecting to', redirectUrl);
+      console.info('auth.google.callback_redirect');
 
       res.redirect(redirectUrl);
 
-    } catch (err) {
-      console.error('❌ OAuth callback error:', err);
+    } catch {
+      console.error('auth.google.callback_failed');
       res.status(500).json({ success: false, error: 'Internal server error' });
     }
   }
@@ -188,9 +194,10 @@ app.get('/auth/me', (req, res) => {
     }
     
     const { verifyToken } = require('./utils/tokens');
-    const user = verifyToken(token);
+    const user = verifyToken(token) || emailAuth?.verifyStageToken(token, req);
 
     if (user) {
+        if (emailStage) res.set('Cache-Control', 'no-store');
         return res.json(user);
     }
     
@@ -223,19 +230,10 @@ app.get('/health', (req, res) => {
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-    console.error('Error:', err);
+    console.error('auth.request_failed');
     res.status(500).json({ success: false, error: 'Internal server error' });
 });
 
-app.listen(PORT, () => {
-    console.log('\n✅ Auth server running on port ' + PORT);
-    console.log('✅ Google OAuth configured');
-    if (process.env.GOOGLE_CALLBACK_URL) {
-        console.log('✅ Callback URL: ' + process.env.GOOGLE_CALLBACK_URL);
-    }
-    if (process.env.CLIENT_URL) {
-        console.log('✅ Client URL: ' + process.env.CLIENT_URL);
-    }
-    console.log('✅ Ready to accept authentication requests\n');
-});
-
+const ready = () => console.info('auth.server_ready');
+if (emailStage) app.listen(PORT, '127.0.0.1', ready);
+else app.listen(PORT, ready);

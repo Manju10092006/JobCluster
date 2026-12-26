@@ -7,7 +7,6 @@
 
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
 
 // Load environment variables FIRST, before anything else
 require('dotenv').config({ path: __dirname + '/.env' });
@@ -46,8 +45,10 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve uploads folder statically
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Résumé originals are never public static assets.
+app.use('/uploads', (_req, res) => res.set('Cache-Control', 'no-store').status(404).json({
+    success: false, error: 'Endpoint not found'
+}));
 
 // Request logging middleware (for debugging)
 app.use((req, res, next) => {
@@ -64,6 +65,11 @@ const dashboardRoutes = require('./routes/dashboardRoutes');
 const resumeHistoryRoutes = require('./routes/resumeHistoryRoutes');
 const profileRoutes = require('./routes/profileRoutes');
 
+const localResumeReview = process.env.JOBCLUSTER_OPT_IN_RESUME_REVIEW === 'true' && process.env.NODE_ENV !== 'production';
+if (localResumeReview) {
+    const { mountLocalResumeReview } = require('./routes/localResumeReviewMount');
+    mountLocalResumeReview(app, { model: require('./models/ResumeSaveReceipt'), jwtSecret: process.env.JWT_SECRET });
+}
 app.use('/api/resume', atsRoutes);
 app.use('/api/resume', resumeHistoryRoutes); // Resume history routes under /api/resume
 app.use('/api/saved-jobs', savedJobsRoutes);
@@ -132,7 +138,7 @@ async function startServer() {
         await connectDB();
 
         // Then start the server
-        app.listen(PORT, () => {
+        app.listen(PORT, ...(localResumeReview ? ['127.0.0.1'] : []), () => {
             console.log(`
 ╔══════════════════════════════════════════════════════════════════╗
 ║                  JOBCluster JOBS API SERVER                      ║
