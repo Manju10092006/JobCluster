@@ -322,3 +322,202 @@ test('transaction rollback and bounded ambiguous commit recovery do not duplicat
   assert.equal(client.rows(NAMES.challenges).length, 2);
   assert.ok(client.rows(NAMES.outbox).every(row => row.attempts === 0));
 });
+
+
+// Delivery orchestration uses the same transactional store contract fixture;
+// no real transport, credentials, DNS, sockets or recipients.
+const { EmailDeliveryWorker, MAX_SEND_MS, LEASE_RESERVE_MS } = require('../services/emailDeliveryWorker');
+
+function deliveryWorker(store, clock, sendVerification, extra = {}) {
+  return new EmailDeliveryWorker({
+    store, clock, transport: { sendVerification }, enabled: true, approvedTransport: true, ...extra,
+  });
+}
+
+test('delivery worker is inert unless explicitly enabled and independently approved', async () => {
+  const { client, store, now } = await fixture();
+  await store.begin(request());
+  let called = 0;
+  const transport = { sendVerification: async () => { called++; return { status: 'accepted' }; } };
+  for (const options of [{ store, transport }, { store, transport, enabled: true },
+    { store, transport, approvedTransport: true }, { store, enabled: true, approvedTransport: true }]) {
+    assert.throws(() => new EmailDeliveryWorker(options), /delivery_disabled/);
+  }
+  assert.throws(() => new EmailDeliveryWorker({ store, transport, enabled: true, approvedTransport: true,
+    sendMs: MAX_SEND_MS + 1 }), /delivery_configuration/);
+  assert.equal(client.rows(NAMES.outbox)[0].attempts, 0);
+  assert.equal(called, 0);
+  const inactive = deliveryWorker(store, now, async () => { called++; return true; });
+  assert.deepEqual(await inactive.runOnce(), { status: 'transport_unknown' },
+    'truthy adapter result is not an explicit acceptance');
+  assert.equal(called, 1);
+  assert.equal(client.rows(NAMES.outbox)[0].state, 'leased');
+});
+
+test('accepted transport acknowledgement records the lease, not mailbox delivery', async () => {
+  const { client, store, now } = await fixture();
+  await store.begin(request());
+  let captured;
+  const worker = deliveryWorker(store, now, async (payload, context) => {
+    captured = { payload, context };
+    assert.deepEqual(Object.keys(payload).sort(), ['code', 'expiresAt', 'mode', 'to']);
+    assert.deepEqual(Object.keys(context).sort(), ['idempotencyKey', 'signal']);
+    assert.ok(Object.isFrozen(payload) && Object.isFrozen(context));
+    assert.ok(context.signal instanceof AbortSignal);
+    assert.equal(payload.to, 'Learner@example.test');
+    assert.equal(payload.mode, 'signup');
+    assert.match(payload.code, /^[0-9a-f]{32}$/);
+    assert.equal(context.idempotencyKey, client.rows(NAMES.outbox)[0]._id);
+    return { status: 'accepted' };
+  });
+  const result = await worker.runOnce();
+  assert.deepEqual(result, { status: 'accepted_by_transport_recorded' });
+  assert.equal(client.rows(NAMES.outbox).length, 0);
+  assert.ok(!JSON.stringify(result).includes(captured.payload.code));
+  assert.ok(!JSON.stringify(result).includes(captured.payload.to));
+  assert.equal((await store.finish({ ...request(), code: captured.payload.code })).verified, true);
+  assert.deepEqual(await worker.runOnce(), { status: 'idle' });
+});
+
+test('definite rejection uses the store retry/terminal policy with stable idempotency key', async () => {
+  const { client, store, now, advance } = await fixture();
+  await store.begin(request());
+  const attempts = [];
+  const worker = deliveryWorker(store, now, async (payload, context) => {
+    attempts.push({ code: payload.code, key: context.idempotencyKey });
+    return attempts.length === 1 ? { status: 'rejected', retryable: true } : { status: 'accepted' };
+  });
+  assert.deepEqual(await worker.runOnce(), { status: 'definite_rejection_recorded' });
+  assert.equal(client.rows(NAMES.outbox)[0].state, 'pending');
+  assert.deepEqual(await worker.runOnce(), { status: 'idle' });
+  advance(5001);
+  assert.deepEqual(await worker.runOnce(), { status: 'accepted_by_transport_recorded' });
+  assert.deepEqual(attempts[0], attempts[1], 'same generation and code, no new hidden attempt');
+  assert.equal((await store.finish({ ...request(), code: attempts[1].code })).verified, true);
+
+  const second = request('Other@example.test');
+  await store.begin(second);
+  let rejectedCode;
+  const terminal = deliveryWorker(store, now, async payload => {
+    rejectedCode = payload.code;
+    return { status: 'rejected', retryable: false };
+  });
+  assert.deepEqual(await terminal.runOnce(), { status: 'definite_rejection_recorded' });
+  assert.equal(client.rows(NAMES.outbox).length, 0);
+  assert.deepEqual(await store.finish({ ...second, code: rejectedCode }), { verified: false });
+});
+
+test('timeout aborts, leaves ambiguous lease untouched and bounds outstanding transport promises', async () => {
+  for (const lateFailure of [false, true]) {
+    const { client, store, now, advance } = await fixture();
+    await store.begin(request());
+    let resolve, reject, context, sends = 0;
+    const delayed = new Promise((yes, no) => { resolve = yes; reject = no; });
+    const worker = deliveryWorker(store, now, async (_payload, current) => {
+      sends++;
+      if (sends === 1) { context = current; return delayed; }
+      assert.equal(current.idempotencyKey, context.idempotencyKey);
+      return { status: 'accepted' };
+    }, { sendMs: 100 });
+    assert.deepEqual(await worker.runOnce(), { status: 'transport_unknown' });
+    assert.ok(context.signal.aborted);
+    assert.equal(client.rows(NAMES.outbox)[0].state, 'leased');
+    assert.equal(client.rows(NAMES.outbox)[0].attempts, 1);
+    assert.deepEqual(await worker.runOnce(), { status: 'busy' });
+    if (lateFailure) reject(new Error('synthetic-private-provider-detail'));
+    else resolve({ status: 'accepted' });
+    await new Promise(resolveTick => setImmediate(resolveTick));
+    // Late acceptance/rejection cannot ack/fail the lease or dispatch again.
+    assert.equal(client.rows(NAMES.outbox)[0].state, 'leased');
+    assert.deepEqual(await worker.runOnce(), { status: 'idle' });
+    advance(LEASE_MS + 1);
+    assert.deepEqual(await worker.runOnce(), { status: 'accepted_by_transport_recorded' });
+    assert.equal(sends, 2);
+  }
+});
+
+test('no dispatch near challenge expiry and no acknowledgement/failure beyond original lease', async () => {
+  const near = await fixture();
+  await near.store.begin(request());
+  near.advance(LIFE_MS - LEASE_RESERVE_MS + 1);
+  let called = 0;
+  const noSend = deliveryWorker(near.store, near.now, async () => { called++; return { status: 'accepted' }; });
+  assert.deepEqual(await noSend.runOnce(), { status: 'claim_unusable' });
+  assert.equal(called, 0);
+  near.advance(LEASE_RESERVE_MS + 1);
+  assert.deepEqual(await noSend.runOnce(), { status: 'idle' });
+
+  for (const accepted of [true, false]) {
+    const { client, store, now, advance } = await fixture();
+    await store.begin(request());
+    const worker = deliveryWorker(store, now, async () => {
+      advance(LEASE_MS + 1);
+      return accepted ? { status: 'accepted' } : { status: 'rejected', retryable: false };
+    });
+    assert.deepEqual(await worker.runOnce(), {
+      status: accepted ? 'accepted_by_transport_unrecorded' : 'definite_rejection_unrecorded',
+    });
+    assert.equal(client.rows(NAMES.outbox)[0].state, 'leased');
+    assert.equal(client.rows(NAMES.outbox)[0].attempts, 1);
+  }
+});
+
+test('late scheduling never enters adapter after lease lapses; malformed claim fails closed', async () => {
+  const { client, store, now } = await fixture();
+  await store.begin(request());
+  let called = 0, ticks = 0;
+  const worker = deliveryWorker(store, () => ++ticks === 1 ? now() : now() + LEASE_MS + 1,
+    async () => { called++; return { status: 'accepted' }; });
+  assert.deepEqual(await worker.runOnce(), { status: 'claim_unusable' });
+  assert.equal(called, 0);
+  assert.equal(client.rows(NAMES.outbox)[0].state, 'leased');
+  const malformed = deliveryWorker({
+    claimDelivery: async () => ({ email: 'synthetic-invalid' }),
+    acknowledgeDelivery: async () => { throw Error('unexpected'); },
+    failDelivery: async () => { throw Error('unexpected'); },
+  }, now, async () => { called++; return { status: 'accepted' }; });
+  assert.deepEqual(await malformed.runOnce(), { status: 'claim_unusable' });
+  assert.equal(called, 0);
+});
+
+test('claim and acknowledgement uncertainty do not leak details or trigger alternative delivery', async () => {
+  const { client, store, now } = await fixture();
+  await store.begin(request());
+  let sends = 0;
+  const unavailable = deliveryWorker({
+    claimDelivery: async () => { throw new Error('private-fixture-claim'); },
+    acknowledgeDelivery: async () => { throw new Error('unexpected ack'); },
+    failDelivery: async () => { throw new Error('unexpected fail'); },
+  }, now, async () => { sends++; return { status: 'accepted' }; });
+  assert.deepEqual(await unavailable.runOnce(), { status: 'claim_unavailable' });
+  assert.equal(sends, 0);
+  assert.equal(client.rows(NAMES.outbox)[0].attempts, 0);
+
+  const worker = deliveryWorker({
+    claimDelivery: options => store.claimDelivery(options),
+    acknowledgeDelivery: async () => { throw new Error('private-fixture-ack'); },
+    failDelivery: async () => { throw new Error('unexpected fail'); },
+  }, now, async () => { sends++; return { status: 'accepted' }; });
+  assert.deepEqual(await worker.runOnce(), { status: 'accepted_by_transport_unrecorded' });
+  assert.equal(client.rows(NAMES.outbox)[0].state, 'leased');
+  assert.equal(sends, 1);
+  assert.deepEqual(await worker.runOnce(), { status: 'idle' });
+});
+
+test('uncertain rejection recording never retries a storage mutation or emits details', async () => {
+  const { client, store, now } = await fixture();
+  await store.begin(request());
+  let failures = 0, sends = 0;
+  const worker = deliveryWorker({
+    claimDelivery: opts => store.claimDelivery(opts),
+    acknowledgeDelivery: async () => { throw Error('unexpected ack'); },
+    failDelivery: async () => { failures++; throw Error('private-fixture-rejection'); },
+  }, now, async () => { sends++; return { status: 'rejected', retryable: false }; });
+  assert.deepEqual(await worker.runOnce(), { status: 'definite_rejection_unrecorded' });
+  assert.equal(failures, 1);
+  assert.equal(sends, 1);
+  assert.equal(client.rows(NAMES.outbox)[0].state, 'leased');
+  assert.deepEqual(await worker.runOnce(), { status: 'idle' });
+  assert.equal(failures, 1);
+  assert.equal(sends, 1);
+});
