@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "release": "31.1",
+  "source_url": "https://www.onetcenter.org/dl_files/database/db_31_1_csv/software_skills.csv",
+  "source_sha256": "74d3f02019cac94044b066a70c04acad15e051d8921516d78f63f5c4124d393a",
+  "source_bytes": 3554236,
+  "source_rows": 31821,
+  "distinct_workplace_examples": 8753,
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Contains modified information from the O*NET 31.1 Database by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), CC BY 4.0. O*NET® is a trademark of USDOL/ETA. JobCluster curated the workplace-example terms and adapted spellings; USDOL/ETA has not approved, endorsed or tested the modifications.",
+  "use": "candidate vocabulary only; not resume possession, model or evaluation",
+  "entries": [
+    {
+      "source_term": "Ansible software",
+      "candidate_label": "Ansible",
+      "source_occurrence_count": 29
+    },
+    {
+      "source_term": "Apache Airflow",
+      "candidate_label": "Apache Airflow",
+      "source_occurrence_count": 6
+    },
+    {
+      "source_term": "Apache Kafka",
+      "candidate_label": "Apache Kafka",
+      "source_occurrence_count": 27
+    },
+    {
+      "source_term": "Apache Spark",
+      "candidate_label": "Apache Spark",
+      "source_occurrence_count": 23
+    },
+    {
+      "source_term": "Docker",
+      "candidate_label": "Docker",
+      "source_occurrence_count": 28
+    },
+    {
+      "source_term": "Elasticsearch",
+      "candidate_label": "Elasticsearch",
+      "source_occurrence_count": 25
+    },
+    {
+      "source_term": "GitHub",
+      "candidate_label": "GitHub",
+      "source_occurrence_count": 35
+    },
+    {
+      "source_term": "GitLab",
+      "candidate_label": "GitLab",
+      "source_occurrence_count": 4
+    },
+    {
+      "source_term": "JavaScript",
+      "candidate_label": "JavaScript",
+      "source_occurrence_count": 84
+    },
+    {
+      "source_term": "Jenkins CI",
+      "candidate_label": "Jenkins",
+      "source_occurrence_count": 14
+    },
+    {
+      "source_term": "Kali Linux",
+      "candidate_label": "Kali Linux",
+      "source_occurrence_count": 3
+    },
+    {
+      "source_term": "Kubernetes",
+      "candidate_label": "Kubernetes",
+      "source_occurrence_count": 15
+    },
+    {
+      "source_term": "MongoDB",
+      "candidate_label": "MongoDB",
+      "source_occurrence_count": 27
+    },
+    {
+      "source_term": "MySQL",
+      "candidate_label": "MySQL",
+      "source_occurrence_count": 50
+    },
+    {
+      "source_term": "Node.js",
+      "candidate_label": "Node.js",
+      "source_occurrence_count": 24
+    },
+    {
+      "source_term": "PostgreSQL",
+      "candidate_label": "PostgreSQL",
+      "source_occurrence_count": 31
+    },
+    {
+      "source_term": "PyTorch",
+      "candidate_label": "PyTorch",
+      "source_occurrence_count": 4
+    },
+    {
+      "source_term": "RabbitMQ",
+      "candidate_label": "RabbitMQ",
+      "source_occurrence_count": 2
+    },
+    {
+      "source_term": "Red Hat Enterprise Linux",
+      "candidate_label": "Red Hat Enterprise Linux",
+      "source_occurrence_count": 26
+    },
+    {
+      "source_term": "Redis",
+      "candidate_label": "Redis",
+      "source_occurrence_count": 4
+    },
+    {
+      "source_term": "SQLite",
+      "candidate_label": "SQLite",
+      "source_occurrence_count": 1
+    },
+    {
+      "source_term": "Scikit-learn",
+      "candidate_label": "scikit-learn",
+      "source_occurrence_count": 2
+    },
+    {
+      "source_term": "TensorFlow",
+      "candidate_label": "TensorFlow",
+      "source_occurrence_count": 5
+    },
+    {
+      "source_term": "TypeScript",
+      "candidate_label": "TypeScript",
+      "source_occurrence_count": 8
+    }
+  ]
+}
