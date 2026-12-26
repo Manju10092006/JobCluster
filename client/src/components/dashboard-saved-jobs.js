@@ -17,6 +17,63 @@ function getToken() {
   );
 }
 
+// Keep existing card classes/text but never interpolate fields into HTML attributes.
+function showSavedJobsMessage(container, text, classes) {
+  const message = document.createElement('p');
+  message.className = classes;
+  message.textContent = text;
+  container.replaceChildren(message);
+}
+
+function safeSavedJobUrl(value) {
+  if (typeof value !== 'string' || value.length > 2048 ||
+      /[\u0000-\u001f\u007f\s\\]/.test(value) || !/^https?:\/\//i.test(value)) return null;
+  try {
+    const parsed = new URL(value);
+    return ['http:', 'https:'].includes(parsed.protocol) && parsed.hostname &&
+      !parsed.username && !parsed.password ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function savedJobCard(job) {
+  const field = (value, fallback) => typeof value === 'string' && value ? value : fallback;
+  const element = (tag, className, text) => {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const card = element('div', 'saved-job-card');
+  const main = element('div', 'saved-job-main');
+  const details = element('div', 'saved-job-text');
+  details.append(
+    element('div', 'saved-job-title', field(job?.title, 'N/A')),
+    element('div', 'saved-job-meta', field(job?.company, 'N/A') + ' • ' + field(job?.location, 'N/A'))
+  );
+  const actions = element('div', 'saved-job-actions');
+  const view = element('a', 'btn btn-view-job', 'View');
+  const link = safeSavedJobUrl(job?.url) || safeSavedJobUrl(job?.applyLink);
+  view.setAttribute('href', link || '#');
+  view.setAttribute('target', '_blank');
+  view.setAttribute('rel', 'noopener noreferrer');
+  if (!link) view.setAttribute('aria-disabled', 'true');
+  const remove = element('button', 'btn btn-remove-job', 'Remove');
+  remove.type = 'button';
+  if (typeof job?.jobId === 'string' && job.jobId.trim() && job.jobId.length <= 2048 &&
+      !/[\u0000-\u001f\u007f]/.test(job.jobId)) {
+    // setAttribute stores quotes as literal data; it never parses markup.
+    remove.setAttribute('data-id', job.jobId);
+  } else {
+    remove.disabled = true;
+  }
+  actions.append(view, remove);
+  main.append(details, actions);
+  card.append(main);
+  return card;
+}
+
 // Load saved jobs function
 async function loadDashboardSavedJobs() {
   const token = getToken();
@@ -49,10 +106,8 @@ async function loadDashboardSavedJobs() {
 
     const data = await response.json();
     
-    if (!data.success) {
-      container.innerHTML = `
-        <p class="text-red-600 text-center mt-4">Error: ${data.error || 'Failed to load saved jobs'}</p>
-      `;
+    if (!response.ok || data?.success !== true) {
+      showSavedJobsMessage(container, 'Error: Failed to load saved jobs', 'text-red-600 text-center mt-4');
       return;
     }
     
@@ -65,29 +120,14 @@ async function loadDashboardSavedJobs() {
 
     console.log('Loaded saved jobs:', data.jobs.length);
     
-    container.innerHTML = data.jobs
-      .map(
-        (job) => `
-      <div class="saved-job-card">
-        <div class="saved-job-main">
-          <div class="saved-job-text">
-            <div class="saved-job-title">${escapeHtml(job.title || 'N/A')}</div>
-            <div class="saved-job-meta">${escapeHtml(job.company || 'N/A')} • ${escapeHtml(job.location || 'N/A')}</div>
-          </div>
-          <div class="saved-job-actions">
-            <a href="${escapeHtml(job.url || job.applyLink || '#')}" target="_blank" class="btn btn-view-job">View</a>
-            <button class="btn btn-remove-job" data-id="${escapeHtml(job.jobId)}">Remove</button>
-          </div>
-        </div>
-      </div>
-    `
-      )
-      .join("");
+    const fragment = document.createDocumentFragment();
+    for (const job of data.jobs) fragment.append(savedJobCard(job));
+    container.replaceChildren(fragment);
 
     // Attach remove button listeners
     attachRemoveListeners();
   } catch (err) {
-    console.error('Error loading saved jobs:', err);
+    console.error('Error loading saved jobs');
     container.innerHTML = `
       <p class="text-red-600 text-center mt-4">Error loading saved jobs. Please refresh the page.</p>
     `;
@@ -105,10 +145,15 @@ function attachRemoveListeners() {
 
   // Add new listener
   newContainer.addEventListener("click", async (e) => {
-    if (!e.target.classList.contains("btn-remove-job")) return;
-
-      const jobId = e.target.getAttribute("data-id");
-      const currentToken = getToken();
+    if (e.target.closest('a[aria-disabled="true"]')) {
+      e.preventDefault();
+      return;
+    }
+    const removeButton = e.target.closest('.btn-remove-job');
+    if (!removeButton || removeButton.disabled) return;
+    const jobId = removeButton.getAttribute('data-id');
+    if (!jobId) return;
+    const currentToken = getToken();
 
     if (!currentToken) {
       alert('Please login to remove saved jobs.');
@@ -129,7 +174,7 @@ function attachRemoveListeners() {
 
       if (deleteResponse.ok && deleteData.success) {
         // Remove the card with animation
-        const card = e.target.closest('.saved-job-card');
+        const card = removeButton.closest('.saved-job-card');
         if (card) {
           card.style.opacity = '0';
           card.style.transform = 'translateY(-10px)';
@@ -148,7 +193,7 @@ function attachRemoveListeners() {
         alert('Failed to remove job. Please try again.');
       }
     } catch (err) {
-      console.error('Error removing saved job:', err);
+      console.error('Error removing saved job');
       alert('Network error. Please try again.');
     }
   });
@@ -195,9 +240,8 @@ if (typeof window !== 'undefined') {
 
 // Escape HTML to prevent XSS
 function escapeHtml(text) {
-  if (!text) return '';
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
+  return String(text ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[character]);
 }
 

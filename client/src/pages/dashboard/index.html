@@ -5703,13 +5703,10 @@
                     }
 
                     const result = await response.json();
-                    console.log("✅ Analysis result received:", result);
-                    console.log("✅ Success:", result.success);
-                    console.log("✅ Score:", result.score);
-
-                    if (!result.success) {
-                        throw new Error(result.error || 'Analysis failed');
+                    if (result?.success !== true) {
+                        throw new Error(result?.error || 'Analysis failed');
                     }
+                    const score = getChecklistScore(result);
 
                     // Hide loading, show results
                     isProcessing = false;
@@ -5765,8 +5762,13 @@
                         fileNameDisplay.classList.remove('hidden');
                     }
 
-                    // Store resume history in localStorage (without the file itself)
+                    // Store history only for a result with a valid checklist score.
                     try {
+                        if (score === null) {
+                            // An unavailable score must not become zero in the legacy history renderer.
+                            localStorage.removeItem('currentResume');
+                            return false;
+                        }
                         const resumeHistoryEntry = {
                             id: Date.now().toString(),
                             fileName: uploadedResumeFile?.name || 'Unknown',
@@ -5774,7 +5776,7 @@
                             uploadedAt: new Date().toISOString(),
                             analyzedAt: new Date().toISOString(),
                             analysisResult: {
-                                score: result.score,
+                                score,
                                 summary: result.summary || '',
                                 skills: result.skills || [],
                                 strengths: result.strengths || [],
@@ -5806,7 +5808,7 @@
                         localStorage.setItem('currentResume', JSON.stringify({
                             fileName: uploadedResumeFile?.name,
                             analyzedAt: new Date().toISOString(),
-                            score: result.score
+                            score
                         }));
 
                         // Refresh resume history display if user is on that section
@@ -5999,6 +6001,11 @@
             setTimeout(setupEventListeners, 500);
 
             // Display results - Beautiful glassmorphism design with sub-scores
+            function getChecklistScore(data) {
+                const score = data?.score;
+                return Number.isInteger(score) && score >= 0 && score <= 100 ? score : null;
+            }
+
             function displayResults(data) {
                 const resultsContainer = document.getElementById('resultsContainer');
                 const uploadBox = document.querySelector('.resume-upload-box');
@@ -6029,7 +6036,7 @@
                 resultsContainer.classList.remove('hidden');
                 resultsContainer.style.display = 'block';
 
-                const score = data.score || 0;
+                const score = getChecklistScore(data);
                 const summary = escapeHtml(data.summary || 'No summary available.');
                 const skills = Array.isArray(data.skills) ? data.skills : [];
                 const strengths = Array.isArray(data.strengths) ? data.strengths : [];
@@ -6038,36 +6045,10 @@
                 const education = escapeHtml(data.education || 'No specific education section detected.');
                 const experience = escapeHtml(data.experience || 'No experience details available.');
 
-                // Calculate sub-scores (derived from main score and content analysis)
-                const toneScore = Math.min(100, Math.max(40, score + Math.floor(Math.random() * 20) - 10));
-                const contentScore = Math.min(100, Math.max(20, score + Math.floor(Math.random() * 20) - 10));
-                const structureScore = Math.min(100, Math.max(30, score + Math.floor(Math.random() * 20) - 10));
-                const skillsScore = Math.min(100, Math.max(15, skills.length * 10 + Math.floor(Math.random() * 15)));
-
-                // Helper function to get score bar class
-                function getScoreBarClass(scoreValue) {
-                    if (scoreValue >= 70) return 'excellent';
-                    if (scoreValue >= 50) return 'good';
-                    return 'needs-work';
-                }
-
-                // Helper function to get score label
-                function getScoreLabel(scoreValue) {
-                    if (scoreValue >= 70) return 'Good Start';
-                    if (scoreValue >= 50) return 'Needs Work';
-                    return 'Needs Work';
-                }
-
-                // Determine badge class and text
-                let badgeClass = 'needs-work';
-                let badgeText = 'Needs work';
-                if (score >= 80) {
-                    badgeClass = 'excellent';
-                    badgeText = 'Excellent';
-                } else if (score >= 60) {
-                    badgeClass = 'good';
-                    badgeText = 'Good';
-                }
+                // Neither legacy ATS endpoint returns separate scores for these four metrics.
+                // Keep the existing rows and bar containers, but do not estimate or display a fill.
+                const badgeText = score === null ? 'Unavailable' : 'Rule-based checklist';
+                const badgeClass = score === null ? '' : score >= 80 ? 'excellent' : score >= 60 ? 'good' : 'needs-work';
 
                 // Build beautiful card HTML structure with sub-scores
                 const cardHTML = `
@@ -6083,11 +6064,11 @@
                             </div>
                             <div class="ats-score-container">
                                 <div>
-                                    <span class="ats-score-number">${score}</span>
+                                    <span class="ats-score-number">${score ?? '—'}</span>
                                     <span class="ats-score-divider">/</span>
                                     <span style="font-size: 40px; font-weight: 600; color: #64748b;">100</span>
                                 </div>
-                                <span class="ats-score-badge ${badgeClass}">
+                                <span class="ats-score-badge ${badgeClass}" title="Local keyword, section, contact and length checklist; not a universal ATS score or job match.">
                                     ${badgeText}
                                 </span>
                             </div>
@@ -6097,40 +6078,40 @@
                                 <div class="ats-sub-score-item">
                                     <div class="ats-sub-score-header">
                                         <span class="ats-sub-score-title">Tone & Style</span>
-                                        <span class="ats-sub-score-value">${toneScore}/100</span>
+                                        <span class="ats-sub-score-value">Not evaluated</span>
                                     </div>
                                     <div class="ats-sub-score-bar-container">
-                                        <div class="ats-sub-score-bar ${getScoreBarClass(toneScore)}" style="width: ${toneScore}%"></div>
+                                        <div class="ats-sub-score-bar" style="width: 0%" aria-hidden="true"></div>
                                     </div>
                                 </div>
                                 
                                 <div class="ats-sub-score-item">
                                     <div class="ats-sub-score-header">
                                         <span class="ats-sub-score-title">Content</span>
-                                        <span class="ats-sub-score-value">${contentScore}/100</span>
+                                        <span class="ats-sub-score-value">Not evaluated</span>
                                     </div>
                                     <div class="ats-sub-score-bar-container">
-                                        <div class="ats-sub-score-bar ${getScoreBarClass(contentScore)}" style="width: ${contentScore}%"></div>
+                                        <div class="ats-sub-score-bar" style="width: 0%" aria-hidden="true"></div>
                                     </div>
                                 </div>
                                 
                                 <div class="ats-sub-score-item">
                                     <div class="ats-sub-score-header">
                                         <span class="ats-sub-score-title">Structure</span>
-                                        <span class="ats-sub-score-value">${structureScore}/100</span>
+                                        <span class="ats-sub-score-value">Not evaluated</span>
                                     </div>
                                     <div class="ats-sub-score-bar-container">
-                                        <div class="ats-sub-score-bar ${getScoreBarClass(structureScore)}" style="width: ${structureScore}%"></div>
+                                        <div class="ats-sub-score-bar" style="width: 0%" aria-hidden="true"></div>
                                     </div>
                                 </div>
                                 
                                 <div class="ats-sub-score-item">
                                     <div class="ats-sub-score-header">
                                         <span class="ats-sub-score-title">Skills</span>
-                                        <span class="ats-sub-score-value">${skillsScore}/100</span>
+                                        <span class="ats-sub-score-value">Not evaluated</span>
                                     </div>
                                     <div class="ats-sub-score-bar-container">
-                                        <div class="ats-sub-score-bar ${getScoreBarClass(skillsScore)}" style="width: ${skillsScore}%"></div>
+                                        <div class="ats-sub-score-bar" style="width: 0%" aria-hidden="true"></div>
                                     </div>
                                 </div>
                             </div>
