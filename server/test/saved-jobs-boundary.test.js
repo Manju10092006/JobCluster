@@ -22,8 +22,13 @@ test('actual saved-jobs router validates owner-scoped scalar identifiers, links 
   const token = id => jwt.sign({ id, name: 'Fixture' }, key, { expiresIn: '5m' });
   const owners = ['synthetic-owner-a', 'synthetic-owner-b'];
   const ownerHash = id => 'saved_jobs:v2:' + createHash('sha256').update(id).digest('hex');
-  const rows = [], queries = [], cache = new Map(), redisKeys = [], logs = [];
-  let writes = 0, fail = false, failInvalidate = false;
+  const rows = [], queries = [], redisKeys = [], logs = [];
+  const cache = new Map([
+    ['saved_jobs:' + owners[0], '[{"jobId":"legacy-stale"}]'],
+    [ownerHash(owners[0]), '[{"jobId":"v2-stale"}]'],
+  ]);
+  const originalCache = new Map(cache);
+  let writes = 0, fail = false;
   t.mock.method(console, 'error', (...args) => logs.push(args.join(' ')));
   const modelPath = require.resolve('../models/SavedJob');
   const redisPath = require.resolve('../middleware/redisSafe');
@@ -52,14 +57,17 @@ test('actual saved-jobs router validates owner-scoped scalar identifiers, links 
       queries.push(filter);
       assert.equal(typeof filter.userId, 'string');
       if (fail) throw new Error('private-fixture-sentinel');
-      return { sort: () => ({ select: async () => rows.filter(r => r.userId === filter.userId) }) };
+      return { read: preference => {
+        assert.equal(preference, 'primary');
+        return { sort: () => ({ select: async () => rows.filter(r => r.userId === filter.userId) }) };
+      } };
     }
   }
   require.cache[modelPath] = { exports: FixtureModel };
   require.cache[redisPath] = { exports: {
     redisGet: async k => { redisKeys.push(k); return cache.get(k) || null; },
-    redisSet: async (k, v, ttl) => { redisKeys.push(k); assert.equal(ttl, 86400); cache.set(k, v); return true; },
-    redisDel: async k => { redisKeys.push(k); if (failInvalidate) return false; cache.delete(k); return true; },
+    redisSet: async (k, v) => { redisKeys.push(k); cache.set(k, v); throw Error('synthetic Redis unavailable'); },
+    redisDel: async k => { redisKeys.push(k); throw Error('synthetic Redis unavailable'); },
   }};
   const app = express();
   app.use(express.json());
@@ -113,8 +121,7 @@ test('actual saved-jobs router validates owner-scoped scalar identifiers, links 
     assert.equal((await call('GET', undefined, token(owners[1]))).jobs.length, 1);
     const before = queries.length;
     assert.equal((await call('GET')).jobs.length, 2);
-    assert.equal(queries.length, before, 'owner-scoped cache replay');
-    cache.set(ownerHash(owners[0]), '{"unexpected":true}');
+    assert.equal(queries.length, before + 1, 'every list reads owner-scoped Mongo');
     assert.equal((await call('GET')).jobs.length, 2);
     await call('DELETE', { jobId: quoted }, token(owners[1]), 404);
     await call('DELETE', { jobId: quoted });
@@ -124,30 +131,25 @@ test('actual saved-jobs router validates owner-scoped scalar identifiers, links 
     assert.equal((await call('GET', undefined, token(owners[1]))).jobs.length, 1);
     assert.equal(rows.length, 1);
     assert.equal(rows[0].userId, owners[1]);
-    // The established fallback identifier is title|company|location. A
-    // failed best-effort cache invalidation must not lie about the committed
-    // owner-store write; stale disposable cache recovery remains separate.
-    failInvalidate = true;
+    // The legacy fallback remains exact; Redis may be unavailable and both
+    // historical cache namespaces contain stale data, none is consulted.
     const fallback = await call('POST', { job: normal });
     const fallbackId = 'Fixture Engineer|Fixture Co|Fixture City';
     assert.deepEqual(fallback, { success: true, saved: true, jobId: fallbackId });
     assert.ok(rows.some(r => r.userId === owners[0] && r.jobId === fallbackId));
-    assert.equal(cache.get(ownerHash(owners[0])), '[]', 'fixture models failed cache invalidation');
-    cache.delete(ownerHash(owners[0])); // model expiry or successful invalidation
-    failInvalidate = false;
     assert.equal((await call('GET')).jobs[0].jobId, fallbackId);
     await call('DELETE', { jobId: fallbackId });
     assert.equal((await call('GET', undefined, token(owners[1]))).jobs.length, 1);
-    assert.ok(redisKeys.every(k => [ownerHash(owners[0]), ownerHash(owners[1])].includes(k)));
-    assert.ok(redisKeys.every(k => !owners.some(id => k.includes(id))));
+    assert.deepEqual(redisKeys, []);
+    assert.deepEqual(cache, originalCache);
     fail = true;
-    cache.delete(ownerHash(owners[0]));
     const failure = await call('GET', undefined, undefined, 500);
     assert.deepEqual(failure, { success: false, error: 'Failed to fetch saved jobs' });
     const creation = await call('POST', { job: { ...normal, url } }, undefined, 500);
     assert.deepEqual(creation, { success: false, error: 'Failed to save job' });
     assert.equal(logs.some(message => message.includes('private-fixture-sentinel')), false);
     assert.equal(logs.some(message => owners.some(id => message.includes(id))), false);
+    assert.deepEqual(redisKeys, [], 'database errors do not fall back to cached data');
   } finally {
     if (previousModel) require.cache[modelPath] = previousModel;
     else delete require.cache[modelPath];

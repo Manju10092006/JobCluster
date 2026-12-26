@@ -3,9 +3,7 @@
  * Handles saving, unsaving, and fetching saved jobs for authenticated users.
  */
 
-const { createHash } = require('node:crypto');
 const SavedJob = require('../models/SavedJob');
-const { redisGet, redisSet, redisDel } = require('../middleware/redisSafe');
 
 const MAX_ID = 2048;
 const MAX_URL = 2048;
@@ -69,12 +67,6 @@ function jobInput(job) {
         jobType, applyLink: url, url, source: source || 'jooble' };
 }
 
-function cacheKey(userId) {
-    // Derived owner-specific disposable cache namespace; no raw owner in keys
-    // that shared Redis diagnostics might print. Mongo remains authoritative.
-    return 'saved_jobs:v2:' + createHash('sha256').update(userId).digest('hex');
-}
-
 function unauthorized(res) {
     return res.status(401).json({ success: false, error: 'User ID not found in token' });
 }
@@ -95,7 +87,6 @@ const saveJob = async (req, res) => {
         }
         const savedJob = new SavedJob({ userId, ...job, createdAt: new Date() });
         await savedJob.save();
-        await redisDel(cacheKey(userId));
         return res.json({ success: true, saved: true, jobId: savedJob.jobId });
     } catch (error) {
         if (error?.code === 11000) {
@@ -119,7 +110,6 @@ const unsaveJob = async (req, res) => {
         if (!deleted) {
             return res.status(404).json({ success: false, error: 'Saved job not found' });
         }
-        await redisDel(cacheKey(userId));
         return res.json({ success: true, saved: false, message: 'Job removed from saved jobs' });
     } catch {
         console.error('Saved job removal failed');
@@ -132,20 +122,13 @@ const getSavedJobs = async (req, res) => {
     try {
         const userId = ownerId(req);
         if (!userId) return unauthorized(res);
-        const key = cacheKey(userId);
-        const cachedData = await redisGet(key);
-        if (cachedData) {
-            try {
-                const parsed = JSON.parse(cachedData);
-                if (Array.isArray(parsed)) return res.json({ success: true, jobs: parsed });
-            } catch {
-                // The disposable cache is an optimization, not the owner store.
-            }
-        }
+        // Owner-scoped Mongo is authoritative. Neither legacy cache can
+        // safely bridge an invalidation failure or concurrent stale fill.
+        // Read from the primary, even if the connection URI prefers replicas.
         const savedJobs = await SavedJob.find({ userId })
+            .read('primary')
             .sort({ createdAt: -1 })
             .select('jobId title company location salary jobType url source createdAt');
-        await redisSet(key, JSON.stringify(savedJobs), 86400);
         return res.json({ success: true, jobs: savedJobs });
     } catch {
         console.error('Saved job read failed');
