@@ -1,0 +1,68 @@
+name: Dependency readiness contract
+
+on:
+  pull_request:
+    paths:
+      - 'server/app.js'
+      - 'server/server.js'
+      - 'server/package.json'
+      - 'server/package-lock.json'
+      - 'server/.env'
+      - 'server/middleware/**'
+      - 'server/utils/**'
+      - 'server/routes/**'
+      - 'server/test/dependency-readiness.test.js'
+      - 'server/test/dependency-readiness-driver-smoke.cjs'
+      - '.github/workflows/dependency-readiness.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'server/app.js'
+      - 'server/server.js'
+      - 'server/package.json'
+      - 'server/package-lock.json'
+      - 'server/.env'
+      - 'server/middleware/**'
+      - 'server/utils/**'
+      - 'server/routes/**'
+      - 'server/test/dependency-readiness.test.js'
+      - 'server/test/dependency-readiness-driver-smoke.cjs'
+      - '.github/workflows/dependency-readiness.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-readiness-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  startup-readiness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+          check-latest: false
+      - name: Install committed server dependencies
+        run: npm ci --prefix server --ignore-scripts --no-audit --no-fund
+      - name: Synthetic readiness and closed-loopback driver refusal
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The real entrypoint loads server/.env if present. Never let this
+          # review job consume a repository or runner configuration file.
+          if [[ -e server/.env || -L server/.env ]]; then
+            echo 'Fixture requires server/.env to be absent' >&2
+            exit 1
+          fi
+          unset MONGODB_URI REDIS_URL JWT_SECRET JOOBLE_API_KEY RABBITMQ_URL PORT NODE_ENV
+          node --test --test-concurrency=1 server/test/dependency-readiness.test.js server/test/dependency-readiness-driver-smoke.cjs
