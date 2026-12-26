@@ -1,0 +1,652 @@
+[
+  {
+    "id": "holdout-20261226-b-001",
+    "group": "holdout-20261226-b-edge-systems",
+    "text": "Embedded project — I implemented sensor polling in Rust and profiled startup with perf. Firmware flashing was handled by a lab partner.",
+    "spans": [
+      [
+        33,
+        47
+      ],
+      [
+        51,
+        55
+      ],
+      [
+        82,
+        86
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-002",
+    "group": "holdout-20261226-b-edge-systems",
+    "text": "Skills: Zephyr RTOS, C++, SPI, FreeRTOS. I am currently learning Verilog; no FPGA deployment yet.",
+    "spans": [
+      [
+        8,
+        19
+      ],
+      [
+        21,
+        24
+      ],
+      [
+        26,
+        29
+      ],
+      [
+        31,
+        39
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-003",
+    "group": "holdout-20261226-b-edge-systems",
+    "text": "Reduced wake-up time using bare-metal C and JTAG debugging.\nSupplier used MATLAB for simulation; I received only exported plots.",
+    "spans": [
+      [
+        27,
+        39
+      ],
+      [
+        44,
+        48
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-004",
+    "group": "holdout-20261226-b-storage-observability",
+    "text": "Built a retention dashboard with Prometheus, Grafana and ClickHouse; I wrote alert queries in PromQL.",
+    "spans": [
+      [
+        33,
+        43
+      ],
+      [
+        45,
+        52
+      ],
+      [
+        57,
+        67
+      ],
+      [
+        94,
+        100
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-005",
+    "group": "holdout-20261226-b-storage-observability",
+    "text": "Maintained backups using restic and Bash.\nNo Cassandra experience; the database team owns its cluster.",
+    "spans": [
+      [
+        25,
+        31
+      ],
+      [
+        36,
+        40
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-006",
+    "group": "holdout-20261226-b-storage-observability",
+    "text": "Skills: OpenTelemetry, distributed tracing, PostgreSQL performance tuning. The title on my rotation was Data Reliability Fellow.",
+    "spans": [
+      [
+        8,
+        21
+      ],
+      [
+        23,
+        42
+      ],
+      [
+        44,
+        73
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-007",
+    "group": "holdout-20261226-b-clinical-imaging",
+    "text": "Capstone: preprocessed phantom images with SimpleITK and NumPy; implemented a U-Net segmentation baseline.",
+    "spans": [
+      [
+        43,
+        52
+      ],
+      [
+        57,
+        62
+      ],
+      [
+        78,
+        83
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-008",
+    "group": "holdout-20261226-b-clinical-imaging",
+    "text": "Worked on a fictional clinic prototype using HL7 FHIR and SQLite. HIPAA was covered in an orientation, not implemented by me.",
+    "spans": [
+      [
+        45,
+        53
+      ],
+      [
+        58,
+        64
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-009",
+    "group": "holdout-20261226-b-clinical-imaging",
+    "text": "Peer poster described MONAI and DICOM workflows; I only formatted the slides. Seeking training in medical image analysis.",
+    "spans": []
+  },
+  {
+    "id": "holdout-20261226-b-010",
+    "group": "holdout-20261226-b-data-mesh",
+    "text": "Modeled parcel events using Apache Flink, Apache Iceberg and dbt. A teammate owned the Kubernetes manifests.",
+    "spans": [
+      [
+        28,
+        40
+      ],
+      [
+        42,
+        56
+      ],
+      [
+        61,
+        64
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-011",
+    "group": "holdout-20261226-b-data-mesh",
+    "text": "Skills: Apache Beam, CloudEvents, Avro, schema evolution. Attended a workshop about Snowflake but never used it.",
+    "spans": [
+      [
+        8,
+        19
+      ],
+      [
+        21,
+        32
+      ],
+      [
+        34,
+        38
+      ],
+      [
+        40,
+        56
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-012",
+    "group": "holdout-20261226-b-data-mesh",
+    "text": "Reconciled synthetic ledger exports with DuckDB and SQL; wrote property-based tests using Hypothesis.",
+    "spans": [
+      [
+        41,
+        47
+      ],
+      [
+        52,
+        55
+      ],
+      [
+        63,
+        83
+      ],
+      [
+        90,
+        100
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-013",
+    "group": "holdout-20261226-b-web-accessibility",
+    "text": "Implemented keyboard navigation with SvelteKit and TypeScript; audited focus order using axe-core.",
+    "spans": [
+      [
+        12,
+        31
+      ],
+      [
+        37,
+        46
+      ],
+      [
+        51,
+        61
+      ],
+      [
+        89,
+        97
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-014",
+    "group": "holdout-20261226-b-web-accessibility",
+    "text": "Built a form in React Hook Form with Zod validation. I have not worked with Angular.",
+    "spans": [
+      [
+        16,
+        31
+      ],
+      [
+        37,
+        40
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-015",
+    "group": "holdout-20261226-b-web-accessibility",
+    "text": "At Go Design Studio (fictional), I prepared wireframes in Penpot and tested contrast with WCAG 2.2 checks; React was the engineering team's stack.",
+    "spans": [
+      [
+        58,
+        64
+      ],
+      [
+        90,
+        98
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-016",
+    "group": "holdout-20261226-b-radio-telemetry",
+    "text": "Project — captured signals using GNU Radio, plotted spectra in SciPy, and wrote a small Python decoder.",
+    "spans": [
+      [
+        33,
+        42
+      ],
+      [
+        63,
+        68
+      ],
+      [
+        88,
+        94
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-017",
+    "group": "holdout-20261226-b-radio-telemetry",
+    "text": "Skills: LoRaWAN, MQTT, KiCad. Interested in learning antenna array beamforming; no workshop completed.",
+    "spans": [
+      [
+        8,
+        15
+      ],
+      [
+        17,
+        21
+      ],
+      [
+        23,
+        28
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-018",
+    "group": "holdout-20261226-b-radio-telemetry",
+    "text": "Configured a test receiver with SDR++; partner documented LabVIEW procedures. My own analysis used JupyterLab.",
+    "spans": [
+      [
+        32,
+        37
+      ],
+      [
+        99,
+        109
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-019",
+    "group": "holdout-20261226-b-geospatial",
+    "text": "Computed walking-route matrices with PostGIS and pgRouting; displayed synthetic map tiles using MapLibre GL JS.",
+    "spans": [
+      [
+        37,
+        44
+      ],
+      [
+        49,
+        58
+      ],
+      [
+        96,
+        110
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-020",
+    "group": "holdout-20261226-b-geospatial",
+    "text": "Digitized mock field boundaries in QGIS and automated geometry cleanup with GeoPandas. Not yet familiar with ArcGIS Pro.",
+    "spans": [
+      [
+        35,
+        39
+      ],
+      [
+        76,
+        85
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-021",
+    "group": "holdout-20261226-b-geospatial",
+    "text": "GIS technician project: scripted coordinate transformations using PROJ and GDAL. A firm called Raster Partners (fictional) sponsored the course.",
+    "spans": [
+      [
+        33,
+        59
+      ],
+      [
+        66,
+        70
+      ],
+      [
+        75,
+        79
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-022",
+    "group": "holdout-20261226-b-language-engineering",
+    "text": "Implemented text normalization in spaCy, sentence segmentation in Stanza, and evaluated token boundaries with pytest.",
+    "spans": [
+      [
+        12,
+        30
+      ],
+      [
+        34,
+        39
+      ],
+      [
+        41,
+        62
+      ],
+      [
+        66,
+        72
+      ],
+      [
+        110,
+        116
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-023",
+    "group": "holdout-20261226-b-language-engineering",
+    "text": "Skills: regular expressions, finite-state transducers, Hugging Face Tokenizers. I read about BERT but have not implemented it.",
+    "spans": [
+      [
+        8,
+        27
+      ],
+      [
+        29,
+        53
+      ],
+      [
+        55,
+        78
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-024",
+    "group": "holdout-20261226-b-language-engineering",
+    "text": "Annotated bilingual synthetic notices and trained a fastText classifier. SentencePiece was used by the downstream partner, not by me.",
+    "spans": [
+      [
+        52,
+        60
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-025",
+    "group": "holdout-20261226-b-graphics-media",
+    "text": "Created procedural terrain with Blender and Geometry Nodes; wrote export utilities in Python.",
+    "spans": [
+      [
+        32,
+        39
+      ],
+      [
+        44,
+        58
+      ],
+      [
+        86,
+        92
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-026",
+    "group": "holdout-20261226-b-graphics-media",
+    "text": "Skills: WebGPU, WGSL, Vulkan, RenderDoc. Unity certification is planned, not earned.",
+    "spans": [
+      [
+        8,
+        14
+      ],
+      [
+        16,
+        20
+      ],
+      [
+        22,
+        28
+      ],
+      [
+        30,
+        39
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-027",
+    "group": "holdout-20261226-b-graphics-media",
+    "text": "Produced a small caption renderer using FFmpeg and Cairo. Colleague handled Unreal Engine 5 scenes; I did not touch that project.",
+    "spans": [
+      [
+        40,
+        46
+      ],
+      [
+        51,
+        56
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-028",
+    "group": "holdout-20261226-b-identity-release",
+    "text": "Implemented OIDC login in a sandbox with Keycloak; validated token claims using JOSE and tested routes with Supertest.",
+    "spans": [
+      [
+        12,
+        16
+      ],
+      [
+        41,
+        49
+      ],
+      [
+        80,
+        84
+      ],
+      [
+        108,
+        117
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-029",
+    "group": "holdout-20261226-b-identity-release",
+    "text": "Configured policy checks using Open Policy Agent and Rego; ran dependency scans with Trivy. Not responsible for Vault.",
+    "spans": [
+      [
+        31,
+        48
+      ],
+      [
+        53,
+        57
+      ],
+      [
+        85,
+        90
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-030",
+    "group": "holdout-20261226-b-identity-release",
+    "text": "Release volunteer: migrated manifests with Kustomize and tested rollout behavior in kind.\nThe release note mentions Docker Swarm as an alternative, not a tool I used.",
+    "spans": [
+      [
+        43,
+        52
+      ],
+      [
+        84,
+        88
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-031",
+    "group": "holdout-20261226-b-scientific-computing",
+    "text": "Fit a toy reaction model using Julia and DifferentialEquations.jl; verified results with Monte Carlo simulation.",
+    "spans": [
+      [
+        31,
+        36
+      ],
+      [
+        41,
+        65
+      ],
+      [
+        89,
+        111
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-032",
+    "group": "holdout-20261226-b-scientific-computing",
+    "text": "Built a numerical notebook in Wolfram Mathematica, exported results with LaTeX. Aspiring to learn CUDA.",
+    "spans": [
+      [
+        30,
+        49
+      ],
+      [
+        73,
+        78
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-033",
+    "group": "holdout-20261226-b-scientific-computing",
+    "text": "Compared sparse solvers using PETSc and OpenMP; a supervisor ran MPI benchmarks independently.",
+    "spans": [
+      [
+        9,
+        23
+      ],
+      [
+        30,
+        35
+      ],
+      [
+        40,
+        46
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-034",
+    "group": "holdout-20261226-b-quality-operations",
+    "text": "Test engineer rotation: wrote browser checks in Playwright and performed contract testing with Pact.",
+    "spans": [
+      [
+        48,
+        58
+      ],
+      [
+        73,
+        89
+      ],
+      [
+        95,
+        99
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-035",
+    "group": "holdout-20261226-b-quality-operations",
+    "text": "Skills: k6, Apache JMeter, WireMock, chaos engineering. I shadowed an incident involving PagerDuty; I did not operate it.",
+    "spans": [
+      [
+        8,
+        10
+      ],
+      [
+        12,
+        25
+      ],
+      [
+        27,
+        35
+      ],
+      [
+        37,
+        54
+      ]
+    ]
+  },
+  {
+    "id": "holdout-20261226-b-036",
+    "group": "holdout-20261226-b-quality-operations",
+    "text": "Staffing coordinator: arranged shifts and wrote meeting notes. Go ahead was our stand-up catchphrase; R was a route code. No coding work claimed.",
+    "spans": []
+  }
+]

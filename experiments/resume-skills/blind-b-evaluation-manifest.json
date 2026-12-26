@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "kind": "synthetic",
+  "blind_annotation": true,
+  "sealed_before_inference": true,
+  "review_reference": "Fictional synthetic holdout B, two separate AI annotations and third separate AI adjudication; see blind-b-adjudication-manifest.json and blind-b-adjudication-report.json. No human or real résumé validation.",
+  "sha256": {
+    "historical": "312c6fdb9e0ec4d2c9945ec83eab971799bbfe8ed1a9552fc5a1ea89b69c2d53",
+    "new_examples": "550bc8463032fa2b2477be56c6f07d5fcaf25ef74c0ee67daf14a5df40e50ca0",
+    "skill_model": "9be77c47c6e8bd1a7be34740a199fb75b2b8abf7bf51b60acd2ef5dc05eaa94e",
+    "context_model": "e8a9774531aadbffc4cad1de16568c11ca3ee78537c75fee560efddf2e4569fd",
+    "evaluator": "b74ddda3eeeb09c6e7aa395b471e99057659fd5ddb98fe97a3b0645d7c30c2e2",
+    "text": "3b75a49671422e23838bac2211c1a7e0ae1bec7ba171639a43c1a22e26316136",
+    "reviewer_a": "99f563f9326f34b3302ea5b88dcfe37fc2b0125304689a167da58bac63c9211f",
+    "reviewer_b": "a2d5622430d6ce6e53c4eec05f7562b8e36afc6f35d4ca17ba80b87ebe4ac6a9",
+    "gold": "44c3f06dd6b3ba9ea0a0678d5d848b2a913dde3d5df99d695159df9c3119ec51",
+    "adjudication_manifest": "180be43bd668a86f3c576c5f5201908fd8aedb7f33228d6ef083f88e44874a34"
+  },
+  "artifacts": {
+    "original_baseline": "da0a9aa7976433d9f2ebe3aa620c00b2cee9b6fcfce3c7c1010f945a3c2ecc7d",
+    "retrained_token_baseline": "fbc814123bbc3e66e26a1a109f536e5b7e03db368965a35e7162f2552d2a0571",
+    "context_bio_candidate": "339908a869c3c70a76a40fea1fa750282fbc8818af40c27a752bbe22e29a11d2"
+  }
+}

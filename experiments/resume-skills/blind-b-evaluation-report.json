@@ -1,0 +1,844 @@
+{
+  "adjudication_manifest_sha256": "180be43bd668a86f3c576c5f5201908fd8aedb7f33228d6ef083f88e44874a34",
+  "artifact_sha256": {
+    "context_bio_candidate": "339908a869c3c70a76a40fea1fa750282fbc8818af40c27a752bbe22e29a11d2",
+    "original_baseline": "da0a9aa7976433d9f2ebe3aa620c00b2cee9b6fcfce3c7c1010f945a3c2ecc7d",
+    "retrained_token_baseline": "fbc814123bbc3e66e26a1a109f536e5b7e03db368965a35e7162f2552d2a0571"
+  },
+  "documents": 36,
+  "kind": "fictional_synthetic_blind_evaluation_only",
+  "limitations": "Fictional synthetic evaluation only. Normalized exact document and source-group checks against pinned historical and context examples; not a near-duplicate/source-rights or real applicant study. Name scoring is per-document NFKC casefold/whitespace-normalized surface sets, not alias resolution. Declared blind/seal chronology and adjudication independence are not independently authenticated by hashes.",
+  "manifest_sha256": "192a755cc8c9f38d92223153d4adb4f2b1a3e4abbcb3b21d667c4c845fa69a97",
+  "models": {
+    "context_bio_candidate": {
+      "documents": 36,
+      "exact": {
+        "f1": 0.5135,
+        "fn": 62,
+        "fp": 10,
+        "precision": 0.7917,
+        "recall": 0.38,
+        "tp": 38
+      },
+      "groups": {
+        "holdout-20261226-b-clinical-imaging": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.75,
+            "fn": 2,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.6,
+            "tp": 3
+          },
+          "names": {
+            "f1": 0.75,
+            "fn": 2,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.6,
+            "tp": 3
+          }
+        },
+        "holdout-20261226-b-data-mesh": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.4286,
+            "fn": 8,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.2727,
+            "tp": 3
+          },
+          "names": {
+            "f1": 0.4286,
+            "fn": 8,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.2727,
+            "tp": 3
+          }
+        },
+        "holdout-20261226-b-edge-systems": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.3333,
+            "fn": 7,
+            "fp": 1,
+            "precision": 0.6667,
+            "recall": 0.2222,
+            "tp": 2
+          },
+          "names": {
+            "f1": 0.3333,
+            "fn": 7,
+            "fp": 1,
+            "precision": 0.6667,
+            "recall": 0.2222,
+            "tp": 2
+          }
+        },
+        "holdout-20261226-b-geospatial": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.4615,
+            "fn": 5,
+            "fp": 2,
+            "precision": 0.6,
+            "recall": 0.375,
+            "tp": 3
+          },
+          "names": {
+            "f1": 0.4615,
+            "fn": 5,
+            "fp": 2,
+            "precision": 0.6,
+            "recall": 0.375,
+            "tp": 3
+          }
+        },
+        "holdout-20261226-b-graphics-media": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.7143,
+            "fn": 4,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.5556,
+            "tp": 5
+          },
+          "names": {
+            "f1": 0.7143,
+            "fn": 4,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.5556,
+            "tp": 5
+          }
+        },
+        "holdout-20261226-b-identity-release": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.4615,
+            "fn": 6,
+            "fp": 1,
+            "precision": 0.75,
+            "recall": 0.3333,
+            "tp": 3
+          },
+          "names": {
+            "f1": 0.4615,
+            "fn": 6,
+            "fp": 1,
+            "precision": 0.75,
+            "recall": 0.3333,
+            "tp": 3
+          }
+        },
+        "holdout-20261226-b-language-engineering": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.3636,
+            "fn": 7,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.2222,
+            "tp": 2
+          },
+          "names": {
+            "f1": 0.3636,
+            "fn": 7,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.2222,
+            "tp": 2
+          }
+        },
+        "holdout-20261226-b-quality-operations": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.5,
+            "fn": 4,
+            "fp": 2,
+            "precision": 0.6,
+            "recall": 0.4286,
+            "tp": 3
+          },
+          "names": {
+            "f1": 0.5,
+            "fn": 4,
+            "fp": 2,
+            "precision": 0.6,
+            "recall": 0.4286,
+            "tp": 3
+          }
+        },
+        "holdout-20261226-b-radio-telemetry": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.5455,
+            "fn": 5,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.375,
+            "tp": 3
+          },
+          "names": {
+            "f1": 0.5455,
+            "fn": 5,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.375,
+            "tp": 3
+          }
+        },
+        "holdout-20261226-b-scientific-computing": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.6154,
+            "fn": 4,
+            "fp": 1,
+            "precision": 0.8,
+            "recall": 0.5,
+            "tp": 4
+          },
+          "names": {
+            "f1": 0.6154,
+            "fn": 4,
+            "fp": 1,
+            "precision": 0.8,
+            "recall": 0.5,
+            "tp": 4
+          }
+        },
+        "holdout-20261226-b-storage-observability": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.625,
+            "fn": 4,
+            "fp": 2,
+            "precision": 0.7143,
+            "recall": 0.5556,
+            "tp": 5
+          },
+          "names": {
+            "f1": 0.625,
+            "fn": 4,
+            "fp": 2,
+            "precision": 0.7143,
+            "recall": 0.5556,
+            "tp": 5
+          }
+        },
+        "holdout-20261226-b-web-accessibility": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.3636,
+            "fn": 6,
+            "fp": 1,
+            "precision": 0.6667,
+            "recall": 0.25,
+            "tp": 2
+          },
+          "names": {
+            "f1": 0.3636,
+            "fn": 6,
+            "fp": 1,
+            "precision": 0.6667,
+            "recall": 0.25,
+            "tp": 2
+          }
+        }
+      },
+      "names": {
+        "f1": 0.5135,
+        "fn": 62,
+        "fp": 10,
+        "precision": 0.7917,
+        "recall": 0.38,
+        "tp": 38
+      },
+      "negative_documents": {
+        "documents": 2,
+        "documents_with_fp": 1,
+        "name_fp": 1,
+        "rows": [
+          {
+            "id": "holdout-20261226-b-009",
+            "name_fp": 0,
+            "span_fp": 0
+          },
+          {
+            "id": "holdout-20261226-b-036",
+            "name_fp": 1,
+            "span_fp": 1
+          }
+        ],
+        "span_fp": 1
+      }
+    },
+    "original_baseline": {
+      "documents": 36,
+      "exact": {
+        "f1": 0.5662,
+        "fn": 38,
+        "fp": 57,
+        "precision": 0.521,
+        "recall": 0.62,
+        "tp": 62
+      },
+      "groups": {
+        "holdout-20261226-b-clinical-imaging": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.5,
+            "fn": 2,
+            "fp": 4,
+            "precision": 0.4286,
+            "recall": 0.6,
+            "tp": 3
+          },
+          "names": {
+            "f1": 0.5,
+            "fn": 2,
+            "fp": 4,
+            "precision": 0.4286,
+            "recall": 0.6,
+            "tp": 3
+          }
+        },
+        "holdout-20261226-b-data-mesh": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.4348,
+            "fn": 6,
+            "fp": 7,
+            "precision": 0.4167,
+            "recall": 0.4545,
+            "tp": 5
+          },
+          "names": {
+            "f1": 0.4545,
+            "fn": 6,
+            "fp": 6,
+            "precision": 0.4545,
+            "recall": 0.4545,
+            "tp": 5
+          }
+        },
+        "holdout-20261226-b-edge-systems": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.5,
+            "fn": 4,
+            "fp": 6,
+            "precision": 0.4545,
+            "recall": 0.5556,
+            "tp": 5
+          },
+          "names": {
+            "f1": 0.5,
+            "fn": 4,
+            "fp": 6,
+            "precision": 0.4545,
+            "recall": 0.5556,
+            "tp": 5
+          }
+        },
+        "holdout-20261226-b-geospatial": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.6,
+            "fn": 2,
+            "fp": 6,
+            "precision": 0.5,
+            "recall": 0.75,
+            "tp": 6
+          },
+          "names": {
+            "f1": 0.6,
+            "fn": 2,
+            "fp": 6,
+            "precision": 0.5,
+            "recall": 0.75,
+            "tp": 6
+          }
+        },
+        "holdout-20261226-b-graphics-media": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.9,
+            "fn": 0,
+            "fp": 2,
+            "precision": 0.8182,
+            "recall": 1.0,
+            "tp": 9
+          },
+          "names": {
+            "f1": 0.9,
+            "fn": 0,
+            "fp": 2,
+            "precision": 0.8182,
+            "recall": 1.0,
+            "tp": 9
+          }
+        },
+        "holdout-20261226-b-identity-release": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.5714,
+            "fn": 3,
+            "fp": 6,
+            "precision": 0.5,
+            "recall": 0.6667,
+            "tp": 6
+          },
+          "names": {
+            "f1": 0.5714,
+            "fn": 3,
+            "fp": 6,
+            "precision": 0.5,
+            "recall": 0.6667,
+            "tp": 6
+          }
+        },
+        "holdout-20261226-b-language-engineering": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.2667,
+            "fn": 7,
+            "fp": 4,
+            "precision": 0.3333,
+            "recall": 0.2222,
+            "tp": 2
+          },
+          "names": {
+            "f1": 0.2667,
+            "fn": 7,
+            "fp": 4,
+            "precision": 0.3333,
+            "recall": 0.2222,
+            "tp": 2
+          }
+        },
+        "holdout-20261226-b-quality-operations": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.5333,
+            "fn": 3,
+            "fp": 4,
+            "precision": 0.5,
+            "recall": 0.5714,
+            "tp": 4
+          },
+          "names": {
+            "f1": 0.5333,
+            "fn": 3,
+            "fp": 4,
+            "precision": 0.5,
+            "recall": 0.5714,
+            "tp": 4
+          }
+        },
+        "holdout-20261226-b-radio-telemetry": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.75,
+            "fn": 2,
+            "fp": 2,
+            "precision": 0.75,
+            "recall": 0.75,
+            "tp": 6
+          },
+          "names": {
+            "f1": 0.75,
+            "fn": 2,
+            "fp": 2,
+            "precision": 0.75,
+            "recall": 0.75,
+            "tp": 6
+          }
+        },
+        "holdout-20261226-b-scientific-computing": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.5882,
+            "fn": 3,
+            "fp": 4,
+            "precision": 0.5556,
+            "recall": 0.625,
+            "tp": 5
+          },
+          "names": {
+            "f1": 0.5882,
+            "fn": 3,
+            "fp": 4,
+            "precision": 0.5556,
+            "recall": 0.625,
+            "tp": 5
+          }
+        },
+        "holdout-20261226-b-storage-observability": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.6316,
+            "fn": 3,
+            "fp": 4,
+            "precision": 0.6,
+            "recall": 0.6667,
+            "tp": 6
+          },
+          "names": {
+            "f1": 0.6316,
+            "fn": 3,
+            "fp": 4,
+            "precision": 0.6,
+            "recall": 0.6667,
+            "tp": 6
+          }
+        },
+        "holdout-20261226-b-web-accessibility": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.4762,
+            "fn": 3,
+            "fp": 8,
+            "precision": 0.3846,
+            "recall": 0.625,
+            "tp": 5
+          },
+          "names": {
+            "f1": 0.4762,
+            "fn": 3,
+            "fp": 8,
+            "precision": 0.3846,
+            "recall": 0.625,
+            "tp": 5
+          }
+        }
+      },
+      "names": {
+        "f1": 0.5688,
+        "fn": 38,
+        "fp": 56,
+        "precision": 0.5254,
+        "recall": 0.62,
+        "tp": 62
+      },
+      "negative_documents": {
+        "documents": 2,
+        "documents_with_fp": 2,
+        "name_fp": 3,
+        "rows": [
+          {
+            "id": "holdout-20261226-b-009",
+            "name_fp": 2,
+            "span_fp": 2
+          },
+          {
+            "id": "holdout-20261226-b-036",
+            "name_fp": 1,
+            "span_fp": 1
+          }
+        ],
+        "span_fp": 3
+      }
+    },
+    "retrained_token_baseline": {
+      "documents": 36,
+      "exact": {
+        "f1": 0.6369,
+        "fn": 43,
+        "fp": 22,
+        "precision": 0.7215,
+        "recall": 0.57,
+        "tp": 57
+      },
+      "groups": {
+        "holdout-20261226-b-clinical-imaging": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.8889,
+            "fn": 1,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.8,
+            "tp": 4
+          },
+          "names": {
+            "f1": 0.8889,
+            "fn": 1,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.8,
+            "tp": 4
+          }
+        },
+        "holdout-20261226-b-data-mesh": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.8,
+            "fn": 3,
+            "fp": 1,
+            "precision": 0.8889,
+            "recall": 0.7273,
+            "tp": 8
+          },
+          "names": {
+            "f1": 0.8,
+            "fn": 3,
+            "fp": 1,
+            "precision": 0.8889,
+            "recall": 0.7273,
+            "tp": 8
+          }
+        },
+        "holdout-20261226-b-edge-systems": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.5882,
+            "fn": 4,
+            "fp": 3,
+            "precision": 0.625,
+            "recall": 0.5556,
+            "tp": 5
+          },
+          "names": {
+            "f1": 0.5882,
+            "fn": 4,
+            "fp": 3,
+            "precision": 0.625,
+            "recall": 0.5556,
+            "tp": 5
+          }
+        },
+        "holdout-20261226-b-geospatial": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.6667,
+            "fn": 3,
+            "fp": 2,
+            "precision": 0.7143,
+            "recall": 0.625,
+            "tp": 5
+          },
+          "names": {
+            "f1": 0.6667,
+            "fn": 3,
+            "fp": 2,
+            "precision": 0.7143,
+            "recall": 0.625,
+            "tp": 5
+          }
+        },
+        "holdout-20261226-b-graphics-media": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.9412,
+            "fn": 1,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.8889,
+            "tp": 8
+          },
+          "names": {
+            "f1": 0.9412,
+            "fn": 1,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.8889,
+            "tp": 8
+          }
+        },
+        "holdout-20261226-b-identity-release": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.4706,
+            "fn": 5,
+            "fp": 4,
+            "precision": 0.5,
+            "recall": 0.4444,
+            "tp": 4
+          },
+          "names": {
+            "f1": 0.4706,
+            "fn": 5,
+            "fp": 4,
+            "precision": 0.5,
+            "recall": 0.4444,
+            "tp": 4
+          }
+        },
+        "holdout-20261226-b-language-engineering": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.3077,
+            "fn": 7,
+            "fp": 2,
+            "precision": 0.5,
+            "recall": 0.2222,
+            "tp": 2
+          },
+          "names": {
+            "f1": 0.3077,
+            "fn": 7,
+            "fp": 2,
+            "precision": 0.5,
+            "recall": 0.2222,
+            "tp": 2
+          }
+        },
+        "holdout-20261226-b-quality-operations": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.6667,
+            "fn": 3,
+            "fp": 1,
+            "precision": 0.8,
+            "recall": 0.5714,
+            "tp": 4
+          },
+          "names": {
+            "f1": 0.6667,
+            "fn": 3,
+            "fp": 1,
+            "precision": 0.8,
+            "recall": 0.5714,
+            "tp": 4
+          }
+        },
+        "holdout-20261226-b-radio-telemetry": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.8571,
+            "fn": 2,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "tp": 6
+          },
+          "names": {
+            "f1": 0.8571,
+            "fn": 2,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "tp": 6
+          }
+        },
+        "holdout-20261226-b-scientific-computing": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.3333,
+            "fn": 6,
+            "fp": 2,
+            "precision": 0.5,
+            "recall": 0.25,
+            "tp": 2
+          },
+          "names": {
+            "f1": 0.3333,
+            "fn": 6,
+            "fp": 2,
+            "precision": 0.5,
+            "recall": 0.25,
+            "tp": 2
+          }
+        },
+        "holdout-20261226-b-storage-observability": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.5,
+            "fn": 5,
+            "fp": 3,
+            "precision": 0.5714,
+            "recall": 0.4444,
+            "tp": 4
+          },
+          "names": {
+            "f1": 0.5,
+            "fn": 5,
+            "fp": 3,
+            "precision": 0.5714,
+            "recall": 0.4444,
+            "tp": 4
+          }
+        },
+        "holdout-20261226-b-web-accessibility": {
+          "documents": 3,
+          "exact": {
+            "f1": 0.5882,
+            "fn": 3,
+            "fp": 4,
+            "precision": 0.5556,
+            "recall": 0.625,
+            "tp": 5
+          },
+          "names": {
+            "f1": 0.5882,
+            "fn": 3,
+            "fp": 4,
+            "precision": 0.5556,
+            "recall": 0.625,
+            "tp": 5
+          }
+        }
+      },
+      "names": {
+        "f1": 0.6369,
+        "fn": 43,
+        "fp": 22,
+        "precision": 0.7215,
+        "recall": 0.57,
+        "tp": 57
+      },
+      "negative_documents": {
+        "documents": 2,
+        "documents_with_fp": 1,
+        "name_fp": 1,
+        "rows": [
+          {
+            "id": "holdout-20261226-b-009",
+            "name_fp": 0,
+            "span_fp": 0
+          },
+          {
+            "id": "holdout-20261226-b-036",
+            "name_fp": 1,
+            "span_fp": 1
+          }
+        ],
+        "span_fp": 1
+      }
+    }
+  },
+  "pre_adjudication": {
+    "adjudicated_spans": 100,
+    "exact_spans": {
+      "f1": 0.9485,
+      "fn": 2,
+      "fp": 8,
+      "precision": 0.92,
+      "recall": 0.9787,
+      "tp": 92
+    },
+    "exactly_equal_documents": 30,
+    "orientation": "reviewer_a_reference_reviewer_b_prediction_not_accuracy",
+    "reviewer_a_spans": 94,
+    "reviewer_b_spans": 100
+  },
+  "production_release_authorized": false,
+  "sha256": {
+    "adjudication_manifest": "180be43bd668a86f3c576c5f5201908fd8aedb7f33228d6ef083f88e44874a34",
+    "context_model": "e8a9774531aadbffc4cad1de16568c11ca3ee78537c75fee560efddf2e4569fd",
+    "evaluator": "b74ddda3eeeb09c6e7aa395b471e99057659fd5ddb98fe97a3b0645d7c30c2e2",
+    "gold": "44c3f06dd6b3ba9ea0a0678d5d848b2a913dde3d5df99d695159df9c3119ec51",
+    "historical": "312c6fdb9e0ec4d2c9945ec83eab971799bbfe8ed1a9552fc5a1ea89b69c2d53",
+    "new_examples": "550bc8463032fa2b2477be56c6f07d5fcaf25ef74c0ee67daf14a5df40e50ca0",
+    "reviewer_a": "99f563f9326f34b3302ea5b88dcfe37fc2b0125304689a167da58bac63c9211f",
+    "reviewer_b": "a2d5622430d6ce6e53c4eec05f7562b8e36afc6f35d4ca17ba80b87ebe4ac6a9",
+    "skill_model": "9be77c47c6e8bd1a7be34740a199fb75b2b8abf7bf51b60acd2ef5dc05eaa94e",
+    "text": "3b75a49671422e23838bac2211c1a7e0ae1bec7ba171639a43c1a22e26316136"
+  },
+  "template_groups": 12
+}
