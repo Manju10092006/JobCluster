@@ -2,7 +2,7 @@
 
 Job discovery and résumé intelligence for early-career applicants. Search and filter provider listings, keep track of opportunities, and obtain explainable résumé feedback. The existing frontend is preserved.
 
-**Release status (26 December 2026):** the frontend job-result reliability change in [PR #9](https://github.com/Manju10092006/JobCluster/pull/9) was reported live. Full production Google sign-in, résumé upload/history, provider search and backend ownership are not verified. This repository is an actively improved portfolio project, not a certified production-ready service. Do not submit real résumés or credentials to an unverified environment.
+**Release status (26 December 2026):** the existing frontend visual identity is preserved. [PR #9](https://github.com/Manju10092006/JobCluster/pull/9) improves frontend request handling, and [PR #19](https://github.com/Manju10092006/JobCluster/pull/19) corrects résumé-score and saved-job presentation; both are merged and the frontend asset was verified on Vercel. Hosted end-to-end workflows are not verified. The main jobs API has failed dependency DNS/readiness checks; see the [operational runbook](docs/OPERATIONS.md). Do not submit real résumés or credentials to an unverified environment. This is an actively developed portfolio project, not a certified production-ready service.
 
 ## Architecture
 
@@ -24,6 +24,7 @@ Use a clean checkout. Install locked dependencies only in an isolated developmen
 ```bash
 git clone https://github.com/Manju10092006/JobCluster.git
 cd JobCluster
+node --test tests/resume-score-truth.test.cjs
 npm ci --ignore-scripts --prefix resume-server
 python -m unittest discover -s experiments/resume-skills
 ```
@@ -43,8 +44,22 @@ For the frontend, use a loopback static server with synthetic intercepted reques
 | [PR #12: frozen synthetic challenge](https://github.com/Manju10092006/JobCluster/pull/12) | Draft; 30 fictional snippets, learned exact span F1 57.93%; four file-backed tests. |
 | [PR #13: training comparison](https://github.com/Manju10092006/JobCluster/pull/13) | Draft; eight tests, deterministic artifacts, synthetic development comparison. |
 | [PR #14: second blind synthetic holdout](https://github.com/Manju10092006/JobCluster/pull/14) | Draft; 36 fictional snippets, two AI reviewers + third AI adjudication, eight tests. Retrained token candidate F1 63.69% vs original 56.62%; misses and false positives remain. Not human-reviewed real résumés. |
+| [PR #19: truthful dashboard results](https://github.com/Manju10092006/JobCluster/pull/19) | Merged; actual deployed dashboard asset checked against the Git blob; original UI styling preserved. |
+| [PR #25: offline CI](https://github.com/Manju10092006/JobCluster/pull/25) | Merged; hosted GitHub Actions runs passed the Node contract and isolated synthetic browser checks. |
+| [PR #27: dependency DNS diagnosis](https://github.com/Manju10092006/JobCluster/pull/27) · [PR #28: restore drill](https://github.com/Manju10092006/JobCluster/pull/28) | Merged operational documentation and fixture-only tooling; two separate disposable MongoDB backup/restore runs restored all six documents and indexes with owner-query checks. Not a production backup or recovery-time result. |
+| [PR #16: local NLP upload staging](https://github.com/Manju10092006/JobCluster/pull/16) | Draft; generated TXT, PDF and DOCX through a local HTTP and supervised token-tagger path; no external LLM API. Not connected to production. |
+| [PR #23](https://github.com/Manju10092006/JobCluster/pull/23) · [PR #24: backpressure experiments](https://github.com/Manju10092006/JobCluster/pull/24) | Drafts; synthetic concurrent burst experiments exposed overload. Sequential retry recovery is not a 100-user production capacity claim. |
+| [PR #5: multipart upload security](https://github.com/Manju10092006/JobCluster/pull/5) · [PR #20: save ownership](https://github.com/Manju10092006/JobCluster/pull/20) · [PR #29: dependency readiness](https://github.com/Manju10092006/JobCluster/pull/29) | Drafts; dependency upgrade, owner-scoped queries, and fail-closed startup/readiness tested locally and in hosted CI. Not deployed. |
+| [PR #21](https://github.com/Manju10092006/JobCluster/pull/21) · [PR #22](https://github.com/Manju10092006/JobCluster/pull/22) · [PR #26: email authentication staging](https://github.com/Manju10092006/JobCluster/pull/26) | Drafts; encrypted outbox, durable verification identity, bounded delivery worker and loopback HTTP tests; no real delivery, production session issuance or accounts verified. |
+| [PR #30: semantic-ranking negative benchmark](https://github.com/Manju10092006/JobCluster/pull/30) | Draft; pinned offline MiniLM model, eight synthetic ranking groups and 40 fictional jobs; poor first-result precision, so no release or market relevance claim. |
 
-These branches are not production features until merged, deployed and independently verified. The immediate release priorities are real authentication, private uploads and history, safe parser integration, dependency/security remediation, and recovery/load verification, not adding distributed infrastructure without measured need.
+### Recovery and release evidence
+
+- [Fixture-only MongoDB backup and restore drill](docs/engineering/mongodb-restore-drill.md): official tools, isolated Windows processes and integrity checks. Never use the fixture's unauthenticated settings on a production server.
+- [Offline regression workflow](.github/workflows/offline-regressions.yml): read-only GitHub Actions checkout and synthetic browser routes; no real applicant credentials or external APIs.
+- [Operations and deployment](docs/OPERATIONS.md): service ownership, secrets, dependency DNS, backup and recovery actions, and production acceptance gates.
+
+The draft branches are not production features until merged, deployed and independently verified. The immediate release priorities are real authentication, private uploads and history, safe parser integration, dependency/security remediation, and recovery/load verification, not adding distributed infrastructure without measured need.
 
 ## Contributors
 
