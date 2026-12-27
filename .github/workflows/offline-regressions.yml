@@ -29,7 +29,7 @@ jobs:
           package-manager-cache: false
           check-latest: false
       - name: Offline contract
-        run: node --test tests/resume-score-truth.test.cjs
+        run: node --test tests/resume-score-truth.test.cjs tests/job-search-deadline.test.cjs
       - name: Synthetic browser fixtures
         shell: bash
         run: bash tests/ci-offline-browser.sh

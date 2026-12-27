@@ -15,6 +15,8 @@ let jooblePage = 1; // Current page for Jooble API
 let isLoading = false;
 let pendingSearch = null; // Only identical in-flight searches are deduplicated.
 let searchGeneration = 0; // Every fresh search supersedes older results.
+let activeJobRequest = null;
+const JOB_SEARCH_DEADLINE_MS = 12000; // Bound headers and body; user retries explicitly.
 let hasMoreJobs = true;
 let allJobs = []; // Store all jobs from Jooble API (accumulated)
 let filteredJobs = [];
@@ -29,6 +31,46 @@ async function readJobSearch(response) {
         if (data.success === false && data.jobs.length === 0 && !Object.hasOwn(data, 'error')) return [];
     }
     throw new Error(SEARCH_UNAVAILABLE);
+}
+
+// Supersession cancels the actual network request; generation checks still protect
+// the UI if a transport cannot honor cancellation.
+function beginJobRequest() {
+    activeJobRequest?.abort();
+    const controller = new AbortController();
+    activeJobRequest = controller;
+    return controller;
+}
+
+function finishJobRequest(controller) {
+    if (activeJobRequest === controller) activeJobRequest = null;
+}
+
+async function requestJobSearch(url, payload, controller) {
+    const { signal } = controller;
+    let cancel;
+    const aborted = new Promise((_, reject) => {
+        cancel = () => reject(new Error(SEARCH_UNAVAILABLE));
+        if (signal.aborted) cancel();
+        else signal.addEventListener('abort', cancel, { once: true });
+    });
+    const timer = setTimeout(() => controller.abort(), JOB_SEARCH_DEADLINE_MS);
+    try {
+        const request = (async () => {
+            if (signal.aborted) throw new Error(SEARCH_UNAVAILABLE);
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal
+            });
+            return readJobSearch(response);
+        })();
+        return await Promise.race([request, aborted]);
+    } finally {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', cancel);
+    }
 }
 
 let activeFilters = {
@@ -98,23 +140,16 @@ function initScrollReveal() {
 async function fetchJobsFromJooble(query = 'developer', location = '', page = 1, append = false) {
     if (isLoading || pendingSearch) return;
     const generation = ++searchGeneration;
+    const controller = beginJobRequest();
     isLoading = true;
     showLoadingState();
     
     try {
-        const response = await fetch('/api/jobs/search', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                keywords: query.trim() || 'developer',
-                location: location.trim() || '',
-                page: page
-            })
-        });
-
-        const jobs = await readJobSearch(response);
+        const jobs = await requestJobSearch('/api/jobs/search', {
+            keywords: query.trim() || 'developer',
+            location: location.trim() || '',
+            page: page
+        }, controller);
         if (generation !== searchGeneration) return;
         searchFailed = false;
         appendFailed = false;
@@ -128,6 +163,7 @@ async function fetchJobsFromJooble(query = 'developer', location = '', page = 1,
             } else {
                 const loadMoreBtn = document.getElementById('load-more-btn');
                 if (loadMoreBtn) loadMoreBtn.style.display = 'none';
+                updateResultsCount();
             }
             isLoading = false;
             return;
@@ -178,7 +214,11 @@ async function fetchJobsFromJooble(query = 'developer', location = '', page = 1,
             updateResultsCount();
         }
     } finally {
-        if (generation === searchGeneration) isLoading = false;
+        finishJobRequest(controller);
+        if (generation === searchGeneration) {
+            isLoading = false;
+            if (append) updateLoadMoreButton();
+        }
     }
 }
 
@@ -991,18 +1031,12 @@ function updateResultsCount() {
 }
 
 // Search jobs function (actual API call logic)
-async function searchJobs(query, location, generation) {
+async function searchJobs(query, location, generation, controller) {
     try {
-        const res = await fetch("https://jobcluster-1.onrender.com/api/jobs/search", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                query,     // MUST be query
-                location   // MUST be location
-            })
-        });
-
-        const jobs = await readJobSearch(res);
+        const jobs = await requestJobSearch("https://jobcluster-1.onrender.com/api/jobs/search", {
+            query,     // MUST be query
+            location   // MUST be location
+        }, controller);
         if (generation !== searchGeneration) return;
         currentPage = 1;
         searchFailed = false;
@@ -1011,6 +1045,8 @@ async function searchJobs(query, location, generation) {
         updateResultsCount();
     } catch {
         if (generation === searchGeneration) showSearchFailure();
+    } finally {
+        finishJobRequest(controller);
     }
 }
 
@@ -1027,6 +1063,7 @@ async function searchJobsOnce(query, location) {
     const key = JSON.stringify([query, location]);
     if (pendingSearch?.key === key) return pendingSearch.promise;
     const generation = ++searchGeneration;
+    const controller = beginJobRequest();
     // A fresh search also supersedes any legacy load-more request.
     isLoading = false;
     // Category metadata is seeded by the initial category search. A different
@@ -1039,7 +1076,7 @@ async function searchJobsOnce(query, location) {
     }
     activeFilters.search = query;
     activeFilters.location = location;
-    const promise = searchJobs(query, location, generation);
+    const promise = searchJobs(query, location, generation, controller);
     pendingSearch = { key, promise };
     try {
         await promise;
