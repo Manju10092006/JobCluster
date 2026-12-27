@@ -34,7 +34,7 @@ if [[ "$ready" != true ]]; then
   exit 1
 fi
 for width in 390 1440; do
-  for fixture in job-provider-render job-search-order job-search-filters resume-score-truth job-search-deadline; do
+  for fixture in job-provider-render job-search-order job-search-filters resume-score-truth job-search-deadline.browser; do
     echo "Running $fixture at viewport $width"
     WIDTH="$width" timeout 90s node "tests/browser/$fixture.cjs"
   done
