@@ -1,161 +1,68 @@
 /**
  * JobCluster Jobs API Server
- * 
- * Jooble API Integration with Redis Caching
- * Handles job search, trending jobs, and saved jobs
+ * Jooble API, local ATS, Mongo-backed account data and optional Redis cache.
  */
-
-const express = require('express');
-const cors = require('cors');
-const path = require('path');
-
-// Load environment variables FIRST, before anything else
+'use strict';
 require('dotenv').config({ path: __dirname + '/.env' });
-
-// Validate required environment variables (does not log actual values)
-const { validateEnv, logEnvStatus } = require('./utils/envValidator');
-validateEnv([
-    'MONGODB_URI',
-    'JWT_SECRET'
-], 'JobCluster Main Server');
-
-// Log status (shows if set, never shows actual values)
-if (process.env.NODE_ENV !== 'production') {
-    logEnvStatus([
-        'PORT',
-        'NODE_ENV',
-        'MONGODB_URI',
-        'REDIS_URL',
-        'JOOBLE_API_KEY',
-        'RABBITMQ_URL',
-        'JWT_SECRET'
-    ]);
-}
-
-const app = express();
-
-// Connect to MongoDB (will be called after app setup)
+const { logEnvStatus } = require('./utils/envValidator');
 const connectDB = require('./utils/db');
+const { isMongoConnected, pingMongo } = connectDB;
+const { createMongoReadiness } = require('./utils/dependencyReadiness');
+const { createJobClusterApp } = require('./app');
+const redis = require('./utils/redisClient');
 
-// Middleware
-app.use(cors({
-    origin: '*',
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
-}));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-// Serve uploads folder statically
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-
-// Request logging middleware (for debugging)
-app.use((req, res, next) => {
-    if (req.path.startsWith('/api/jobs')) {
-        console.log(`📥 ${req.method} ${req.path} - ${new Date().toISOString()}`);
-    }
-    next();
-});
-
-// Routes
-const atsRoutes = require('./routes/atsRoutes');
-const savedJobsRoutes = require('./routes/saved_jobs');
-const dashboardRoutes = require('./routes/dashboardRoutes');
-const resumeHistoryRoutes = require('./routes/resumeHistoryRoutes');
-const profileRoutes = require('./routes/profileRoutes');
-
-app.use('/api/resume', atsRoutes);
-app.use('/api/resume', resumeHistoryRoutes); // Resume history routes under /api/resume
-app.use('/api/saved-jobs', savedJobsRoutes);
-app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/profile', profileRoutes);
-
-// JOOBLE ROUTES - Must be registered before other /api/jobs routes
-try {
-    const jobRoutes = require('./routes/jobRoutes');
-    app.use('/api/jobs', jobRoutes);
-    console.log('✅ Job routes registered at /api/jobs');
-    console.log('   - POST /api/jobs/search');
-    console.log('   - GET /api/jobs');
-} catch (error) {
-    console.error('❌ Error loading jobRoutes:', error.message);
-    console.error(error.stack);
+let routesLoaded = false;
+// Missing required configuration is a fail-closed readiness state. Do not
+// allow the legacy auth middleware's fallback signing key to become usable.
+const configured = () => routesLoaded &&
+    typeof process.env.MONGODB_URI === 'string' && Boolean(process.env.MONGODB_URI.trim()) &&
+    typeof process.env.JWT_SECRET === 'string' && Boolean(process.env.JWT_SECRET.trim());
+if (process.env.NODE_ENV !== 'production') {
+    logEnvStatus(['PORT', 'NODE_ENV', 'MONGODB_URI', 'REDIS_URL', 'JOOBLE_API_KEY',
+        'RABBITMQ_URL', 'JWT_SECRET']);
 }
-
-// Health check
-app.get('/health', (req, res) => {
-    res.json({
-        status: 'ok',
-        message: 'JobCluster Jobs API Server is running',
-        timestamp: new Date().toISOString()
-    });
+const readiness = createMongoReadiness({
+    configured,
+    connect: connectDB,
+    connected: isMongoConnected,
+    ping: pingMongo,
+    optionalCache: () => Boolean(redis.isRedisConnected()),
 });
-
-// Root endpoint
-app.get('/', (req, res) => {
-    res.json({
-        name: 'JobCluster Jobs API',
-        version: '1.0.0',
-        endpoints: {
-            health: 'GET /health',
-            searchJobs: 'POST /api/jobs/search',
-            trendingJobs: 'GET /api/jobs',
-            savedJobs: 'GET /api/saved-jobs'
-        }
-    });
+const built = createJobClusterApp({
+    readiness,
+    mountRoutes(app) {
+        app.use('/api/resume', require('./routes/atsRoutes'));
+        app.use('/api/resume', require('./routes/resumeHistoryRoutes'));
+        app.use('/api/saved-jobs', require('./routes/saved_jobs'));
+        app.use('/api/dashboard', require('./routes/dashboardRoutes'));
+        app.use('/api/profile', require('./routes/profileRoutes'));
+        app.use('/api/jobs', require('./routes/jobRoutes'));
+    },
 });
-
-// Global error handler
-app.use((err, req, res, next) => {
-    console.error('Server error:', err.message);
-    res.status(500).json({
-        success: false,
-        error: 'Internal server error'
-    });
-});
-
-// 404 handler — MUST be last
-app.use((req, res) => {
-    res.status(404).json({
-        success: false,
-        error: 'Endpoint not found',
-        path: req.originalUrl
-    });
-});
+const app = built.app;
+routesLoaded = built.routesLoaded;
 
 const PORT = process.env.PORT || 5000;
-
-// Start server after MongoDB connection
-async function startServer() {
+// Bind first so a dependency outage is externally diagnosable, but API
+// readiness remains fail-closed until a successful required DB probe.
+function startServer() {
     try {
-        // Connect to MongoDB first
-        await connectDB();
-
-        // Then start the server
-        app.listen(PORT, () => {
-            console.log(`
-╔══════════════════════════════════════════════════════════════════╗
-║                  JOBCluster JOBS API SERVER                      ║
-╠══════════════════════════════════════════════════════════════════╣
-║  Server: http://localhost:${PORT}                                    ║
-║  Search: POST /api/jobs/search                                   ║
-║  Trending: GET /api/jobs                                         ║
-║  Saved Jobs: GET /api/saved-jobs                                 ║
-║  Health: GET /health                                             ║
-║                                                                   ║
-║  Features: Jooble API + Redis Cache                             ║
-║  Cache TTL: 10 minutes                                           ║
-╚══════════════════════════════════════════════════════════════════╝
-            `);
-            console.log(`✅ Server is running and ready to accept requests!`);
+        const server = app.listen(PORT, () => {
+            console.log('HTTP listener bound; waiting for required database readiness');
+            readiness.start();
+            if (configured()) redis.getClient(); // optional cache, not a readiness gate
         });
-    } catch (error) {
-        console.error('❌ Failed to start server:', error.message);
-        process.exit(1);
+        server.on('error', () => {
+            readiness.stop();
+            console.error('HTTP listener failed');
+            process.exitCode = 1;
+        });
+        server.on('close', () => readiness.stop());
+    } catch {
+        readiness.stop();
+        console.error('HTTP listener failed');
+        process.exitCode = 1;
     }
 }
-
-// Start the server
 startServer();
-
 module.exports = app;

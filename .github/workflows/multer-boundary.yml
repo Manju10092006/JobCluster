@@ -1,0 +1,50 @@
+name: ATS multipart boundary
+
+on:
+  pull_request:
+    paths:
+      - 'server/**'
+      - 'resume-server/**'
+      - 'tests/multer-main-compat.test.cjs'
+      - 'tests/multer-malformed-http.test.cjs'
+      - '.github/workflows/multer-boundary.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'resume-server/**'
+      - 'tests/multer-main-compat.test.cjs'
+      - 'tests/multer-malformed-http.test.cjs'
+      - '.github/workflows/multer-boundary.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ats-multipart-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  multipart-boundary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+          check-latest: false
+      - name: Install locked server dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix server
+      - name: Install locked resume-server dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix resume-server
+      - name: Actual multipart boundary regression
+        # Both test files check the same service upload directories, so
+        # serialize them instead of introducing a cross-file cleanup race.
+        run: node --test --test-concurrency=1 tests/multer-main-compat.test.cjs tests/multer-malformed-http.test.cjs

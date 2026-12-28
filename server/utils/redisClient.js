@@ -22,10 +22,10 @@ function createRedisClient() {
       socket: {
         reconnectStrategy: (retries) => {
           if (retries > 10) {
-            console.log('⚠️  Redis: Max reconnection attempts reached. Falling back to DB.');
+            console.log('Optional Redis cache: reconnect limit reached');
             return false; // Stop reconnecting
           }
-          // Exponential backoff: 100ms, 200ms, 400ms, etc.
+          // Capped linear delay, with the existing finite retry limit.
           return Math.min(retries * 100, 3000);
         },
         connectTimeout: 5000,
@@ -44,7 +44,7 @@ function createRedisClient() {
 
     client.on('error', (err) => {
       isConnected = false;
-      console.error('❌ Redis Error:', err.message);
+      console.error('Optional Redis cache: connection error');
     });
 
     client.on('end', () => {
@@ -58,15 +58,14 @@ function createRedisClient() {
     });
 
     // Connect to Redis
-    client.connect().catch((err) => {
-      console.error('❌ Redis: Initial connection failed:', err.message);
-      console.log('⚠️  Redis: Falling back to DB operations');
+    client.connect().catch(() => {
+      console.error('Optional Redis cache: initial connection failed');
       isConnected = false;
     });
 
     return client;
   } catch (error) {
-    console.error('❌ Redis: Failed to create client:', error.message);
+    console.error('Optional Redis cache: client initialization failed');
     isConnected = false;
     return null;
   }
@@ -100,13 +99,13 @@ async function closeConnection() {
       await client.quit();
       console.log('✅ Redis: Connection closed gracefully');
     } catch (error) {
-      console.error('❌ Redis: Error closing connection:', error.message);
+      console.error('Optional Redis cache: close failed');
     }
   }
 }
 
-// Initialize client on module load
-getClient();
+// The main server explicitly initializes this optional cache after HTTP bind.
+// Importing routes must not start network activity.
 
 module.exports = {
   getClient,
