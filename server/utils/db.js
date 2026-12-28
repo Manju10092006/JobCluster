@@ -1,27 +1,27 @@
+'use strict';
 const mongoose = require('mongoose');
 
-const connectDB = async () => {
-    try {
-        const mongoURI = process.env.MONGODB_URI;
-
-        if (!mongoURI) {
-            console.error('❌ MONGODB_URI is not defined!');
-            console.error('Please copy .env.example to .env and configure your MongoDB connection.');
-            console.error('See .env.example for the required format.');
-            process.exit(1);
-        }
-
-        const conn = await mongoose.connect(mongoURI, {
-            useNewUrlParser: true,
-            useUnifiedTopology: true,
-        });
-
-        console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
-    } catch (error) {
-        console.error(`❌ MongoDB Connection Error: ${error.message}`);
-        console.error('Make sure MongoDB is running and MONGODB_URI is correctly configured.');
-        process.exit(1);
+async function connectDB() {
+    const mongoURI = process.env.MONGODB_URI;
+    if (typeof mongoURI !== 'string' || !mongoURI.trim()) {
+        throw Error('Database configuration unavailable');
     }
-};
-
+    // Let the readiness supervisor handle initial failures and retries.
+    // No raw URI, host or driver error is logged here.
+    return mongoose.connect(mongoURI, {
+        serverSelectionTimeoutMS: 10000,
+        connectTimeoutMS: 5000,
+    });
+}
+function isMongoConnected() {
+    return mongoose.connection.readyState === 1 && Boolean(mongoose.connection.db);
+}
+async function pingMongo() {
+    if (!isMongoConnected()) throw Error('Database unavailable');
+    const result = await mongoose.connection.db.command({ ping: 1, maxTimeMS: 2000 },
+        { readPreference: 'primary' });
+    if (!result || result.ok !== 1) throw Error('Database unavailable');
+}
 module.exports = connectDB;
+module.exports.isMongoConnected = isMongoConnected;
+module.exports.pingMongo = pingMongo;
