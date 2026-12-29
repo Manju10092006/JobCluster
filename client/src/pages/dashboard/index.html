@@ -5745,8 +5745,8 @@
                             e.stopPropagation();
                             e.stopImmediatePropagation();
 
-                            // Redirect to jobs page with location=India for auto-search
-                            const jobsUrl = '../../jobs/jobs.html?location=India';
+                            // Opt in to any existing local resume-skill context; no skill text goes in the URL.
+                            const jobsUrl = '../../jobs/jobs.html?location=India&resumeContext=1';
                             window.location.href = jobsUrl;
                         });
 
@@ -6602,13 +6602,10 @@
                         cityCard.classList.add('city-selected');
                         selectedCity = city.name;
 
-                        // Save selected city to localStorage
-                        localStorage.setItem("selected_city", city.name);
-
-                        // Redirect to jobs.html with location=India and search=developer
-                        // Path: ../../jobs/jobs.html (from pages/dashboard/ to jobs/)
-                        // Always use India as location and developer as skill, ignoring city name
-                        const jobsPath = `../../jobs/jobs.html?location=India&search=developer`;
+                        // Explicit city context applies on this entry; preserve the existing India provider query.
+                        // Existing local resume-skill context stays local and can be removed on the jobs page.
+                        const query = new URLSearchParams({ location: 'India', search: 'developer', cityContext: city.name, resumeContext: '1' });
+                        const jobsPath = `../../jobs/jobs.html?${query}`;
                         window.location.href = jobsPath;
                     });
 
