@@ -84,6 +84,49 @@ let activeFilters = {
     industry: []
 };
 
+// Explicit dashboard context is local to this jobs entry, never a search payload.
+let jobContext = { city: '', skills: [] };
+
+function readDashboardContext(urlParams) {
+    const city = (urlParams.get('cityContext') || '').trim();
+    let skills = [];
+    if (urlParams.get('resumeContext') === '1') {
+        try {
+            const raw = localStorage.getItem('resume_skills') || '[]';
+            if (raw.length <= 16384) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    skills = [...new Set(parsed.slice(0, 64)
+                        .filter(value => typeof value === 'string')
+                        .map(value => value.trim().toLowerCase())
+                        .filter(value => value.length > 0 && value.length <= 80))];
+                }
+            }
+        } catch {
+            // A storage denial or old malformed value must not break the search.
+        }
+    }
+    return { city: city.length <= 80 && !/[\u0000-\u001f\u007f]/.test(city) ? city : '', skills };
+}
+
+function matchesDashboardContext(job) {
+    if (jobContext.city && !String(job.location || '').toLowerCase().includes(jobContext.city.toLowerCase())) return false;
+    if (jobContext.skills.length === 0) return true;
+    // Search real listing fields rather than rendered button/DOM text.
+    const values = [job.title, job.company, job.location, job.jobType, job.salary, job.description,
+        ...(Array.isArray(job.badges) ? job.badges : []), ...(Array.isArray(job.skills) ? job.skills : [])];
+    const searchable = values.filter(value => typeof value === 'string').join(' ').toLowerCase();
+    return jobContext.skills.some(skill => searchable.includes(skill));
+}
+
+function removeContextParam(name) {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has(name)) return;
+    params.delete(name);
+    const query = params.toString();
+    window.history.replaceState({}, '', window.location.pathname + (query ? '?' + query : '') + (window.location.hash || ''));
+}
+
 // Category to skills mapping for filtering
 // If category doesn't match directly, use these related skills for search
 // Defined early so it's available in DOMContentLoaded
@@ -392,6 +435,7 @@ function getURLParam(name) {
 // Parse URL parameters from homepage
 function parseURLParams() {
     const urlParams = new URLSearchParams(window.location.search);
+    jobContext = readDashboardContext(urlParams);
     
     // Category parameter - map to related skills
     if (urlParams.has('category')) {
@@ -571,6 +615,7 @@ window.applyFilters = function() {
 function applyLocalFilters() {
     // Filter jobs from Jooble API results
     filteredJobs = allJobs.filter(job => {
+        if (!matchesDashboardContext(job)) return false;
         // Category-based filtering: if category is set, filter by category name or related skills
         if (activeFilters.category && activeFilters.categorySkills) {
             const jobText = `${job.title} ${job.description} ${job.company}`.toLowerCase();
@@ -931,6 +976,8 @@ function renderActiveFilters() {
         }
     }
 
+    if (jobContext.city) addTag('cityContext', '', 'City: ' + jobContext.city);
+    if (jobContext.skills.length > 0) addTag('resumeContext', '', 'Resume skills');
     container.replaceChildren(...tags);
 }
 
@@ -949,6 +996,13 @@ function formatFilterLabel(key, value) {
 
 // Remove a specific filter
 function removeFilter(key, value) {
+    if (key === 'cityContext' || key === 'resumeContext') {
+        if (key === 'cityContext') jobContext.city = '';
+        else jobContext.skills = [];
+        removeContextParam(key);
+        applyLocalFilters();
+        return;
+    }
     if (Array.isArray(activeFilters[key])) {
         activeFilters[key] = activeFilters[key].filter(v => v !== value);
         // Uncheck the checkbox
@@ -980,6 +1034,7 @@ function removeFilter(key, value) {
 
 // Clear all filters
 function clearAllFilters() {
+    jobContext = { city: '', skills: [] };
     activeFilters = {
         search: '',
         location: '',
@@ -1073,6 +1128,10 @@ async function searchJobsOnce(query, location) {
         delete activeFilters.category;
         delete activeFilters.relatedSkills;
         delete activeFilters.categorySkills;
+    }
+    if (jobContext.city && location.trim().toLowerCase() !== activeFilters.location.trim().toLowerCase()) {
+        jobContext.city = '';
+        removeContextParam('cityContext');
     }
     activeFilters.search = query;
     activeFilters.location = location;
