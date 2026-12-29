@@ -8,6 +8,10 @@
         const city = localStorage.getItem("selected_city") || "";
         const skills = JSON.parse(localStorage.getItem("resume_skills") || "[]");
 
+        // With no resume context, the main search owns filtering, pagination,
+        // counts and empty states. Do not schedule a second writer.
+        if (city === "" && skills.length === 0) return;
+
         // Get all job cards
         const jobCards = document.querySelectorAll(".job-card");
 
@@ -57,7 +61,7 @@
                                document.getElementById("results-count");
         
         if (jobCountElement) {
-            jobCountElement.innerText = `${visibleCount} jobs found`;
+            jobCountElement.innerText = visibleCount === 1 ? "1 job found" : `${visibleCount} jobs found`;
         }
 
         // Show empty state if no jobs visible
